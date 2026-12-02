@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Download, History, RefreshCw } from 'lucide-react';
+import { fetchActivityLog, type ActivityEntry } from '../../lib/supabase';
+import { Button, Notice, type ChipTone } from '../../ui';
+import { useAdminPortal } from '../AdminPortalContext';
+import { AdminEmpty, AdminListHeader, AdminPanel, AdminSearch, AdminSelect, StatusChip } from '../AdminUi';
+import { ACTION_LABELS, TABLE_LABELS, fieldLabel, filterActivity, groupByWibDay } from '../activity/activityLog';
+
+const PAGE = 500;
+const ACTION_TONE: Record<ActivityEntry['action'], ChipTone> = { insert: 'success', update: 'navy', delete: 'danger' };
+const dayLabel = (day: string) => new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
+
+/** Who changed what and when (super admins only). Entries are written by database triggers. */
+export default function ActivityLogTab() {
+  const { activeTab, isSuperAdmin, showToast } = useAdminPortal();
+  const [entries, setEntries] = useState<ActivityEntry[]>([]);
+  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [error, setError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [table, setTable] = useState('all');
+  const [action, setAction] = useState('all');
+  const [actor, setActor] = useState('all');
+  const [query, setQuery] = useState('');
+  const open = activeTab === 'activity' && isSuperAdmin;
+
+  const load = useCallback(async (offset: number) => {
+    setState('loading');
+    setError('');
+    try {
+      const rows = await fetchActivityLog(offset, PAGE);
+      setEntries((prev) => (offset === 0 ? rows : [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]));
+      setHasMore(rows.length === PAGE);
+      setState('idle');
+    } catch (err) {
+      setError((err as Error).message);
+      setState('error');
+    }
+  }, []);
+  useEffect(() => { if (open) load(0); }, [open, load]);
+
+  const actors = useMemo(() => [...new Set(entries.map((e) => e.actorEmail).filter(Boolean))].sort(), [entries]);
+  const filtered = useMemo(() => filterActivity(entries, { table, action, actor, query }), [entries, table, action, actor, query]);
+  const groups = useMemo(() => groupByWibDay(filtered), [filtered]);
+  if (!open) return null;
+
+  const exportCsv = () => {
+    const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['Waktu (WIB)', 'Admin', 'Aksi', 'Bagian', 'Data', 'ID', 'Kolom diubah'].map(q).join(','),
+      ...filtered.map((e) => [new Date(e.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }), e.actorEmail, ACTION_LABELS[e.action], TABLE_LABELS[e.table] || e.table, e.label, e.rowId, e.changedFields.map(fieldLabel).join('; ')].map(q).join(','))];
+    const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `log-aktivitas-admin-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Berhasil mengunduh ${filtered.length} catatan aktivitas.`);
+  };
+
+  return (
+    <AdminPanel id="admin-activity" title="Log aktivitas"
+      description="Catatan otomatis setiap perubahan data oleh admin: siapa, kapan, dan bagian apa. Isi data pendaftar tidak dicatat. Log tidak bisa diubah atau dihapus dan disimpan selama satu tahun."
+      actions={<div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={() => load(0)} loading={state === 'loading'} icon={<RefreshCw size={15} aria-hidden="true" />}>Muat ulang</Button>
+        <Button size="sm" variant="secondary" onClick={exportCsv} disabled={!filtered.length} icon={<Download size={15} aria-hidden="true" />}>Ekspor CSV</Button>
+      </div>}>
+      <AdminListHeader title={<span id="admin-activity-list" className="inline-flex items-center gap-2"><History size={17} aria-hidden="true" /> {filtered.length} dari {entries.length} catatan</span>}>
+        <AdminSearch id="admin-activity-search" label="Cari di log aktivitas" value={query} placeholder="Cari data, ID, atau admin" onChange={setQuery} />
+        <AdminSelect id="admin-activity-table" label="Saring bagian" value={table} onChange={setTable}>
+          <option value="all">Semua bagian</option>
+          {Object.entries(TABLE_LABELS).sort((a, b) => a[1].localeCompare(b[1], 'id')).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </AdminSelect>
+        <AdminSelect id="admin-activity-action" label="Saring aksi" value={action} onChange={setAction}>
+          <option value="all">Semua aksi</option>
+          {Object.entries(ACTION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </AdminSelect>
+        <AdminSelect id="admin-activity-actor" label="Saring admin" value={actor} onChange={setActor}>
+          <option value="all">Semua admin</option>
+          {actors.map((a) => <option key={a} value={a}>{a}</option>)}
+        </AdminSelect>
+      </AdminListHeader>
+
+      {state === 'error' && <Notice tone="danger" title="Log aktivitas belum bisa dimuat"><span role="alert">{error}</span></Notice>}
+      {state !== 'error' && groups.length === 0 && (
+        <AdminEmpty>{state === 'loading' ? 'Memuat log aktivitas…' : entries.length ? 'Tidak ada catatan yang cocok dengan pencarian atau filter.' : 'Belum ada aktivitas admin yang tercatat. Perubahan berikutnya akan muncul di sini.'}</AdminEmpty>
+      )}
+      {groups.map((g) => (
+        <section key={g.day} aria-label={dayLabel(g.day)} className="flex flex-col gap-2">
+          <h3 className="m-0 text-[0.82rem] font-bold uppercase tracking-[0.06em] text-muted">{dayLabel(g.day)}</h3>
+          <ol className="m-0 flex list-none flex-col divide-y divide-line rounded-2xl border border-line p-0">
+            {g.items.map((e) => (
+              <li key={e.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[3.5rem_5.5rem_minmax(0,1fr)]">
+                <time dateTime={e.createdAt} className="pt-0.5 text-[0.86rem] font-bold tabular-nums text-ink">{timeLabel(e.createdAt)}</time>
+                <span className="sm:pt-0.5"><StatusChip tone={ACTION_TONE[e.action]}>{ACTION_LABELS[e.action]}</StatusChip></span>
+                <div className="col-span-2 min-w-0 sm:col-span-1">
+                  <p className="m-0 text-[0.92rem] text-ink">
+                    <strong>{TABLE_LABELS[e.table] || e.table}</strong>{e.label ? <> · <span className="break-words">{e.label}</span></> : null}
+                  </p>
+                  <p className="m-0 mt-0.5 text-[0.8rem] text-muted">
+                    oleh {e.actorEmail || 'akun tanpa profil'}
+                    {e.changedFields.length > 0 && <> · mengubah {e.changedFields.map(fieldLabel).join(', ')}</>}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      {hasMore && <Button variant="secondary" className="self-center" loading={state === 'loading'} onClick={() => load(entries.length)}>Muat catatan lebih lama</Button>}
+    </AdminPanel>
+  );
+}

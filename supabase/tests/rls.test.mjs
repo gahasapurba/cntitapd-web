@@ -216,5 +216,32 @@ await asRole('authenticated', DIV, async () => {
   ok('4C-2: division admin cannot moderate kudos', u.rows.length === 0);
 });
 
+// --- Fase 4C-3: admin activity log ---
+await db.exec('RESET ROLE; TRUNCATE public.admin_activity_log;');
+await asRole('anon', null, async () => {
+  await db.query(`SELECT submit_kudos('Pengunjung','Rekan Log','Kompeten','Kiriman publik tidak dicatat')`);
+  await expectErr('4C-3: anon cannot read the activity log', 'SELECT count(*) FROM admin_activity_log', /permission denied/);
+});
+ok('4C-3: public submissions are not logged', Number((await db.query('SELECT count(*) n FROM admin_activity_log')).rows[0].n) === 0);
+await asRole('authenticated', SUPER, async () => {
+  await db.exec("UPDATE faqs SET question = question WHERE true");
+  await db.exec("UPDATE events SET title = 'Judul baru', updated_at = now() WHERE id = 'evt-pub'");
+  await db.exec("UPDATE submissions SET status = 'Accepted' WHERE id = (SELECT id FROM submissions ORDER BY id LIMIT 1)");
+  await db.exec("DELETE FROM kudos WHERE id = 'kd-hid'");
+  const rows = (await db.query('SELECT actor_email, action, table_name, row_id, label, changed_fields FROM admin_activity_log ORDER BY id')).rows;
+  ok('4C-3: no-op update is not logged; real changes are, with actor email', rows.length === 3 && rows.every(r => r.actor_email === 'super@x.id'), JSON.stringify(rows.map(r => [r.action, r.table_name])));
+  ok('4C-3: update records changed field names only (not updated_at)', JSON.stringify(rows[0].changed_fields) === '["title"]' && rows[0].label === 'Judul baru', JSON.stringify(rows[0]));
+  ok('4C-3: submission entries carry no personal data', rows[1].table_name === 'submissions' && /^Pendaftaran formulir /.test(rows[1].label) && JSON.stringify(rows[1].changed_fields) === '["status"]', JSON.stringify(rows[1]));
+  ok('4C-3: deletes are logged', rows[2].action === 'delete' && rows[2].row_id === 'kd-hid', JSON.stringify(rows[2]));
+  await expectErr('4C-3: super admin cannot edit the log', "UPDATE admin_activity_log SET label = 'x'", /permission denied/);
+  await expectErr('4C-3: super admin cannot delete the log', 'DELETE FROM admin_activity_log', /permission denied/);
+});
+await asRole('authenticated', DIV, async () => {
+  await db.exec("UPDATE events SET title = 'Judul divisi' WHERE id IN (SELECT id FROM events WHERE division_id = 'div-cm')");
+  const n = (await db.query('SELECT count(*) n FROM admin_activity_log')).rows[0].n;
+  ok('4C-3: division admin actions are logged but the log is not readable by them', Number(n) === 0, n);
+});
+ok('4C-3: division admin change was recorded', Number((await db.query(`SELECT count(*) n FROM admin_activity_log WHERE actor_email = 'div@x.id'`)).rows[0].n) >= 1);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

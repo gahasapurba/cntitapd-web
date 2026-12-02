@@ -42,7 +42,9 @@ const tables = [
   'events', 'galleries', 'kudos', 'aspirasi', 'forms', 'submissions',
   'lucky_draws', 'event_rsvps', 'faqs', 'brand_assets', 'page_settings',
   // Fase 1: peran admin (merujuk auth.users) & like kudos per perangkat
-  'admin_profiles', 'kudos_likes'
+  'admin_profiles', 'kudos_likes',
+  // Fase 4C-3: log aktivitas admin (kudos_rate_log sengaja tidak di-backup: hash sementara, dihapus 24 jam)
+  'admin_activity_log'
 ];
 
 async function downloadFile(url, destPath) {

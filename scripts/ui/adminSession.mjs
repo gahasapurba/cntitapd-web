@@ -15,7 +15,7 @@ export const SUPABASE_URL = env.VITE_SUPABASE_URL;
 const ANON = env.VITE_SUPABASE_ANON_KEY;
 const PROJECT_REF = new URL(SUPABASE_URL).hostname.split('.')[0];
 const FAKE_USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'admin.uji@example.invalid', app_metadata: {}, user_metadata: {} };
-const PRIVATE = ['submissions', 'event_rsvps', 'lucky_draws', 'aspirasi', 'kudos_likes'];
+const PRIVATE = ['submissions', 'event_rsvps', 'lucky_draws', 'aspirasi', 'kudos_likes', 'admin_activity_log'];
 
 async function anonGet(path) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
@@ -47,7 +47,16 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
     id: `rsvp-uji-${i + 1}`, event_id: eventId, department_id: departments[i % departments.length].id, attendee_name: `Tamu Uji ${i + 1}`,
     attendance_mode: 'Hadir Onsite', notes: '', sort_order: i, created_at: new Date(now - i * 1800_000).toISOString(), updated_at: null
   }));
-  return { submissions, event_rsvps: eventRsvps, lucky_draws: [], aspirasi: [], kudos_likes: [] };
+  // Synthetic activity log, newest first (the app orders by id desc): two WIB days, three actions, two admins.
+  const day = 86400_000;
+  const admin_activity_log = [
+    { id: 5, created_at: new Date(now - 600_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'events', row_id: eventId, label: 'Townhall IT APD', changed_fields: ['status', 'title'] },
+    { id: 4, created_at: new Date(now - 1200_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'delete', table_name: 'kudos', row_id: 'kd-uji', label: 'Kudos untuk Rekan Uji', changed_fields: [] },
+    { id: 3, created_at: new Date(now - 1800_000).toISOString(), actor_id: null, actor_email: 'divisi.uji@example.invalid', action: 'insert', table_name: 'members', row_id: 'mem-uji', label: 'Anggota Uji', changed_fields: [] },
+    { id: 2, created_at: new Date(now - 2 * day).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'submissions', row_id: 'sub-uji-01', label: `Pendaftaran formulir ${formId}`, changed_fields: ['draw_excluded', 'draw_excluded_at'] },
+    { id: 1, created_at: new Date(now - 2 * day - 60_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'page_settings', row_id: 'kudos_moderation', label: 'Pengaturan kudos_moderation', changed_fields: ['value'] }
+  ];
+  return { submissions, event_rsvps: eventRsvps, lucky_draws: [], aspirasi: [], kudos_likes: [], admin_activity_log };
 }
 
 /**

@@ -1,0 +1,43 @@
+import type { ActivityEntry } from '../../lib/supabase';
+
+/** Indonesian names for the logged tables and the most common columns. */
+export const TABLE_LABELS: Record<string, string> = {
+  tenures: 'Periode', tenure_roles: 'Jabatan', departments: 'Departemen', divisions: 'Divisi', members: 'Pengurus', events: 'Acara',
+  galleries: 'Galeri', kudos: 'Kudos', aspirasi: 'Aspirasi', forms: 'Formulir', submissions: 'Pendaftaran', lucky_draws: 'Undian',
+  event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset', page_settings: 'Pengaturan', admin_profiles: 'Akun admin'
+};
+export const ACTION_LABELS: Record<ActivityEntry['action'], string> = { insert: 'Tambah', update: 'Ubah', delete: 'Hapus' };
+const FIELD_LABELS: Record<string, string> = {
+  title: 'judul', name: 'nama', status: 'status', description: 'deskripsi', sort_order: 'urutan', is_open: 'buka/tutup',
+  photos: 'foto', fields: 'pertanyaan', admin_notes: 'catatan', message: 'pesan', image: 'foto', role: 'peran', value: 'nilai',
+  start_date: 'tanggal mulai', end_date: 'tanggal selesai', total_rab: 'RAB', deadline: 'tenggat', draw_excluded: 'pengecualian undian', draw_excluded_at: 'waktu pengecualian', admin_reply: 'tanggapan', is_public: 'publik',
+  is_published: 'terbit', answer: 'jawaban', question: 'pertanyaan', likes: 'apresiasi', moderated_at: 'waktu moderasi'
+};
+export const fieldLabel = (f: string) => FIELD_LABELS[f] || f.replace(/_/g, ' ');
+
+export interface ActivityFilter { table?: string; action?: string; actor?: string; query?: string }
+
+export function filterActivity(list: ActivityEntry[], { table = 'all', action = 'all', actor = 'all', query = '' }: ActivityFilter): ActivityEntry[] {
+  const q = query.trim().toLowerCase();
+  return list.filter((e) =>
+    (table === 'all' || e.table === table) &&
+    (action === 'all' || e.action === action) &&
+    (actor === 'all' || e.actorEmail === actor) &&
+    (!q || [e.label, e.rowId, e.actorEmail, TABLE_LABELS[e.table] || e.table].some((v) => String(v).toLowerCase().includes(q))));
+}
+
+/** Calendar day in WIB (UTC+7, no DST) used to group the list. */
+export function wibDayKey(iso: string): string {
+  const d = new Date(new Date(iso).getTime() + 7 * 3600_000);
+  return d.toISOString().slice(0, 10);
+}
+
+export function groupByWibDay(list: ActivityEntry[]): { day: string; items: ActivityEntry[] }[] {
+  const groups: { day: string; items: ActivityEntry[] }[] = [];
+  for (const e of list) {
+    const day = wibDayKey(e.createdAt);
+    const last = groups[groups.length - 1];
+    if (last && last.day === day) last.items.push(e); else groups.push({ day, items: [e] });
+  }
+  return groups;
+}

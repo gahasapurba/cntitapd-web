@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  BarChart3, Building2, CalendarDays, CalendarRange, ClipboardList, Download, Eye, FileCheck2, Heart, Image as ImageIcon, Layers, Menu, MessageSquare,
+  BarChart3, Building2, CalendarDays, History, CalendarRange, ClipboardList, Download, Eye, FileCheck2, Heart, Image as ImageIcon, Layers, Menu, MessageSquare,
   Shield, ShieldCheck, Users, type LucideIcon
 } from 'lucide-react';
 import { Dialog, cn } from '../ui';
@@ -35,7 +35,7 @@ function useTabGroups(): { title: string; items: TabItem[] }[] {
       { id: 'faqs', label: 'FAQ', icon: MessageSquare, count: faqs.length },
       { id: 'visibility', label: 'Visibilitas halaman', icon: Eye }
     ] },
-    { title: 'Sistem', items: [{ id: 'admins', label: 'Kelola admin', icon: ShieldCheck }] }
+    { title: 'Sistem', items: [{ id: 'admins', label: 'Kelola admin', icon: ShieldCheck }, { id: 'activity', label: 'Log aktivitas', icon: History }] }
   ];
   return groups
     .map((g) => ({ ...g, items: g.items.filter((t) => isSuperAdmin || DIVISION_ADMIN_TABS.includes(t.id)) }))

@@ -38,7 +38,7 @@ try {
   const groups = await page.evaluate(() => [...document.querySelectorAll('aside nav[aria-label="Menu admin"] > div > p')].map(p => p.textContent));
   check('sidebar groups the tabs', JSON.stringify(groups) === JSON.stringify(['Organisasi', 'Acara & formulir', 'Konten', 'Sistem']), JSON.stringify(groups));
   const tabCount = await page.evaluate(() => document.querySelectorAll('aside [data-admin-tab]').length);
-  check('super admin sees all 15 tabs', tabCount === 15, `(${tabCount})`);
+  check('super admin sees all 16 tabs', tabCount === 16, `(${tabCount})`);
   const summary = await page.evaluate(() => document.querySelectorAll('section[aria-label="Ringkasan"] > div').length);
   check('summary shows 5 tiles', summary === 5, `(${summary})`);
 
@@ -317,6 +317,33 @@ try {
   check('no duplicate element ids on the admin tabs visited last', await page.evaluate(() => {
     const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.length === new Set(ids).size;
   }));
+  // Fase 4C-3: activity log
+  await page.click('aside [data-admin-tab="activity"]');
+  await page.waitForSelector('#admin-activity li', { timeout: 6000 }).catch(() => {});
+  const act = await page.evaluate(() => ({
+    days: [...document.querySelectorAll('#admin-activity section[aria-label] h3')].map(h => h.textContent),
+    rows: [...document.querySelectorAll('#admin-activity li')].map(li => li.innerText.replace(/\s+/g, ' ')),
+    count: document.querySelector('#admin-activity-list')?.textContent || ''
+  }));
+  check('activity: entries are grouped by WIB day, newest first', (act.days.length === 2 || act.days.length === 3) && act.rows.length === 5, JSON.stringify(act.days));
+  check('activity: a row shows time, action, section, data, admin and changed fields in Indonesian',
+    /^\d\d:\d\d Ubah Acara · Townhall IT APD oleh admin\.uji@example\.invalid · mengubah status, judul$/.test(act.rows[0] || ''), JSON.stringify(act.rows[0]));
+  check('activity: field names are translated (draw exclusion)', act.rows.some(r => /mengubah pengecualian undian/.test(r)));
+  await page.select('#admin-activity-action', 'delete');
+  await sleep(200);
+  const onlyDel = await page.evaluate(() => [...document.querySelectorAll('#admin-activity li')].map(li => li.innerText));
+  check('activity: action filter keeps only deletions', onlyDel.length === 1 && /Hapus/.test(onlyDel[0]), JSON.stringify(onlyDel.length));
+  await page.select('#admin-activity-action', 'all');
+  await page.select('#admin-activity-actor', 'divisi.uji@example.invalid');
+  await sleep(200);
+  check('activity: admin filter lists every admin seen and filters by it', (await page.evaluate(() => document.querySelectorAll('#admin-activity li').length)) === 1);
+  await page.select('#admin-activity-actor', 'all');
+  await page.type('#admin-activity-search', 'pengurus');
+  await sleep(200);
+  check('activity: search matches the Indonesian section name', (await page.evaluate(() => [...document.querySelectorAll('#admin-activity li')].map(li => li.innerText))).every(t => /Pengurus/.test(t)) &&
+    (await page.evaluate(() => document.querySelectorAll('#admin-activity li').length)) === 1);
+  check('activity: every filter control has a label', await page.evaluate(() => ['admin-activity-search', 'admin-activity-table', 'admin-activity-action', 'admin-activity-actor'].every(id => document.querySelector(`label[for="${id}"]`))));
+
   // Fase 4B: impact dashboard
   await page.click('aside [data-admin-tab="impact"]');
   await sleep(500);
@@ -355,7 +382,7 @@ try {
   await m.page.click('[data-admin-menu-toggle]');
   await m.page.waitForSelector('[role=dialog] [data-admin-tab]', { timeout: 5000 }).catch(() => {});
   const inMenu = await m.page.evaluate(() => document.querySelectorAll('[role=dialog] [data-admin-tab]').length);
-  check('phone: menu opens with every tab', inMenu === 15, `(${inMenu})`);
+  check('phone: menu opens with every tab', inMenu === 16, `(${inMenu})`);
   await m.page.click('[role=dialog] [data-admin-tab="gallery"]');
   await sleep(500);
   const picked = await m.page.evaluate(() => ({ open: Boolean(document.querySelector('[role=dialog]')), label: document.querySelector('[data-admin-menu-toggle]')?.innerText }));

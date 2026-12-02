@@ -1378,3 +1378,33 @@ export async function deleteMediaFromCloud(url: string | null | undefined, bucke
   }
   return true;
 }
+
+// ============================================================================
+// ADMIN ACTIVITY LOG (Fase 4C-3) — written by database triggers, readable by super admins only.
+// ============================================================================
+export interface ActivityEntry {
+  id: number;
+  createdAt: string;
+  actorEmail: string;
+  action: 'insert' | 'update' | 'delete';
+  table: string;
+  rowId: string;
+  label: string;
+  changedFields: string[];
+}
+
+/** Newest first, `limit` rows starting after the `offset` newest. */
+export async function fetchActivityLog(offset = 0, limit = 500): Promise<ActivityEntry[]> {
+  const { data, error } = await dynamicDb.from('admin_activity_log').select('*').order('id', { ascending: false }).range(offset, offset + limit - 1);
+  if (error) throw new Error(`Gagal memuat log aktivitas: ${error.message}`);
+  return (data || []).map((r: Record<string, any>) => ({
+    id: Number(r.id),
+    createdAt: r.created_at,
+    actorEmail: r.actor_email || '',
+    action: r.action,
+    table: r.table_name,
+    rowId: r.row_id || '',
+    label: r.label || '',
+    changedFields: Array.isArray(r.changed_fields) ? r.changed_fields : []
+  }));
+}
