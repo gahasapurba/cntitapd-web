@@ -46,6 +46,7 @@ Terbagi ke dalam 4 divisi budaya utama dengan status progres (*Upcoming*, *In Pr
   - 🚀 **Adaptif**
   - 🌐 **Kolaboratif**
 - Filter kategori pilar dan timestamp pesan secara real-time.
+- **AKHLAK Champion bulanan** (penerima kudos terbanyak bulan berjalan, zona WIB) beserta riwayat 6 bulan, plus juara sepanjang masa.
 
 ### 6. 📝 Open Recruitment Portal
 - Formulir pendaftaran calon anggota CNT baru per divisi minat.
@@ -55,6 +56,8 @@ Terbagi ke dalam 4 divisi budaya utama dengan status progres (*Upcoming*, *In Pr
 - Login dengan akun **Supabase Auth** (email & password); akses hanya untuk akun yang terdaftar di tabel `admin_profiles`.
 - Dua peran: **super admin** (seluruh data + menu *Kelola Admin*) dan **admin divisi** (pengurus, acara, formulir, pendaftaran & galeri divisinya).
 - Manajemen data real-time: edit visi/misi periode, kelola anggota divisi, buat program kerja baru, kelola galeri & tautan dokumentasi, serta export rekap data recruitment / kudos ke PDF.
+- **Ganti password** sendiri dari header portal (wajib password lama; minimal 10 karakter, huruf + angka).
+- **Dasbor dampak program** per periode: acara selesai, total peserta, departemen terjangkau, RAB per peserta, partisipasi per departemen, rincian per acara, dan unduhan CSV.
 
 ### 8. 🌓 Theme Switcher (Default: Light Mode)
 - Desain antarmuka modern bernuansa *Financial Tech & Enterprise Mandiri*.
