@@ -49,6 +49,34 @@ try {
     text: document.querySelector('.admin-portal-wrapper')?.innerText || ''
   }));
   check('choosing a tab marks it current and shows its content', afterSwitch.current === 'faqs' && /FAQ|Tanya Jawab/i.test(afterSwitch.text), afterSwitch.current);
+  // Stage B: content tabs
+  const labelled = async () => page.evaluate(() => [...document.querySelectorAll('.admin-portal-wrapper section input:not([type=file]):not([type=hidden]), .admin-portal-wrapper section select, .admin-portal-wrapper section textarea')]
+    .filter(el => !document.querySelector(`label[for="${el.id}"]`) && !el.closest('label')).map(el => el.outerHTML.slice(0, 80)));
+  await page.evaluate(() => [...document.querySelectorAll('form button[type=submit]')].find(b => /Tambah pertanyaan/.test(b.textContent))?.click());
+  await sleep(300);
+  const faqInvalid = await page.evaluate(() => [...document.querySelectorAll('[aria-invalid="true"]')].map(e => e.id));
+  check('FAQ: empty form marks category, question and answer invalid', ['admin-faq-category', 'admin-faq-question', 'admin-faq-answer'].every(id => faqInvalid.includes(id)), JSON.stringify(faqInvalid));
+  check('FAQ: every control has a label', (await labelled()).length === 0, JSON.stringify(await labelled()));
+  check('FAQ: rows offer show/hide, edit and delete', await page.evaluate(() => {
+    const row = document.querySelector('ul[aria-label="Daftar FAQ"] li');
+    return Boolean(row) && ['Sembunyikan', 'Edit', 'Hapus'].every(t => [...row.querySelectorAll('button')].some(b => b.textContent.includes(t)) || [...row.querySelectorAll('button')].some(b => b.textContent.includes('Tampilkan')));
+  }));
+  for (const tab of ['assets', 'kudos']) {
+    await page.click(`aside [data-admin-tab="${tab}"]`);
+    await sleep(400);
+    const missing = await labelled();
+    check(`${tab}: every control has a label`, missing.length === 0, JSON.stringify(missing));
+  }
+  await page.click('aside [data-admin-tab="visibility"]');
+  await sleep(400);
+  const switches = await page.evaluate(() => [...document.querySelectorAll('[role="switch"]')].map(s => s.getAttribute('aria-checked')));
+  check('visibility: pages, menu and announcement are switches with aria-checked', switches.length >= 11 && switches.every(v => v === 'true' || v === 'false'), `(${switches.length})`);
+  const beforeToggle = blocked.length;
+  await page.evaluate(() => [...document.querySelectorAll('[role="switch"]')].find(s => s.textContent.includes('Galeri'))?.click());
+  await sleep(600);
+  const toggleWrites = blocked.slice(beforeToggle);
+  check('visibility: a switch saves page_settings only (aborted in the test)', toggleWrites.length > 0 && toggleWrites.every(b => /page_settings/.test(b)), JSON.stringify(toggleWrites));
+  blocked.splice(beforeToggle);
   check('no write request was attempted', blocked.length === 0, JSON.stringify(blocked));
   check('no page errors (desktop)', errors.length === 0, JSON.stringify(errors));
   await page.close();
