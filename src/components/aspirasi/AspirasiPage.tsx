@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { formatWibTimestamp } from '../../utils/dateUtils';
 import { Button, Card, Chip, Container, Dialog, EmptyState, Eyebrow, Notice, Pagination, SectionHeader, Segmented, cn, fieldClass, type ChipTone } from '../../ui';
 import { ASPIRASI_CATEGORIES, ASPIRASI_PER_PAGE, ASPIRASI_STATUSES, normalizeAspirasiStatus, useAspirasi } from './useAspirasi';
+import PulseCard from '../pulse/PulseCard';
 
 type A = Record<string, any>;
 const STATUS_UI: Record<string, { label: string; tone: ChipTone; icon: ReactNode; tile: string }> = {
@@ -159,6 +160,7 @@ export default function AspirasiPage(props: Record<string, any>) {
           Usulkan kegiatan, fasilitas, atau program untuk Culture Network Team, lalu pantau statusnya secara terbuka sampai direalisasikan.
         </p>
       </Container>
+      <PulseCard departments={props.departments} />
       <Container><StatusTiles a={a} /></Container>
       <Container className="grid items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
         <IdeaForm a={a} />

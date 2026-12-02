@@ -44,7 +44,10 @@ const tables = [
   // Fase 1: peran admin (merujuk auth.users) & like kudos per perangkat
   'admin_profiles', 'kudos_likes',
   // Fase 4C-3: log aktivitas admin (kudos_rate_log sengaja tidak di-backup: hash sementara, dihapus 24 jam)
-  'admin_activity_log'
+  'admin_activity_log',
+  // Fase 4C-5: pulse survey (jawaban anonim; respondent_key = hash, ikut agar pemulihan tetap mencegah jawaban ganda)
+  'pulse_surveys',
+  'pulse_responses'
 ];
 
 async function downloadFile(url, destPath) {

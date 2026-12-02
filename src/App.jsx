@@ -1417,6 +1417,7 @@ export default function App() {
           {effectiveTab === 'aspirasi' && (
             <AspirasiPage
               aspirasiList={aspirasiList}
+              departments={departments}
               onAddAspirasi={handleAddAspirasi}
             />
           )}

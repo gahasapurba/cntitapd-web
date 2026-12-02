@@ -289,5 +289,47 @@ await asRole('anon', null, async () => {
   ok('4C-4: after undo the certificate is withheld and no name is returned', c.status === 'not_checked_in' && c.participant_name === null, JSON.stringify(c));
 });
 
+// ---- 4C-5: pulse survey (eNPS) ----
+await db.exec(`INSERT INTO pulse_surveys (id, title, is_open) VALUES ('pls-buka', 'Pulse Q4', true), ('pls-tutup', 'Pulse Q3', false)
+  ON CONFLICT (id) DO UPDATE SET is_open = EXCLUDED.is_open, closes_at = NULL`);
+await asRole('anon', null, async () => {
+  const seen = (await db.query(`SELECT id FROM pulse_surveys ORDER BY id`)).rows.map(r => r.id);
+  ok('4C-5: visitors see only open pulse surveys', JSON.stringify(seen) === '["pls-buka"]', JSON.stringify(seen));
+  ok('4C-5: submit_pulse accepts a score', (await db.query(`SELECT submit_pulse('pls-buka', 9, ' Suasana kerja baik ', NULL, 'perangkat-uji-01') r`)).rows[0].r === 'ok');
+  await expectErr('4C-5: same device cannot answer twice', `SELECT submit_pulse('pls-buka', 3, '', NULL, 'perangkat-uji-01')`, /ALREADY_RESPONDED/);
+  await expectErr('4C-5: closed survey refuses answers', `SELECT submit_pulse('pls-tutup', 8, '', NULL, 'perangkat-uji-02')`, /SURVEY_CLOSED/);
+  await expectErr('4C-5: score outside 0-10 is refused', `SELECT submit_pulse('pls-buka', 11, '', NULL, 'perangkat-uji-03')`, /INVALID_PAYLOAD/);
+  await expectErr('4C-5: missing device id is refused', `SELECT submit_pulse('pls-buka', 5, '', NULL, 'x')`, /INVALID_PAYLOAD/);
+  ok('4C-5: unknown department is dropped, not an error', (await db.query(`SELECT submit_pulse('pls-buka', 4, '', 'dept-tidak-ada', 'perangkat-uji-04') r`)).rows[0].r === 'ok');
+  await expectErr('4C-5: visitors cannot read responses', `SELECT score FROM pulse_responses`, /permission denied/);
+  await expectErr('4C-5: visitors cannot insert responses directly', `INSERT INTO pulse_responses (survey_id, score, respondent_key) VALUES ('pls-buka', 10, 'k')`, /permission denied/);
+  await expectErr('4C-5: visitors cannot create surveys', `INSERT INTO pulse_surveys (id, title) VALUES ('pls-x', 'Survei liar')`, /permission denied|row-level security/);
+});
+await db.exec(`UPDATE pulse_surveys SET closes_at = now() - interval '1 minute' WHERE id = 'pls-buka'`);
+await asRole('anon', null, async () => {
+  await expectErr('4C-5: survey past its closing time refuses answers', `SELECT submit_pulse('pls-buka', 7, '', NULL, 'perangkat-uji-05')`, /SURVEY_CLOSED/);
+});
+await db.exec(`UPDATE pulse_surveys SET closes_at = NULL WHERE id = 'pls-buka'`);
+await asRole('authenticated', DIV, async () => {
+  const n = (await db.query(`SELECT count(*)::int n FROM pulse_responses`)).rows[0].n;
+  ok('4C-5: division admins do not see responses', n === 0, String(n));
+  const seen = (await db.query(`SELECT id FROM pulse_surveys`)).rows.map(r => r.id);
+  ok('4C-5: division admins see only open surveys', JSON.stringify(seen) === '["pls-buka"]', JSON.stringify(seen));
+  const upd = (await db.query(`UPDATE pulse_surveys SET title = 'Diubah' WHERE id = 'pls-buka' RETURNING id`)).rows.length;
+  ok('4C-5: division admins cannot edit surveys', upd === 0);
+});
+await asRole('authenticated', SUPER, async () => {
+  const rows = (await db.query(`SELECT score, comment, department_id FROM pulse_responses WHERE survey_id = 'pls-buka' ORDER BY id`)).rows;
+  ok('4C-5: super admin reads anonymous responses (trimmed comment, unknown dept null)', rows.length === 2 && rows[0].score === 9 && rows[0].comment === 'Suasana kerja baik' && rows[1].department_id === null, JSON.stringify(rows));
+  await expectErr('4C-5: respondent key is not readable even by super admin', `SELECT respondent_key FROM pulse_responses`, /permission denied/);
+  const seen = (await db.query(`SELECT id FROM pulse_surveys ORDER BY id`)).rows.map(r => r.id);
+  ok('4C-5: super admin sees closed surveys too', seen.includes('pls-tutup'));
+  await db.exec(`INSERT INTO pulse_surveys (id, title) VALUES ('pls-baru', 'Pulse baru')`);
+  await db.exec(`UPDATE pulse_surveys SET is_open = true WHERE id = 'pls-baru'`);
+  const log = (await db.query(`SELECT action FROM admin_activity_log WHERE table_name = 'pulse_surveys' AND row_id = 'pls-baru' ORDER BY id`)).rows.map(r => r.action);
+  ok('4C-5: survey changes by an admin are logged', JSON.stringify(log) === '["insert","update"]', JSON.stringify(log));
+  await db.exec(`DELETE FROM pulse_surveys WHERE id = 'pls-baru'`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

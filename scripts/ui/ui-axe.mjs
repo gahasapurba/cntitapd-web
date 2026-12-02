@@ -145,6 +145,9 @@ try {
       await page.waitForSelector('#cert-verified', { timeout: 15000 }).catch(() => {});
       await sleep(800);
       await audit(page, `e-certificate (${theme})`);
+      await page.goto(`${BASE}/#aspirasi`, { waitUntil: 'networkidle2', timeout: 45000 });
+      await page.waitForSelector('#pulse-title', { timeout: 15000 }).catch(() => {});
+      await audit(page, `aspirasi with open pulse survey (${theme})`);
       check(`no writes attempted (${theme})`, blocked.length === 0, JSON.stringify(blocked));
       check(`no page errors on admin pages (${theme})`, errors.length === 0, JSON.stringify(errors));
       await page.close();

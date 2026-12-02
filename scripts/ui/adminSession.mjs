@@ -15,7 +15,7 @@ export const SUPABASE_URL = env.VITE_SUPABASE_URL;
 const ANON = env.VITE_SUPABASE_ANON_KEY;
 const PROJECT_REF = new URL(SUPABASE_URL).hostname.split('.')[0];
 const FAKE_USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'admin.uji@example.invalid', app_metadata: {}, user_metadata: {} };
-const PRIVATE = ['submissions', 'event_rsvps', 'lucky_draws', 'aspirasi', 'kudos_likes', 'admin_activity_log'];
+const PRIVATE = ['submissions', 'event_rsvps', 'lucky_draws', 'aspirasi', 'kudos_likes', 'admin_activity_log', 'pulse_surveys', 'pulse_responses'];
 
 async function anonGet(path) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
@@ -56,7 +56,18 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
     { id: 2, created_at: new Date(now - 2 * day).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'submissions', row_id: 'sub-uji-01', label: `Pendaftaran formulir ${formId}`, changed_fields: ['draw_excluded', 'draw_excluded_at'] },
     { id: 1, created_at: new Date(now - 2 * day - 60_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'page_settings', row_id: 'kudos_moderation', label: 'Pengaturan kudos_moderation', changed_fields: ['value'] }
   ];
-  return { submissions, event_rsvps: eventRsvps, lucky_draws: [], aspirasi: [], kudos_likes: [], admin_activity_log };
+  // Synthetic pulse surveys: one open (12 answers: 6 in the first department, 2 in the second, 4 without),
+  // one closed from last month (3 answers). Scores are fixed so the expected eNPS is known.
+  const pulse_surveys = [
+    { id: 'pls-uji-buka', title: 'Pulse Uji Desember', question: 'Seberapa besar kemungkinan Anda merekomendasikan IT APD sebagai tempat bekerja?', comment_prompt: 'Apa alasan utama skor Anda?', is_open: true, closes_at: null, created_at: new Date(now - day).toISOString(), updated_at: null },
+    { id: 'pls-uji-lama', title: 'Pulse Uji November', question: 'Seberapa besar kemungkinan Anda merekomendasikan IT APD sebagai tempat bekerja?', comment_prompt: '', is_open: false, closes_at: null, created_at: new Date(now - 30 * day).toISOString(), updated_at: null }
+  ];
+  const scores = [10, 9, 9, 10, 8, 3, 7, 6, 9, 10, 2, 8];
+  const pulse_responses = scores.map((score, i) => ({
+    id: i + 1, survey_id: 'pls-uji-buka', score, comment: i % 3 === 0 ? `Komentar uji ${i + 1}` : '',
+    department_id: i < 6 ? departments[0].id : i < 8 ? departments[1].id : null, created_at: new Date(now - (12 - i) * 3600_000).toISOString()
+  })).concat([4, 9, 6].map((score, i) => ({ id: 100 + i, survey_id: 'pls-uji-lama', score, comment: '', department_id: null, created_at: new Date(now - 29 * day).toISOString() })));
+  return { submissions, event_rsvps: eventRsvps, lucky_draws: [], aspirasi: [], kudos_likes: [], admin_activity_log, pulse_surveys, pulse_responses };
 }
 
 /**

@@ -978,7 +978,9 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   NOT_AUTHORIZED: 'Anda tidak memiliki izin untuk tindakan ini.',
   USER_NOT_FOUND: 'Email belum terdaftar di Supabase Authentication. Buat akunnya terlebih dahulu.',
   CANNOT_DEMOTE_SELF: 'Anda tidak dapat menurunkan peran akun Anda sendiri.',
-  CANNOT_REVOKE_SELF: 'Anda tidak dapat mencabut akses akun Anda sendiri.'
+  CANNOT_REVOKE_SELF: 'Anda tidak dapat mencabut akses akun Anda sendiri.',
+  SURVEY_CLOSED: 'Survei ini sudah ditutup. Terima kasih atas minat Anda.',
+  ALREADY_RESPONDED: 'Perangkat ini sudah mengisi survei ini. Satu perangkat hanya bisa menjawab sekali.'
 };
 
 /** Error dari RPC, membawa kode mesin & pesan untuk pengguna. */
@@ -1476,4 +1478,83 @@ export async function fetchCertificate(registrationId: string): Promise<Certific
     signerName: r.signer_name || '',
     signerTitle: r.signer_title || ''
   };
+}
+
+// ============================================================================
+// PULSE SURVEY / eNPS (Fase 4C-5)
+// ============================================================================
+export interface PulseSurvey {
+  id: string;
+  title: string;
+  question: string;
+  commentPrompt: string;
+  isOpen: boolean;
+  closesAt: string | null;
+  createdAt: string;
+}
+
+export interface PulseResponse {
+  id: number;
+  surveyId: string;
+  score: number;
+  comment: string;
+  departmentId: string | null;
+  createdAt: string;
+}
+
+const pulseFromDb = (r: Record<string, any>): PulseSurvey => ({
+  id: r.id,
+  title: r.title || '',
+  question: r.question || '',
+  commentPrompt: r.comment_prompt || '',
+  isOpen: Boolean(r.is_open),
+  closesAt: r.closes_at || null,
+  createdAt: r.created_at || ''
+});
+
+/** Surveys visible to the caller: open ones for visitors, all for super admins. Newest first. */
+export async function fetchPulseSurveys(): Promise<PulseSurvey[]> {
+  const { data, error } = await dynamicDb.from('pulse_surveys').select('*').order('created_at', { ascending: false });
+  if (error) throw new Error(`Gagal memuat survei: ${error.message}`);
+  return (data || []).map(pulseFromDb);
+}
+
+/** Creates or updates a survey (super admin). */
+export async function savePulseSurvey(s: Omit<PulseSurvey, 'createdAt'> & { createdAt?: string }): Promise<PulseSurvey> {
+  const row = {
+    id: s.id,
+    title: s.title.trim(),
+    question: s.question.trim(),
+    comment_prompt: s.commentPrompt.trim(),
+    is_open: s.isOpen,
+    closes_at: s.closesAt || null,
+    updated_at: new Date().toISOString()
+  };
+  const { data, error } = await dynamicDb.from('pulse_surveys').upsert(row).select('*');
+  if (error) throw new Error(`Gagal menyimpan survei: ${error.message}`);
+  return pulseFromDb({ created_at: s.createdAt || new Date().toISOString(), ...row, ...((data || [])[0] || {}) });
+}
+
+export async function deletePulseSurvey(id: string): Promise<void> {
+  assertOk(await dynamicDb.from('pulse_surveys').delete().eq('id', id), 'Gagal menghapus survei');
+}
+
+/** All responses (super admin). The respondent key is never selected (no column grant). */
+export async function fetchPulseResponses(): Promise<PulseResponse[]> {
+  const out: PulseResponse[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await dynamicDb.from('pulse_responses').select('id, survey_id, score, comment, department_id, created_at')
+      .order('id', { ascending: true }).range(from, from + 999);
+    if (error) throw new Error(`Gagal memuat jawaban survei: ${error.message}`);
+    out.push(...(data || []).map((r: Record<string, any>) => ({
+      id: Number(r.id), surveyId: r.survey_id, score: Number(r.score), comment: r.comment || '', departmentId: r.department_id || null, createdAt: r.created_at
+    })));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+/** Anonymous answer; one per device per survey (enforced by the database). */
+export function submitPulse(surveyId: string, score: number, comment: string, departmentId: string | null) {
+  return callRpc('submit_pulse', { p_survey_id: surveyId, p_score: score, p_comment: comment, p_department_id: departmentId, p_device_id: getDeviceId() });
 }

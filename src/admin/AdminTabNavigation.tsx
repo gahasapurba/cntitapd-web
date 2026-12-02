@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  BarChart3, Building2, CalendarDays, History, CalendarRange, ClipboardList, Download, Eye, FileCheck2, Heart, Image as ImageIcon, Layers, Menu, MessageSquare,
+  Activity, BarChart3, Building2, CalendarDays, History, CalendarRange, ClipboardList, Download, Eye, FileCheck2, Heart, Image as ImageIcon, Layers, Menu, MessageSquare,
   Shield, ShieldCheck, Users, type LucideIcon
 } from 'lucide-react';
 import { Dialog, cn } from '../ui';
@@ -33,6 +33,7 @@ function useTabGroups(): { title: string; items: TabItem[] }[] {
       { id: 'kudos', label: 'Kudos & aspirasi', icon: Heart, count: kudosList.length + aspirasiList.length },
       { id: 'assets', label: 'Aset & template', icon: Download, count: brandAssets.length },
       { id: 'faqs', label: 'FAQ', icon: MessageSquare, count: faqs.length },
+      { id: 'pulse', label: 'Pulse survey', icon: Activity },
       { id: 'visibility', label: 'Visibilitas halaman', icon: Eye }
     ] },
     { title: 'Sistem', items: [{ id: 'admins', label: 'Kelola admin', icon: ShieldCheck }, { id: 'activity', label: 'Log aktivitas', icon: History }] }

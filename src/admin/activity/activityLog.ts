@@ -4,7 +4,7 @@ import type { ActivityEntry } from '../../lib/supabase';
 export const TABLE_LABELS: Record<string, string> = {
   tenures: 'Periode', tenure_roles: 'Jabatan', departments: 'Departemen', divisions: 'Divisi', members: 'Pengurus', events: 'Acara',
   galleries: 'Galeri', kudos: 'Kudos', aspirasi: 'Aspirasi', forms: 'Formulir', submissions: 'Pendaftaran', lucky_draws: 'Undian',
-  event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset', page_settings: 'Pengaturan', admin_profiles: 'Akun admin'
+  event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset', page_settings: 'Pengaturan', admin_profiles: 'Akun admin', pulse_surveys: 'Pulse survey'
 };
 export const ACTION_LABELS: Record<ActivityEntry['action'], string> = { insert: 'Tambah', update: 'Ubah', delete: 'Hapus' };
 const FIELD_LABELS: Record<string, string> = {

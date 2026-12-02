@@ -760,6 +760,69 @@ export type Database = {
         }
         Relationships: []
       }
+      pulse_responses: {
+        Row: {
+          comment: string
+          created_at: string
+          department_id: string | null
+          id: number
+          respondent_key: string
+          score: number
+          survey_id: string
+        }
+        Insert: {
+          comment?: string
+          created_at?: string
+          department_id?: string | null
+          id?: number
+          respondent_key: string
+          score: number
+          survey_id: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          department_id?: string | null
+          id?: number
+          respondent_key?: string
+          score?: number
+          survey_id?: string
+        }
+        Relationships: []
+      }
+      pulse_surveys: {
+        Row: {
+          closes_at: string | null
+          comment_prompt: string
+          created_at: string
+          id: string
+          is_open: boolean
+          question: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          closes_at?: string | null
+          comment_prompt?: string
+          created_at?: string
+          id: string
+          is_open?: boolean
+          question?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          closes_at?: string | null
+          comment_prompt?: string
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          question?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       submissions: {
         Row: {
           admin_notes: string | null
@@ -1012,6 +1075,16 @@ export type Database = {
           p_message: string
           p_recipient: string
           p_sender: string
+        }
+        Returns: string
+      }
+      submit_pulse: {
+        Args: {
+          p_comment: string
+          p_department_id: string | null
+          p_device_id: string
+          p_score: number
+          p_survey_id: string
         }
         Returns: string
       }
