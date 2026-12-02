@@ -38,7 +38,7 @@ try {
   const groups = await page.evaluate(() => [...document.querySelectorAll('aside nav[aria-label="Menu admin"] > div > p')].map(p => p.textContent));
   check('sidebar groups the tabs', JSON.stringify(groups) === JSON.stringify(['Organisasi', 'Acara & formulir', 'Konten', 'Sistem']), JSON.stringify(groups));
   const tabCount = await page.evaluate(() => document.querySelectorAll('aside [data-admin-tab]').length);
-  check('super admin sees all 14 tabs', tabCount === 14, `(${tabCount})`);
+  check('super admin sees all 15 tabs', tabCount === 15, `(${tabCount})`);
   const summary = await page.evaluate(() => document.querySelectorAll('section[aria-label="Ringkasan"] > div').length);
   check('summary shows 5 tiles', summary === 5, `(${summary})`);
 
@@ -202,7 +202,7 @@ try {
     const d = document.querySelector(`[role=${r}]`);
     if (!d) return null;
     const title = document.getElementById(d.getAttribute('aria-labelledby') || '')?.textContent || '';
-    const controls = [...d.querySelectorAll('input:not([type=file]):not([type=hidden]), select, textarea')];
+    const controls = [...d.querySelectorAll('input:not([type=file]):not([type=hidden]):not([hidden]), select, textarea')];
     const unlabelled = controls.filter(el => !(el.id && document.querySelector(`label[for="${el.id}"]`)) && !el.closest("label") && !el.getAttribute("aria-label")).map(el => el.outerHTML.slice(0, 80));
     return { title, controls: controls.length, unlabelled, focusInside: d.contains(document.activeElement), modal: d.getAttribute('aria-modal') === 'true' };
   }, role);
@@ -287,9 +287,62 @@ try {
   await sleep(300);
   check('admins: empty submit marks email invalid without writing', await page.evaluate(() => document.getElementById('admin-acc-email')?.getAttribute('aria-invalid') === 'true'));
 
+  // Fase 4B: own password
+  const authCalls = [];
+  page.on('request', (r) => { if (r.url().includes('/auth/v1/token') || (r.url().includes('/auth/v1/user') && r.method() === 'PUT')) authCalls.push(r.method() + ' ' + r.url().split('/auth/v1/')[1].split('?')[0]); });
+  await page.evaluate(() => [...document.querySelectorAll('main header button')].find(b => b.textContent.trim() === 'Ganti password')?.click());
+  await page.waitForSelector('[role=dialog] #pw-current', { timeout: 4000 }).catch(() => {});
+  const pw = await dialogState('dialog');
+  check('password: dialog opens with labelled fields and focus inside', Boolean(pw) && pw.title === 'Ganti password' && pw.unlabelled.length === 0 && pw.focusInside, JSON.stringify(pw && { t: pw.title, u: pw.unlabelled }));
+  const typeIn = async (sel, v) => { await page.focus(sel); await page.$eval(sel, el => el.select()); await page.keyboard.press('Backspace'); if (v) await page.type(sel, v); };
+  await clickInDialog('dialog', 'Simpan password');
+  await sleep(300);
+  const emptyInv = await page.evaluate(() => [...document.querySelectorAll('[role=dialog] [aria-invalid="true"]')].map(e => e.id));
+  check('password: empty submit marks current and new password invalid', emptyInv.includes('pw-current') && emptyInv.includes('pw-new'), JSON.stringify(emptyInv));
+  await typeIn('#pw-current', 'PasswordLama2026');
+  await typeIn('#pw-new', 'PasswordBaru2026');
+  await typeIn('#pw-confirm', 'PasswordLain2026');
+  await clickInDialog('dialog', 'Simpan password');
+  await sleep(300);
+  check('password: mismatched confirmation is reported, nothing sent', await page.evaluate(() => document.getElementById('pw-confirm')?.getAttribute('aria-invalid') === 'true') && authCalls.length === 0, JSON.stringify(authCalls));
+  await typeIn('#pw-confirm', 'PasswordBaru2026');
+  await clickInDialog('dialog', 'Simpan password');
+  for (let i = 0; i < 20 && await page.$('[role=dialog] #pw-current'); i++) await sleep(200);
+  const pwLeft = await page.evaluate(() => document.querySelector('[role=dialog]')?.innerText || '');
+  if (pwLeft) console.log('      dialog still open:', JSON.stringify(pwLeft.slice(0, 300)));
+  check('password: valid change re-checks the current password, updates, closes with a toast (auth answered by the harness)',
+    !(await page.$('[role=dialog]')) && authCalls.some(c => c.startsWith('POST token')) && authCalls.some(c => c.startsWith('PUT user')) && await page.evaluate(() => /Password berhasil diganti/.test(document.body.innerText)),
+    JSON.stringify(authCalls));
+
   check('no duplicate element ids on the admin tabs visited last', await page.evaluate(() => {
     const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.length === new Set(ids).size;
   }));
+  // Fase 4B: impact dashboard
+  await page.click('aside [data-admin-tab="impact"]');
+  await sleep(500);
+  const impact = await page.evaluate(() => {
+    const num = (t) => Number(String(t || '').replace(/[^0-9]/g, '')) || 0;
+    const kpis = [...document.querySelectorAll('#impact dl > div')].map(d => ({ label: d.querySelector('dt')?.textContent, value: d.querySelector('dd')?.textContent }));
+    const bars = [...document.querySelectorAll('#impact-dept li')].map(li => num(li.querySelector('strong')?.textContent));
+    const rows = [...document.querySelectorAll('#impact-events tbody tr')].map(tr => num(tr.children[3]?.textContent));
+    return { kpis, bars, rows, total: num(kpis[1]?.value), reach: kpis[2]?.value || '', caption: Boolean(document.querySelector('#impact-events caption')) };
+  });
+  check('impact: four KPI tiles (events, participants, departments reached, RAB per participant)', impact.kpis.length === 4 && /Acara selesai/.test(impact.kpis[0].label) && /RAB per peserta/.test(impact.kpis[3].label), JSON.stringify(impact.kpis));
+  check('impact: every department is listed and bars add up to the participant total', impact.bars.length >= 13 && impact.total > 0 && impact.bars.reduce((a, b) => a + b, 0) === impact.total, JSON.stringify({ bars: impact.bars, total: impact.total }));
+  check('impact: departments reached reads n / 13 with n > 0', /^([1-9]\d*) \/ 13$/.test(impact.reach), impact.reach);
+  check('impact: per-event table has a caption and its participants add up to the total', impact.caption && impact.rows.length > 0 && impact.rows.reduce((a, b) => a + b, 0) === impact.total, JSON.stringify(impact.rows));
+  const csv = await page.evaluate(async () => {
+    let blob = null;
+    const orig = URL.createObjectURL;
+    URL.createObjectURL = (b) => { blob = b; return 'blob:uji'; };
+    const origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { window.__csvName = this.download; };
+    [...document.querySelectorAll('#impact button')].find(b => /Unduh CSV/.test(b.textContent))?.click();
+    URL.createObjectURL = orig; HTMLAnchorElement.prototype.click = origClick;
+    return { name: window.__csvName, text: blob ? await blob.text() : '' };
+  });
+  check('impact: CSV export has the event table and the department table', /^dampak-periode-(?!ini).+\.csv$/.test(csv.name || '') && /"Acara","Tanggal"/.test(csv.text) && /"Departemen","Peserta"/.test(csv.text), csv.name);
+
   check('no write request was attempted', blocked.length === 0, JSON.stringify(blocked));
   check('no page errors (desktop)', errors.length === 0, JSON.stringify(errors));
   await page.close();
@@ -302,7 +355,7 @@ try {
   await m.page.click('[data-admin-menu-toggle]');
   await m.page.waitForSelector('[role=dialog] [data-admin-tab]', { timeout: 5000 }).catch(() => {});
   const inMenu = await m.page.evaluate(() => document.querySelectorAll('[role=dialog] [data-admin-tab]').length);
-  check('phone: menu opens with every tab', inMenu === 14, `(${inMenu})`);
+  check('phone: menu opens with every tab', inMenu === 15, `(${inMenu})`);
   await m.page.click('[role=dialog] [data-admin-tab="gallery"]');
   await sleep(500);
   const picked = await m.page.evaluate(() => ({ open: Boolean(document.querySelector('[role=dialog]')), label: document.querySelector('[data-admin-menu-toggle]')?.innerText }));

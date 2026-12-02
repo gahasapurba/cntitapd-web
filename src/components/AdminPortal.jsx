@@ -114,6 +114,7 @@ import DivisionsTab from './../admin/tabs/DivisionsTab';
 import TenureTab from './../admin/tabs/TenureTab';
 import FormsTab from './../admin/tabs/FormsTab';
 import SubmissionsTab from './../admin/tabs/SubmissionsTab';
+import ImpactTab from './../admin/tabs/ImpactTab';
 import KudosTab from './../admin/tabs/KudosTab';
 import AssetsTab from './../admin/tabs/AssetsTab';
 import FaqsTab from './../admin/tabs/FaqsTab';
@@ -1914,6 +1915,7 @@ export default function AdminPortal({
 
       {/* TAB CONTENT: SUBMISSIONS (DATA PENGISIAN FORM DINAMIS PER FORM + SELEKSI STATUS & 1-CLICK WA) */}
       <SubmissionsTab />
+      <ImpactTab />
 
       {/* TAB CONTENT: KUDOS & ASPIRASI MANAGEMENT */}
       <KudosTab />
