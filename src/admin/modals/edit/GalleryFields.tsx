@@ -5,6 +5,7 @@ import { Button, Segmented } from '../../../ui';
 import { AdminField, AdminFilePick, PendingFileNote, RowAction, fieldProps } from '../../AdminUi';
 import { DATE_MODES, bgUrl } from '../../tabs/GalleryTab';
 import { patcher } from './editKit';
+import { galleryThumbUrl } from '../../../lib/supabase';
 
 const BOX = 'm-0 flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-3 sm:p-4';
 const LEGEND = 'inline-flex items-center gap-1.5 px-1 text-[0.9rem] font-bold text-ink';
@@ -148,7 +149,7 @@ export default function GalleryFields({ activeTenure, divisions, editingItem, ev
               const isOnlyOne = photos.length <= 1;
               return (
                 <li key={pIdx} className="relative">
-                  <span aria-hidden="true" className="block h-14 w-[72px] rounded-xl border border-line bg-subtle bg-cover bg-center" style={bgUrl(photoUrl)} />
+                  <span aria-hidden="true" className="block h-14 w-[72px] rounded-xl border border-line bg-subtle bg-cover bg-center" style={bgUrl(galleryThumbUrl(photoUrl) as string)} />
                   <button type="button" aria-label={isOnlyOne ? 'Foto terakhir tidak dapat dihapus' : `Hapus foto ke-${pIdx + 1}`}
                     onClick={(e) => {
                       e.preventDefault();

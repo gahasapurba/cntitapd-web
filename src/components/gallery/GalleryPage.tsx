@@ -2,6 +2,7 @@ import {
   AlertCircle, CalendarDays, Camera, Check, ChevronLeft, ChevronRight, Download, ExternalLink, FolderDown, Images, Link2, Maximize2, Search, Share2
 } from 'lucide-react';
 import { formatWibDateTime } from '../../utils/dateUtils';
+import { galleryThumbUrl } from '../../lib/supabase';
 import { Button, ButtonLink, Card, Chip, Container, EmptyState, Pagination, SectionHeader, Segmented, cn } from '../../ui';
 import { GALLERIES_PER_PAGE, getDownloadPhotoUrl, useGallery } from './useGallery';
 import Lightbox, { useSwipe } from './Lightbox';
@@ -60,7 +61,7 @@ function PhotoViewer({ g }: { g: G }) {
                     i === safePhotoIdx ? 'border-gold' : 'border-transparent opacity-70 hover:opacity-100'
                   )}
                 >
-                  <img src={photo} alt="" loading="lazy" className="size-full object-cover" />
+                  <img src={galleryThumbUrl(photo)} alt="" loading="lazy" className="size-full object-cover" />
                 </button>
               </li>
             ))}
@@ -155,7 +156,7 @@ function AlbumCard({ item, g, selected, onSelect }: { item: G; g: G; selected: b
       selected ? 'border-gold shadow-[inset_0_0_0_1px_var(--gold-fill)]' : 'border-line hover:border-line-strong'
     )}>
       <div className="relative aspect-[16/9] shrink-0 overflow-hidden bg-subtle">
-        {cover ? <img src={cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : (
+        {cover ? <img src={galleryThumbUrl(cover)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : (
           <div className="grid size-full place-items-center text-dim"><Camera size={28} aria-hidden="true" /></div>
         )}
         <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#0b1220cc] px-2.5 py-1 text-[0.76rem] font-bold text-white">

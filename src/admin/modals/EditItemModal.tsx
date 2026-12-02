@@ -1,7 +1,7 @@
 import { AlertCircle, Save } from 'lucide-react';
 import { getCategoryFromLevel, getTenureRoles, validateMemberQuota } from '../../utils/memberQuotaUtils';
 import { formatWibEventRange, toDatetimeLocalSecondsValue } from '../../utils/dateUtils';
-import { uploadMediaToCloud } from '../../lib/supabase';
+import { uploadGalleryPhoto, uploadMediaToCloud, uploadMemberPhoto } from '../../lib/supabase';
 import { editItemError } from '../validation/schemas';
 import { Button, Dialog } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
@@ -136,7 +136,7 @@ export default function EditItemModal() {
         setIsUploadingMedia(true);
         showToast(`Mengunggah foto "${editingItem.pendingPhoto.name}" ke Cloud Storage...`);
         try {
-          const cloudUrl = await uploadMediaToCloud(editingItem.pendingPhoto, 'members');
+          const cloudUrl = await uploadMemberPhoto(editingItem.pendingPhoto);
           if (cloudUrl) finalImage = cloudUrl;
         } catch (err: any) {
           setIsUploadingMedia(false);
@@ -182,7 +182,7 @@ export default function EditItemModal() {
         showToast(`Mengunggah ${editingItem.pendingPhotos.length} foto ke Cloud Storage...`);
         try {
           for (const pFile of editingItem.pendingPhotos) {
-            const cloudUrl = await uploadMediaToCloud(pFile, 'gallery');
+            const cloudUrl = await uploadGalleryPhoto(pFile);
             if (cloudUrl) {
               const blobIdx = finalPhotos.findIndex(u => typeof u === 'string' && u.startsWith('blob:'));
               if (blobIdx !== -1) {

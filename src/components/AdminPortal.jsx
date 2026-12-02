@@ -53,7 +53,7 @@ import EventCalendarView from './EventCalendarView';
 import AdminAccountsPanel from '../admin/AdminAccountsPanel';
 import AdminLoginForm from '../admin/AdminLoginForm';
 import { AKHLAK_VALUES, DEFAULT_AKHLAK_VALUE } from '../utils/akhlak';
-import { uploadMediaToCloud } from '../lib/supabase';
+import { uploadGalleryPhoto, uploadMediaToCloud, uploadMemberPhoto } from '../lib/supabase';
 import { soundFx } from '../utils/audio';
 import { getPublicBaseUrl } from '../utils/urlUtils';
 import { getUnifiedEventAttendees } from '../utils/quotaUtils';
@@ -836,7 +836,7 @@ export default function AdminPortal({
       setIsUploadingMedia(true);
       showToast('Mengunggah foto profil ke Cloud Storage...');
       try {
-        finalImageUrl = await uploadMediaToCloud(pendingMemberPhoto, 'members');
+        finalImageUrl = await uploadMemberPhoto(pendingMemberPhoto);
       } catch (err) {
         setIsUploadingMedia(false);
         showToast('Gagal mengunggah foto profil: ' + (err.message || 'Error'), 'error');
@@ -1374,7 +1374,7 @@ export default function AdminPortal({
       showToast(`Mengunggah ${pendingGalFiles.length} foto ke Cloud Storage...`);
       try {
         for (const file of pendingGalFiles) {
-          const url = await uploadMediaToCloud(file, 'gallery');
+          const url = await uploadGalleryPhoto(file);
           if (url) cloudPhotos.push(url);
         }
       } catch (err) {

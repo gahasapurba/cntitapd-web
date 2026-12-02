@@ -1,4 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { compressImage } from '../utils/imageCompress';
+import { THUMB_MARK, storagePathsWithThumb } from '../utils/galleryThumb';
+export { galleryThumbUrl } from '../utils/galleryThumb';
 import { formatWibEventRange, toDatetimeLocalSecondsValue, toDatetimeLocalValue } from '../utils/dateUtils';
 import { getCategoryFromLevel } from '../utils/memberQuotaUtils';
 import type { Database, Json, Tables } from '../types/database';
@@ -1236,8 +1239,11 @@ export async function uploadMediaToCloud(file: File, folder = 'uploads'): Promis
     throw new Error(`Format berkas .${cleanExt} tidak didukung. Gunakan: ${SUBMISSION_FILE_EXTENSIONS.join(', ')}.`);
   }
   const path = `${folder}/${uniqueSuffix()}_${baseName}.${cleanExt}`;
-  const contentType = getFileMimeType(file);
+  return uploadToPath(path, file, getFileMimeType(file));
+}
 
+/** Uploads `file` to an exact bucket path (direct, then the same-origin proxy) and returns its public URL. */
+async function uploadToPath(path: string, file: Blob, contentType: string): Promise<string> {
   let directError: unknown = null;
   try {
     const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
@@ -1297,11 +1303,39 @@ export function extractStoragePath(url: string | null | undefined, bucketName: s
   return null;
 }
 
+function safeBaseName(name: string) {
+  return (name || 'foto').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(-40) || 'foto';
+}
+
+/** Compresses a gallery photo, uploads its thumbnail first, then the photo. Returns the photo URL. */
+export async function uploadGalleryPhoto(file: File): Promise<string> {
+  if (!file) throw new Error('File tidak valid atau tidak ditemukan');
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error('Ukuran berkas melebihi batas 20 MB.');
+  const full = await compressImage(file, { maxSide: 2048, quality: 0.82 });
+  const thumb = await compressImage(file, { maxSide: 640, quality: 0.78 });
+  // No marker unless both copies are real JPEGs made here (e.g. HEIC the browser cannot decode).
+  if (full.type !== 'image/jpeg' || thumb === file || thumb.type !== 'image/jpeg') return uploadMediaToCloud(full, 'gallery');
+  const name = `${uniqueSuffix()}_${safeBaseName(file.name)}${THUMB_MARK}.jpg`;
+  const thumbUrl = await uploadToPath(`gallery/thumbs/${name}`, thumb, 'image/jpeg');
+  try {
+    return await uploadToPath(`gallery/${name}`, full, 'image/jpeg');
+  } catch (err) {
+    deleteMediaFromCloud(thumbUrl);
+    throw err;
+  }
+}
+
+/** Profile photos are shown at most ~200 px wide; 800 px keeps them sharp on high-density screens. */
+export async function uploadMemberPhoto(file: File): Promise<string> {
+  return uploadMediaToCloud(await compressImage(file, { maxSide: 800, quality: 0.85 }), 'members');
+}
+
 /** Menghapus berkas (best effort). Mengembalikan false bila berkas tidak dapat dihapus. */
 export async function deleteMediaFromCloud(url: string | null | undefined, bucketName: string = MEDIA_BUCKET): Promise<boolean> {
   const path = extractStoragePath(url, bucketName);
   if (!path) return false;
-  const { error } = await supabase.storage.from(bucketName).remove([path]);
+  const paths = storagePathsWithThumb(path);
+  const { error } = await supabase.storage.from(bucketName).remove(paths);
   if (error) {
     console.error('Gagal menghapus berkas media:', error.message);
     return false;
