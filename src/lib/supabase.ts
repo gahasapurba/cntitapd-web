@@ -333,7 +333,9 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       message: item.message || '',
       likes: Number(item.likes ?? 1),
       created_at: item.createdAt || item.created_at || new Date().toISOString(),
-      sort_order: Number(item.sortOrder ?? idx)
+      sort_order: Number(item.sortOrder ?? idx),
+      status: item.status || 'published',
+      moderated_at: item.moderatedAt || null
     }),
     fromDb: (row: DbRow<'kudosList'>) => ({
       id: row.id,
@@ -343,6 +345,8 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       category: row.category || 'Kolaboratif',
       message: row.message,
       likes: Number(row.likes ?? 1),
+      status: row.status || 'published',
+      moderatedAt: row.moderated_at || null,
       createdAt: row.created_at || new Date().toISOString(),
       updatedAt: row.updated_at || row.created_at || null
     })
@@ -714,7 +718,8 @@ const SETTING_KEYS = {
   pageVisibility: 'page_visibility',
   activeTenureId: 'active_tenure_id',
   announcementBar: 'announcement_bar',
-  roleQuotas: 'role_quotas'
+  roleQuotas: 'role_quotas',
+  kudosModeration: 'kudos_moderation'
 } as const;
 
 export type SettingKey = keyof typeof SETTING_KEYS;
@@ -725,6 +730,8 @@ export interface RegistrationCounts {
 }
 
 export interface PageSettings {
+  /** 'pre' = new kudos wait for approval; 'post' (default) = published at once, admins can hide. */
+  kudosModeration?: { mode: 'pre' | 'post' };
   pageVisibility?: AppItem;
   activeTenureId?: string;
   announcementBar?: AppItem;
@@ -828,6 +835,8 @@ export async function fetchPageSettings(): Promise<PageSettings> {
       result.announcementBar = { ...value, _updatedAt: row.updated_at };
     } else if (row.key === SETTING_KEYS.roleQuotas) {
       result.roleQuotas = value;
+    } else if (row.key === SETTING_KEYS.kudosModeration) {
+      result.kudosModeration = { mode: value.mode === 'pre' ? 'pre' : 'post' };
     }
   }
   SETTING_STATE_KEYS.forEach((key) => {
@@ -952,6 +961,8 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   EVENT_NOT_FOUND: 'Acara tidak ditemukan atau tidak dibuka untuk umum.',
   RSVP_QUOTA_FULL: 'Maaf, kuota kehadiran acara ini telah terpenuhi.',
   KUDOS_NOT_FOUND: 'Kudos tidak ditemukan atau sudah dihapus.',
+  RATE_LIMITED: 'Terlalu banyak kudos terkirim dari jaringan ini dalam waktu singkat. Coba lagi beberapa menit lagi.',
+  DUPLICATE_KUDOS: 'Kudos dengan penerima dan pesan yang sama sudah terkirim hari ini.',
   INVALID_CATEGORY: 'Pilih salah satu dari 6 nilai AKHLAK.',
   INVALID_PAYLOAD: 'Data yang dikirim tidak valid. Periksa kembali panjang isian.',
   PAYLOAD_TOO_LARGE: 'Data yang dikirim terlalu besar.',

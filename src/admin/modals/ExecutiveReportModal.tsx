@@ -1,3 +1,4 @@
+import { isKudosPublished } from '../../components/kudos/kudosStatus';
 import { Printer } from 'lucide-react';
 import { formatWibEventRange } from '../../utils/dateUtils';
 import { Button, Dialog } from '../../ui';
@@ -69,7 +70,7 @@ export default function ExecutiveReportModal() {
             note={`${reportMembers.filter((m: any) => m.category === 'pembina').length} pembina · ${tenureDivCount} divisi`} />
           <Tile label="Realisasi kegiatan" value={`${completedEvents}/${reportEvents.length} (${eventPercent}%)`} note={`${reportGalleries.length} album dokumentasi`} />
           <Tile label="Total anggaran (RAB)" value={`Rp ${(totalRab / 1000000).toFixed(1)} jt`} note={`Rp ${totalRab.toLocaleString('id-ID')}`} />
-          <Tile label="Partisipasi" value={`${kudosList.length} kudos`} note={`${aspirasiList.length} aspirasi (${realizedAspirasi} terealisasi)`} />
+          <Tile label="Partisipasi" value={`${kudosList.filter(isKudosPublished).length} kudos`} note={`${aspirasiList.length} aspirasi (${realizedAspirasi} terealisasi)`} />
         </div>
 
         <section aria-labelledby="report-events-title" className="flex flex-col gap-3">

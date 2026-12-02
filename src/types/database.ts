@@ -539,9 +539,11 @@ export type Database = {
           id: string
           likes: number | null
           message: string
+          moderated_at: string | null
           recipient: string
           sender: string
           sort_order: number | null
+          status: string
           updated_at: string | null
         }
         Insert: {
@@ -550,9 +552,11 @@ export type Database = {
           id: string
           likes?: number | null
           message: string
+          moderated_at?: string | null
           recipient: string
           sender: string
           sort_order?: number | null
+          status?: string
           updated_at?: string | null
         }
         Update: {
@@ -561,9 +565,11 @@ export type Database = {
           id?: string
           likes?: number | null
           message?: string
+          moderated_at?: string | null
           recipient?: string
           sender?: string
           sort_order?: number | null
+          status?: string
           updated_at?: string | null
         }
         Relationships: []

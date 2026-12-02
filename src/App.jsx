@@ -16,6 +16,7 @@ const FaqPage = lazy(() => import('./components/faq/FaqPage'));
 const AssetsPage = lazy(() => import('./components/assets/AssetsPage'));
 const FormsPage = lazy(() => import('./components/dynamic-form/FormsPage'));
 const AdminPortal = lazy(() => import('./components/AdminPortal'));
+import { isKudosPublished } from './components/kudos/kudosStatus';
 const EventStatsPage = lazy(() => import('./components/registration-stats/EventStatsPage'));
 
 const DEFAULT_ANNOUNCEMENT_BAR = {
@@ -806,11 +807,14 @@ export default function App() {
 
   // Kudos. Visitors post through submit_kudos (6 AKHLAK values) and like through toggle_kudos_like
   // (one like per device); edits and deletions are for super admins.
+  const kudosModeration = pageSettings?.kudosModeration?.mode === 'pre' ? 'pre' : 'post';
+  const publishedKudos = useMemo(() => kudosList.filter(isKudosPublished), [kudosList]);
   const handleAddKudos = async ({ sender, recipient, category, message }) => {
     const id = await submitKudos({ sender, recipient, category, message });
     const now = new Date().toISOString();
     const stored = {
       id,
+      status: kudosModeration === 'pre' ? 'pending' : 'published',
       sender: (sender || '').trim() || 'Anonim',
       recipient: recipient.trim(),
       category,
@@ -831,6 +835,20 @@ export default function App() {
     const stampedKudos = { ...updatedKudos, updatedAt: new Date().toISOString() };
     setKudosList(prev => replaceById(prev, [stampedKudos]));
     persist('Kudos', () => saveRow('kudosList', stampedKudos));
+  };
+  /** Moderation: approve, hide or show again. Returns false when saving failed. */
+  const handleSetKudosStatus = async (kudosIds, status) => {
+    const ids = new Set(kudosIds.map(String));
+    const now = new Date().toISOString();
+    const changed = kudosList.filter(k => ids.has(String(k.id)) && (k.status || 'published') !== status)
+      .map(k => ({ ...k, status, moderatedAt: now, updatedAt: now }));
+    if (!changed.length) return true;
+    setKudosList(prev => replaceById(prev, changed));
+    return persist('Moderasi kudos', () => saveRows('kudosList', changed));
+  };
+  const setKudosModeration = async (mode) => {
+    updatePageSettings({ kudosModeration: { mode } });
+    return persist('Pengaturan moderasi kudos', () => saveSetting('kudosModeration', { mode }));
   };
   const handleDeleteKudos = (kudosId) => {
     setKudosList(prev => prev.filter(k => k.id !== kudosId));
@@ -1287,7 +1305,7 @@ export default function App() {
               members={members}
               setCurrentTab={setCurrentTab}
               forms={forms}
-              kudosList={kudosList}
+              kudosList={publishedKudos}
               aspirasiList={aspirasiList}
               pageVisibility={pageVisibility}
               tenureRoles={tenureRoles}
@@ -1384,7 +1402,8 @@ export default function App() {
 
           {effectiveTab === 'kudos' && (
             <KudosPage
-              kudosList={kudosList}
+              kudosList={publishedKudos}
+              moderationPre={kudosModeration === 'pre'}
               onAddKudos={handleAddKudos}
               onToggleKudosLike={handleToggleKudosLike}
             />
@@ -1467,6 +1486,9 @@ export default function App() {
               onUpdateEvent={handleUpdateEvent}
               onDeleteEvent={handleDeleteEvent}
               kudosList={kudosList}
+              kudosModeration={kudosModeration}
+              onSetKudosModeration={setKudosModeration}
+              onSetKudosStatus={handleSetKudosStatus}
               onUpdateKudos={handleUpdateKudos}
               onDeleteKudos={handleDeleteKudos}
               aspirasiList={aspirasiList}
@@ -1545,7 +1567,7 @@ export default function App() {
           : [];
 
         const matchedKudos = q
-          ? kudosList.filter(k =>
+          ? publishedKudos.filter(k =>
               (k.recipient || '').toLowerCase().includes(q) ||
               (k.sender || '').toLowerCase().includes(q) ||
               (k.message || '').toLowerCase().includes(q) ||

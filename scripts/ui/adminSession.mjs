@@ -57,8 +57,10 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
  * `fakeWrites` lists tables (or 'storage' for file uploads) whose writes get a local success answer
  * instead of being aborted, to test success paths. Such requests never leave the browser; `faked`
  * records them ({ method, path, table, body } or { method, path, bytes, type }).
+ * `fakeRpc` maps a write RPC name to a function (body) => ({ data } | { error: 'CODE' }); the call is answered
+ * locally and recorded in `faked` as { rpc, body }.
  */
-export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites = [] } = {}) {
+export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites = [], fakeRpc = {} } = {}) {
   const blocked = [];
   const faked = [];
   const session = {
@@ -101,6 +103,15 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
       try { body = JSON.parse(req.postData() || '[]'); } catch {}
       faked.push({ method: req.method(), path: path.split('?')[0], table, body });
       return json(req, Array.isArray(body) ? body : [body], 201);
+    }
+    const rpcName = isRpc ? path.split('?')[0].replace('/rest/v1/rpc/', '') : '';
+    if (writeRpc && fakeRpc[rpcName]) {
+      let body = {};
+      try { body = JSON.parse(req.postData() || '{}'); } catch {}
+      faked.push({ rpc: rpcName, body });
+      const out = fakeRpc[rpcName](body) || {};
+      if (out.error) return json(req, { code: 'P0001', message: out.error, details: null, hint: null }, 400);
+      return json(req, out.data ?? null);
     }
     if ((!isRead && !isRpc) || writeRpc) { blocked.push(`${req.method()} ${path.split('?')[0]}`); return req.abort(); }
     if (table === 'admin_profiles') {

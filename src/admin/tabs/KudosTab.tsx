@@ -1,10 +1,12 @@
-import { Download, Edit2, Eye, EyeOff, Heart, Lightbulb, Trash2 } from 'lucide-react';
+import { Check, Download, Edit2, Eye, EyeOff, Heart, Lightbulb, Trash2 } from 'lucide-react';
 import { AKHLAK_VALUES } from '../../utils/akhlak';
 import { formatLastUpdatedWib, formatWibTimestamp } from '../../utils/dateUtils';
-import { Button, Pagination, akhlakTone, type ChipTone } from '../../ui';
+import { useState } from 'react';
+import { Button, Pagination, Segmented, akhlakTone, type ChipTone } from '../../ui';
+import { kudosStatusOf, type KudosStatus } from '../../components/kudos/kudosStatus';
 import { ASPIRASI_CATEGORIES, ASPIRASI_STATUSES, normalizeAspirasiStatus } from '../../components/aspirasi/useAspirasi';
 import { useAdminPortal } from '../AdminPortalContext';
-import { AdminEmpty, AdminList, AdminListHeader, AdminPanel, AdminRow, AdminSearch, AdminSelect, RowAction, StatusChip, fieldProps } from '../AdminUi';
+import { AdminEmpty, AdminList, AdminListHeader, AdminPanel, AdminRow, AdminSearch, AdminSelect, RowAction, StatusChip, Switch, fieldProps } from '../AdminUi';
 
 const PER_PAGE = 10;
 const STATUS_UI: Record<string, { label: string; tone: ChipTone }> = {
@@ -26,25 +28,49 @@ function downloadCsv(header: string[], rows: unknown[][], fileName: string) {
   URL.revokeObjectURL(url);
 }
 
+const KUDOS_STATUS_UI: Record<KudosStatus, { label: string; tone: ChipTone }> = {
+  pending: { label: 'Menunggu tinjauan', tone: 'gold' },
+  published: { label: 'Tayang', tone: 'success' },
+  hidden: { label: 'Disembunyikan', tone: 'neutral' }
+};
+
 function KudosSection() {
-  const { adminKudosPage, kudosCatFilter, kudosList, kudosSearchQuery, setAdminKudosPage, setDeleteConfirm, setEditingItem, setKudosCatFilter, setKudosSearchQuery, showToast } = useAdminPortal();
+  const {
+    adminKudosPage, kudosCatFilter, kudosList, kudosModeration, kudosSearchQuery, onSetKudosModeration, onSetKudosStatus, setAdminKudosPage, setDeleteConfirm,
+    setEditingItem, setKudosCatFilter, setKudosSearchQuery, showToast
+  } = useAdminPortal();
+  const [statusFilter, setStatusFilter] = useState<KudosStatus | 'all'>('all');
+  const countOf = (st: KudosStatus) => kudosList.filter((k: any) => kudosStatusOf(k) === st).length;
   const filtered = kudosList.filter((k: any) => {
     const q = kudosSearchQuery.trim().toLowerCase();
     const matchesSearch = !q || [k.sender, k.recipient, k.message].some((v) => String(v || '').toLowerCase().includes(q));
-    return matchesSearch && (kudosCatFilter === 'all' || k.category === kudosCatFilter);
+    return matchesSearch && (kudosCatFilter === 'all' || k.category === kudosCatFilter) && (statusFilter === 'all' || kudosStatusOf(k) === statusFilter);
   });
+  const moderate = async (k: any, status: KudosStatus) => {
+    const ok = await onSetKudosStatus?.([k.id], status);
+    if (ok === false) return;
+    showToast(status === 'published' ? `Kudos untuk ${k.recipient} kini tayang.` : `Kudos untuk ${k.recipient} disembunyikan dari situs.`);
+  };
+  const toggleModeration = async (pre: boolean) => {
+    const ok = await onSetKudosModeration?.(pre ? 'pre' : 'post');
+    if (ok !== false) showToast(pre ? 'Kudos baru kini menunggu persetujuan sebelum tayang.' : 'Kudos baru kini langsung tayang.');
+  };
   const totalPages = Math.ceil(filtered.length / PER_PAGE) || 1;
   const page = Math.min(Math.max(1, adminKudosPage), totalPages);
   const items = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const exportCsv = () => {
     if (kudosList.length === 0) { showToast('Belum ada data Kudos untuk diexport.', 'error'); return; }
-    downloadCsv(['ID', 'Kategori Nilai Budaya', 'Pengirim', 'Penerima', 'Pesan Apresiasi', 'Likes', 'Waktu Kirim'],
-      kudosList.map((k: any) => [k.id, k.category, k.sender, k.recipient, k.message, k.likes || 1, formatWibTimestamp(k.createdAt || k.created_at || k.exactTimestamp).full]),
+    downloadCsv(['ID', 'Status', 'Kategori Nilai Budaya', 'Pengirim', 'Penerima', 'Pesan Apresiasi', 'Likes', 'Waktu Kirim'],
+      kudosList.map((k: any) => [k.id, KUDOS_STATUS_UI[kudosStatusOf(k)].label, k.category, k.sender, k.recipient, k.message, k.likes || 1, formatWibTimestamp(k.createdAt || k.created_at || k.exactTimestamp).full]),
       `laporan_kudos_cnt_it_apd_${Date.now()}.csv`);
     showToast(`Berhasil mengunduh ${kudosList.length} kiriman Kudos ke CSV!`);
   };
   return (
     <section aria-labelledby="admin-kudos-list" className="flex flex-col gap-4">
+      <Switch checked={kudosModeration === 'pre'} onChange={toggleModeration} label="Tinjau kudos sebelum tayang"
+        description={kudosModeration === 'pre'
+          ? 'Kudos baru masuk antrean "Menunggu tinjauan" dan baru tampil di situs setelah disetujui.'
+          : 'Kudos baru langsung tampil di situs. Kudos yang tidak pantas bisa disembunyikan kapan saja.'} />
       <AdminListHeader title={<span id="admin-kudos-list" className="inline-flex items-center gap-2"><Heart size={17} aria-hidden="true" /> Kudos ({filtered.length} dari {kudosList.length})</span>}>
         <AdminSearch id="admin-kudos-search" label="Cari kudos" value={kudosSearchQuery} placeholder="Cari pengirim, penerima, atau pesan" onChange={(v) => { setKudosSearchQuery(v); setAdminKudosPage(1); }} />
         <AdminSelect id="admin-kudos-filter" label="Saring nilai AKHLAK" value={kudosCatFilter} onChange={(v) => { setKudosCatFilter(v); setAdminKudosPage(1); }}>
@@ -53,16 +79,28 @@ function KudosSection() {
         </AdminSelect>
         <Button size="sm" variant="secondary" onClick={exportCsv} icon={<Download size={15} aria-hidden="true" />}>Ekspor CSV</Button>
       </AdminListHeader>
-      {filtered.length === 0 ? <AdminEmpty>Tidak ada kudos yang cocok dengan pencarian atau filter.</AdminEmpty> : (
+      <Segmented label="Saring status kudos" options={(['all', 'pending', 'published', 'hidden'] as const).map((st) => ({
+        key: st, label: st === 'all' ? `Semua (${kudosList.length})` : `${KUDOS_STATUS_UI[st].label} (${countOf(st)})`,
+        active: statusFilter === st, onClick: () => { setStatusFilter(st); setAdminKudosPage(1); }
+      }))} />
+      {filtered.length === 0 ? <AdminEmpty>{statusFilter === 'pending' ? 'Tidak ada kudos yang menunggu tinjauan.' : 'Tidak ada kudos yang cocok dengan pencarian atau filter.'}</AdminEmpty> : (
         <AdminList label="Daftar kudos">
-          {items.map((k: any) => (
+          {items.map((k: any) => {
+            const st = kudosStatusOf(k);
+            const who = `dari ${k.sender} untuk ${k.recipient}`;
+            return (
             <AdminRow key={k.id} actions={<>
+              {st !== 'published' && <RowAction onClick={() => moderate(k, 'published')} icon={<Check size={14} aria-hidden="true" />}
+                label={`${st === 'pending' ? 'Setujui' : 'Tayangkan lagi'} kudos ${who}`}>{st === 'pending' ? 'Setujui' : 'Tayangkan lagi'}</RowAction>}
+              {st !== 'hidden' && <RowAction onClick={() => moderate(k, 'hidden')} icon={<EyeOff size={14} aria-hidden="true" />}
+                label={`Sembunyikan kudos ${who}`}>Sembunyikan</RowAction>}
               <RowAction onClick={() => setEditingItem({ type: 'kudos', item: { ...k } })} icon={<Edit2 size={14} aria-hidden="true" />}>Edit</RowAction>
               <RowAction danger onClick={() => setDeleteConfirm({ type: 'kudos', id: k.id, name: `Apresiasi dari ${k.sender} untuk ${k.recipient}` })}
                 icon={<Trash2 size={14} aria-hidden="true" />} label={`Hapus kudos dari ${k.sender} untuk ${k.recipient}`}>Hapus</RowAction>
             </>}>
               <div className="flex flex-wrap items-center gap-2 text-[0.92rem]">
                 <StatusChip tone={akhlakTone(k.category)}>{k.category}</StatusChip>
+                {st !== 'published' && <StatusChip tone={KUDOS_STATUS_UI[st].tone}>{KUDOS_STATUS_UI[st].label}</StatusChip>}
                 <span className="text-muted"><strong className="text-ink">{k.sender}</strong> untuk <strong className="text-ink">{k.recipient}</strong></span>
               </div>
               <p className="m-0 mt-2 whitespace-pre-line text-[0.92rem] italic leading-relaxed text-ink">"{k.message}"</p>
@@ -71,7 +109,8 @@ function KudosSection() {
                 {k.updatedAt && <span className="block text-dim">{formatLastUpdatedWib(k.updatedAt)}</span>}
               </p>
             </AdminRow>
-          ))}
+            );
+          })}
         </AdminList>
       )}
       <Pagination page={page} total={totalPages} count={filtered.length} perPage={PER_PAGE} noun="kudos" label="Halaman kudos" onChange={setAdminKudosPage} />

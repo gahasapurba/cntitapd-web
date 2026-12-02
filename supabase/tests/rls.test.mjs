@@ -1,10 +1,10 @@
-// Uji RLS & RPC migration Fase 1 di Postgres WASM (PGlite), tanpa menyentuh produksi.
-// Menjalankan supabase_schema.sql + policy terbuka lama + migration dua kali, lalu menguji akses
+// Uji RLS & RPC semua migration di Postgres WASM (PGlite), tanpa menyentuh produksi.
+// Menjalankan supabase_schema.sql + policy terbuka lama + setiap migration (berurutan) dua kali, lalu menguji akses
 // sebagai anon, user biasa, admin divisi, dan super admin. Jalankan: npm run test:rls
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 
-const [schemaPath, migrationPath] = process.argv.slice(2);
+const [schemaPath, ...migrationPaths] = process.argv.slice(2);
 const db = new PGlite();
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { cond ? pass++ : fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name} ${extra}`); };
@@ -61,10 +61,12 @@ INSERT INTO auth.users VALUES ('00000000-0000-0000-0000-00000000000a','super@x.i
 `);
 const before = (await db.query(`SELECT (SELECT count(*) FROM submissions)+(SELECT count(*) FROM kudos)+(SELECT count(*) FROM aspirasi)+(SELECT count(*) FROM faqs)+(SELECT count(*) FROM events) AS n`)).rows[0].n;
 
-const migration = fs.readFileSync(migrationPath, 'utf8').replace(/NOTIFY pgrst.*$/m, '');
-await db.exec(migration);
-await db.exec(migration);
-ok('migration runs twice (idempotent)', true);
+for (const migrationPath of migrationPaths) {
+  const migration = fs.readFileSync(migrationPath, 'utf8').replace(/NOTIFY pgrst.*$/gm, '');
+  await db.exec(migration);
+  await db.exec(migration);
+  ok(`migration runs twice (idempotent): ${migrationPath.split('/').pop()}`, true);
+}
 const after = (await db.query(`SELECT (SELECT count(*) FROM submissions)+(SELECT count(*) FROM kudos)+(SELECT count(*) FROM aspirasi)+(SELECT count(*) FROM faqs)+(SELECT count(*) FROM events) AS n`)).rows[0].n;
 ok('row counts unchanged', String(before) === String(after), `${before} -> ${after}`);
 const pol = (await db.query(`SELECT count(*) n FROM pg_policies WHERE policyname ILIKE '%full access%' OR policyname ILIKE 'Allow public%' OR policyname = 'Public Access cnt-media'`)).rows[0].n;
@@ -165,6 +167,53 @@ await asRole('authenticated', SUPER, async () => {
   ok('super admin revokes admin', true);
   await db.exec(`INSERT INTO storage.objects (bucket_id, name) VALUES ('cnt-media','gallery/x.png')`);
   ok('admin uploads to gallery/', true);
+});
+
+// --- Fase 4C-1: draw exclusion ---
+await asRole('authenticated', SUPER, async () => {
+  const d = (await db.query("SELECT draw_excluded, draw_excluded_at FROM submissions ORDER BY id LIMIT 1")).rows[0];
+  ok('4C-1: submissions.draw_excluded defaults to false', d.draw_excluded === false && d.draw_excluded_at === null, JSON.stringify(d));
+  const u = await db.query("UPDATE submissions SET draw_excluded = true, draw_excluded_at = now() WHERE id = (SELECT id FROM submissions ORDER BY id LIMIT 1) RETURNING id");
+  ok('4C-1: super admin can exclude a registrant from the draw', u.rows.length === 1);
+});
+await asRole('anon', null, async () => {
+  await expectErr('4C-1: anon cannot change draw exclusion', "UPDATE submissions SET draw_excluded = true", /permission denied/);
+});
+
+// --- Fase 4C-2: kudos moderation + rate limit ---
+await db.exec(`RESET ROLE; INSERT INTO public.kudos (id, sender, recipient, category, message, status) VALUES ('kd-pend','A','C','Loyal','Menunggu tinjauan','pending'), ('kd-hid','A','D','Loyal','Disembunyikan','hidden');`);
+await asRole('anon', null, async () => {
+  const vis = (await db.query("SELECT id FROM kudos WHERE id IN ('kd-1','kd-pend','kd-hid') ORDER BY id")).rows.map(r => r.id);
+  ok('4C-2: anon sees only published kudos', JSON.stringify(vis) === '["kd-1"]', JSON.stringify(vis));
+  await expectErr('4C-2: like on a pending kudos is refused', `SELECT * FROM toggle_kudos_like('kd-pend','device-abc-123')`, /KUDOS_NOT_FOUND/);
+  await expectErr('4C-2: anon cannot read the rate-limit log', 'SELECT count(*) FROM kudos_rate_log', /permission denied/);
+  await db.exec(`SELECT set_config('request.headers', '{"cf-connecting-ip":"203.0.113.50"}', false)`);
+  for (let i = 1; i <= 3; i++) await db.query(`SELECT submit_kudos('A','Rekan Uji','Adaptif','Pesan uji rate ${i}')`);
+  await expectErr('4C-2: 4th kudos from one IP within 10 minutes is rate limited', `SELECT submit_kudos('A','Rekan Uji','Adaptif','Pesan uji rate 4')`, /RATE_LIMITED/);
+  await db.exec(`SELECT set_config('request.headers', '{"cf-connecting-ip":"203.0.113.51"}', false)`);
+  await expectErr('4C-2: same recipient + message within a day is refused', `SELECT submit_kudos('B','rekan uji ','Adaptif','PESAN UJI RATE 1')`, /DUPLICATE_KUDOS/);
+  await db.exec(`SELECT set_config('request.headers', '', false)`);
+});
+const keys = (await db.query("SELECT count(*) n, count(DISTINCT client_key) k, bool_and(client_key !~ '203\\.0\\.113') hashed FROM kudos_rate_log")).rows[0];
+ok('4C-2: rate-limit log stores hashed keys only', keys.hashed === true && Number(keys.n) >= 3, JSON.stringify(keys));
+await db.exec(`RESET ROLE; INSERT INTO public.page_settings (key, value) VALUES ('kudos_moderation', '{"mode":"pre"}') ON CONFLICT (key) DO UPDATE SET value = excluded.value;`);
+await asRole('anon', null, async () => {
+  await db.exec(`SELECT set_config('request.headers', '{"cf-connecting-ip":"203.0.113.52"}', false)`);
+  const id = (await db.query(`SELECT submit_kudos('A','Rekan Pre','Amanah','Mode tinjau dulu') id`)).rows[0].id;
+  const seen = (await db.query(`SELECT count(*) n FROM kudos WHERE id = '${id}'`)).rows[0].n;
+  ok('4C-2: in review mode a new kudos is pending and invisible to anon', Number(seen) === 0);
+  await db.exec(`SELECT set_config('request.headers', '', false)`);
+});
+await asRole('authenticated', SUPER, async () => {
+  const n = (await db.query("SELECT count(*) n FROM kudos WHERE status = 'pending'")).rows[0].n;
+  ok('4C-2: super admin sees pending kudos', Number(n) === 2, n);
+  const u = await db.query("UPDATE kudos SET status = 'published', moderated_at = now() WHERE id = 'kd-pend' RETURNING id");
+  ok('4C-2: super admin approves a kudos', u.rows.length === 1);
+  await expectErr('4C-2: unknown kudos status is rejected', "UPDATE kudos SET status = 'bogus' WHERE id = 'kd-pend'", /kudos_status_check/);
+});
+await asRole('authenticated', DIV, async () => {
+  const u = await db.query("UPDATE kudos SET status = 'hidden' WHERE id = 'kd-pend' RETURNING id");
+  ok('4C-2: division admin cannot moderate kudos', u.rows.length === 0);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

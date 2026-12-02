@@ -101,6 +101,7 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
   const [category, setCategory] = useState(DEFAULT_AKHLAK_VALUE);
   const [message, setMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
+  const [successPending, setSuccessPending] = useState(false);
   const [kudosErrors, setKudosErrors] = useState({});
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [isSubmittingKudos, setIsSubmittingKudos] = useState(false);
@@ -229,8 +230,9 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
   const handleFinalSubmitKudos = async () => {
     if (isSubmittingKudos) return;
     setIsSubmittingKudos(true);
+    let stored;
     try {
-      await onAddKudos({ sender: sender.trim(), recipient: recipient.trim(), category, message: message.trim() });
+      stored = await onAddKudos({ sender: sender.trim(), recipient: recipient.trim(), category, message: message.trim() });
     } catch (err) {
       console.error(err);
       setIsSubmittingKudos(false);
@@ -239,6 +241,7 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
       return;
     }
     confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
+    setSuccessPending(stored?.status === 'pending');
     setIsSuccess(true);
     setSender('');
     setRecipient('');
@@ -279,7 +282,7 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
   return {
     categoryFilter, categoryStats, category, changeCategory, changeSearch, clearError, confirmModalOpen, downloadPreviewCard,
     downloadingKudosId, filteredKudos, handleDownloadKudosCard, handleFinalSubmitKudos, handleOpenConfirm, handleToggleLike,
-    isSubmittingKudos, isSuccess, kudosErrors, kudosList, likeError, likedMap, likingKudosId, message, paginatedKudos,
+    isSubmittingKudos, isSuccess, successPending, kudosErrors, kudosList, likeError, likedMap, likingKudosId, message, paginatedKudos,
     previewCardModal, recipient, safeKudosPage, searchQuery, sender, setCategory, setConfirmModalOpen, setKudosPage, setLikeError,
     monthly, setMessage, setPreviewCardModal, setRecipient, setSender, sharePreviewCard, topChampions, totalApresiasi, totalKudosPages
   };

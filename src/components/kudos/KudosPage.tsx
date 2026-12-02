@@ -141,13 +141,15 @@ function Insights({ k }: { k: K }) {
 }
 
 function KudosForm({ k }: { k: K }) {
-  const { category, clearError, handleOpenConfirm, isSuccess, kudosErrors, message, recipient, sender, setCategory, setMessage, setRecipient, setSender } = k;
+  const { category, clearError, handleOpenConfirm, isSuccess, successPending, kudosErrors, message, recipient, sender, setCategory, setMessage, setRecipient, setSender } = k;
   return (
     <Card as="section" padding="lg" aria-labelledby="kudos-form-title" className="lg:sticky lg:top-24">
       <Eyebrow>Kirim kudos</Eyebrow>
       <h2 id="kudos-form-title" className="m-0 mt-1 text-[1.35rem] font-extrabold text-ink">Apresiasi rekan kerjamu</h2>
       <p className="m-0 mt-1 text-[0.92rem] leading-relaxed text-muted">Ucapan tulus bisa mencerahkan hari rekan kerja dan menyalakan semangat tim.</p>
-      {isSuccess && <Notice tone="success" className="mt-4">Kudos terkirim dan sudah tampil di dinding apresiasi.</Notice>}
+      {isSuccess && <Notice tone="success" className="mt-4">{successPending
+        ? 'Kudos terkirim. Kudos akan tampil di dinding apresiasi setelah ditinjau pengurus.'
+        : 'Kudos terkirim dan sudah tampil di dinding apresiasi.'}</Notice>}
       <form onSubmit={handleOpenConfirm} noValidate className="mt-5 flex flex-col gap-4">
         <div>
           <label htmlFor="kudos-sender" className={labelClass}>Dari <span className="text-loyal-ink" aria-hidden="true">*</span></label>
@@ -287,7 +289,7 @@ export default function KudosPage(props: Record<string, any>) {
       </Container>
 
       <Dialog open={Boolean(confirmModalOpen)} onClose={() => setConfirmModalOpen(false)} eyebrow="Konfirmasi" title="Kirim kudos ini?"
-        description="Kudos langsung tampil di dinding apresiasi."
+        description={props.moderationPre ? 'Kudos akan tampil di dinding apresiasi setelah ditinjau pengurus.' : 'Kudos langsung tampil di dinding apresiasi.'}
         footer={<>
           <Button variant="secondary" onClick={() => setConfirmModalOpen(false)}>Periksa lagi</Button>
           <Button variant="gold" loading={isSubmittingKudos} onClick={handleFinalSubmitKudos} icon={<Send size={16} aria-hidden="true" />}>{isSubmittingKudos ? 'Mengirim…' : 'Ya, kirim'}</Button>

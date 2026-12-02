@@ -1,3 +1,4 @@
+import { kudosStatusOf } from '../components/kudos/kudosStatus';
 import { findMatchingRole, getTenureRoles } from '../utils/memberQuotaUtils';
 import { useAdminPortal } from './AdminPortalContext';
 
@@ -44,6 +45,7 @@ export default function AdminSummaryBar() {
           const rec = (k.recipient || '').trim();
           if (rec) recipientCounts[rec] = (recipientCounts[rec] || 0) + 1;
         });
+        const pendingKudos = kudosList.filter((k: any) => kudosStatusOf(k) === 'pending').length;
         const topKudosRecipient = Object.entries(recipientCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Belum ada';
 
         // Breakdown personel dinamis berdasarkan role yang ada pada periode/tenure ini
@@ -90,7 +92,7 @@ export default function AdminSummaryBar() {
           { label: `Data respon (${tenureLabel})`, value: String(scopedSubs.length), unit: 'respon', accent: 'border-t-adaptif',
             detail: `${acceptedSubs} diterima · ${pendingSubs} perlu ditinjau` },
           { label: 'Kudos & aspirasi', value: `${kudosList.length} · ${aspirasiList.length}`, unit: 'kudos · ide', accent: 'border-t-loyal',
-            detail: `Terbanyak: ${topKudosRecipient}` }
+            detail: pendingKudos ? `${pendingKudos} menunggu tinjauan · Terbanyak: ${topKudosRecipient}` : `Terbanyak: ${topKudosRecipient}` }
         ];
         return (
           <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

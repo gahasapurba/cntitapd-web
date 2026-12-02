@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "backup": "node scripts/backup-db.cjs",
     "restore:storage": "node scripts/restore-storage.cjs",
-    "test:rls": "node supabase/tests/rls.test.mjs supabase_schema.sql supabase/migrations/20261127000000_secure_access_and_admin_roles.sql",
+    "test:rls": "node supabase/tests/rls.test.mjs supabase_schema.sql supabase/migrations/*.sql",
     "typecheck": "tsc",
     "test": "vitest run"
   },
