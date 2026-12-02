@@ -333,3 +333,27 @@ export const adminAccountSchema = z
     }
   });
 export type AdminAccountValues = z.infer<typeof adminAccountSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Own password (Fase 4)
+// ---------------------------------------------------------------------------------------------
+
+export const PASSWORD_MIN = 10;
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().refine((v) => v !== '', { message: 'Masukkan password saat ini.' }),
+    newPassword: z.string()
+      .refine((v) => v.length >= PASSWORD_MIN, { message: `Password baru minimal ${PASSWORD_MIN} karakter.` })
+      .refine((v) => /[A-Za-z]/.test(v) && /\d/.test(v), { message: 'Gunakan kombinasi huruf dan angka.' }),
+    confirmPassword: z.string()
+  })
+  .superRefine((v, ctx) => {
+    if (v.newPassword && v.newPassword === v.currentPassword) {
+      ctx.addIssue({ code: 'custom', path: ['newPassword'], message: 'Password baru harus berbeda dari password saat ini.' });
+    }
+    if (v.confirmPassword !== v.newPassword) {
+      ctx.addIssue({ code: 'custom', path: ['confirmPassword'], message: 'Konfirmasi tidak sama dengan password baru.' });
+    }
+  });
+export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>;

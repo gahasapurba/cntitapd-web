@@ -1,7 +1,8 @@
-import type { ChangeEvent } from 'react';
-import { ArrowLeft, ClipboardList, Cloud, Download, LogOut, RefreshCw, Upload } from 'lucide-react';
+import { useState, type ChangeEvent } from 'react';
+import { ArrowLeft, ClipboardList, Cloud, Download, KeyRound, LogOut, RefreshCw, Upload } from 'lucide-react';
 import { Button, Chip, cn } from '../ui';
 import { useAdminPortal } from './AdminPortalContext';
+import ChangePasswordDialog from './ChangePasswordDialog';
 
 const SYNC_UI: Record<string, { label: string; tone: 'success' | 'gold' | 'danger' }> = {
   syncing: { label: 'Menyinkronkan…', tone: 'gold' },
@@ -17,6 +18,7 @@ export default function AdminHeaderBar() {
     setShowExecutiveReportModal, showToast, submissions, syncStatus, tenureRoles, tenures
   } = useAdminPortal();
   const sync = SYNC_UI[syncStatus] || SYNC_UI.synced;
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const divisionName = adminProfile?.divisionId ? divisions.find((d: any) => d.id === adminProfile.divisionId)?.name : null;
 
   const downloadBackup = () => {
@@ -90,11 +92,13 @@ export default function AdminHeaderBar() {
           <Button size="sm" variant="secondary" onClick={() => setDeleteConfirm({ type: 'reset_all', id: 'reset', name: 'Sync Data' })}
             icon={<RefreshCw size={15} aria-hidden="true" />} title="Muat ulang data terbaru dari database">Sinkron ulang</Button>
         )}
+        <Button size="sm" variant="secondary" onClick={() => setPasswordOpen(true)} icon={<KeyRound size={15} aria-hidden="true" />}>Ganti password</Button>
         <Button size="sm" variant="ghost" icon={<LogOut size={15} aria-hidden="true" />}
           onClick={async () => { try { await onAdminLogout(); } catch (err: any) { showToast(err.message || 'Gagal keluar dari sesi admin', 'error'); } }}>
           Keluar
         </Button>
       </div>
+      <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} email={adminProfile?.email} showToast={showToast} />
     </header>
   );
 }

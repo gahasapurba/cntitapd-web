@@ -73,7 +73,7 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
   page.on('request', async (req) => {
     const url = req.url();
     if (!url.startsWith(SUPABASE_URL)) return req.continue();
-    if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: { ...cors(req), 'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS' } });
+    if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: { ...cors(req), 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' } });
     const path = url.slice(SUPABASE_URL.length);
     if (path.startsWith('/auth/v1/')) {
       if (path.startsWith('/auth/v1/logout')) return req.respond({ status: 204, headers: cors(req) });

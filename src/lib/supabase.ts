@@ -1152,6 +1152,27 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
   return profile;
 }
 
+/**
+ * Changes the signed-in admin's own password. The current password is checked first (a fresh
+ * sign-in as the same user), so an unattended open session cannot be used to take the account over.
+ */
+export async function changeOwnPassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  const email = userData?.user?.email;
+  if (userError || !email) throw new Error('Sesi admin berakhir. Masuk ulang lalu coba lagi.');
+  const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+  if (verifyError) {
+    throw new Error(verifyError.message === 'Invalid login credentials' ? 'Password saat ini salah.' : verifyError.message);
+  }
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === 'same_password') throw new Error('Password baru harus berbeda dari password saat ini.');
+    if (code === 'weak_password') throw new Error('Password baru terlalu lemah. Gunakan lebih panjang dengan huruf dan angka.');
+    throw new Error(`Gagal mengganti password: ${error.message}`);
+  }
+}
+
 export async function signOutAdmin(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(error.message);
