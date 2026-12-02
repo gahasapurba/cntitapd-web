@@ -102,8 +102,8 @@ try {
       if (f) png = { name: f, kb: Math.round(statSync(join(downloads, f)).size / 1024) };
     }
     check('kudos card downloads as a PNG', Boolean(png && png.kb > 20), JSON.stringify(png));
-    const like = await k.page.evaluate(() => [...document.querySelectorAll('#kudos-wall button[aria-pressed]')].map(b => b.getAttribute('aria-label'))[0]);
-    check('like button exposes state and count (not clicked: it writes)', /apresiasi/.test(like || ''), `(${like})`);
+    const like = await k.page.evaluate(() => [...document.querySelectorAll('#kudos-wall button[aria-pressed]')].map(b => b.textContent.trim())[0]);
+    check('like button exposes state and count (not clicked: it writes)', /^Apresiasi: \d+$/.test(like || ''), `(${like})`);
   }
   const unlabeled = await k.page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]), main select, main textarea')].filter(el => !document.querySelector(`label[for="${el.id}"]`)).length);
   check('kudos inputs have labels', unlabeled === 0);

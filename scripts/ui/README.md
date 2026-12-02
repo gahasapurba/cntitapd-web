@@ -3,7 +3,7 @@
 Menjalankan Vite di port 5179 (terhubung ke Supabase produksi lewat `.env`), membuka Chrome headless, lalu mematikan keduanya. **Tidak menulis data** (pengunjung biasa; login salah saja).
 
 ```bash
-npm i --no-save puppeteer-core     # sekali per laptop
+npm i --no-save puppeteer-core axe-core     # sekali per laptop
 node scripts/ui/ui-smoke.mjs       # 15 cek pengunjung
 node scripts/ui/ui-router.mjs      # 20 cek navigasi/URL
 node scripts/ui/ui-form-open.mjs [folder]   # 14 cek formulir TERBUKA (tenggat diundur di memori browser, semua request tulis diblokir, tombol kirim terakhir tidak pernah ditekan)
@@ -14,6 +14,7 @@ node scripts/ui/ui-assets.mjs                # 10 cek Aset (evolusi logo, tautan
 node scripts/ui/ui-stats.mjs [folder]        # 19 cek Statistik & undian dengan SESI ADMIN TIRUAN (adminSession.mjs): hero, grafik terurut, sort/cari/halaman tabel, undian sungguhan (simpan lucky_draws dicegat & diblokir), ponsel
 node scripts/ui/look-stats.mjs <folder> [light|dark] [lebar]   # screenshot statistik + undian (sesi admin tiruan)
 node scripts/ui/ui-admin.mjs                 # 94 cek Admin portal (sesi admin tiruan): kerangka, konten (B), organisasi (C), acara & galeri (D), formulir & data pendaftaran (E), dialog edit/hapus/LPJ/kelola admin (F): label, validasi tanpa tulis, opsi bersyarat, filter, mode cetak
+node scripts/ui/ui-axe.mjs [--only public|admin] [--verbose]   # 108 audit axe WCAG 2.2 A/AA: halaman publik, tab & dialog admin, statistik; terang/gelap, desktop/ponsel
 node scripts/ui/look-admin.mjs <folder> <light|dark> <lebar> [awalan-label-tab ... | all | dialogs]   # screenshot Admin portal (dialogs = semua dialog, atas & bawah)
 node scripts/ui/look.mjs <folder> "nama|/#event|light|1440" "nama-hp|/#event|dark|390"   # screenshot
 node scripts/ui/look-events.mjs <folder>   # screenshot + uji dialog halaman Acara
