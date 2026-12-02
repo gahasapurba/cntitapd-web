@@ -23,8 +23,61 @@ function FieldError({ id, text }: { id: string; text?: string | null }) {
   return <p id={id} className="m-0 mt-1.5 text-[0.84rem] font-semibold text-loyal-ink">{text}</p>;
 }
 
+/** AKHLAK Champion of the current month (most kudos received in WIB month) plus earlier months. */
+function MonthlyChampion({ monthly, onShow }: { monthly: K; onShow: (name: string) => void }) {
+  const { current, history } = monthly;
+  const c = current.champion;
+  return (
+    <section aria-labelledby="kudos-monthly" className="flex flex-col gap-3 lg:col-span-2">
+      <div className="relative overflow-hidden rounded-[20px] bg-hero p-5 text-hero-ink sm:p-6">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 flex h-1.5">
+          {['bg-amanah', 'bg-kompeten', 'bg-harmonis', 'bg-loyal', 'bg-adaptif', 'bg-kolaboratif'].map((b) => <span key={b} className={cn('flex-1', b)} />)}
+        </span>
+        <p className="m-0 text-[0.78rem] font-bold uppercase tracking-[0.08em] text-hero-muted">AKHLAK Champion · {current.label}</p>
+        <h2 id="kudos-monthly" className="sr-only">AKHLAK Champion {current.label}</h2>
+        {c ? (
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="m-0 flex items-center gap-2 text-[clamp(1.4rem,3vw,1.9rem)] font-extrabold leading-tight">
+                <Trophy size={26} className="shrink-0 text-gold" aria-hidden="true" /><span className="truncate">{c.name}</span>
+              </p>
+              <p className="m-0 mt-1 text-[0.92rem] text-hero-muted">
+                {c.count} dari {current.total} kudos bulan ini · paling sering dikenal karena nilai <strong className="text-hero-ink">{c.topCategory}</strong>
+              </p>
+            </div>
+            <Button size="sm" variant="onHero" onClick={() => onShow(c.name)}>Lihat kudos untuk {c.name}</Button>
+          </div>
+        ) : (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <p className="m-0 text-[1.05rem] font-bold">Belum ada kudos bulan ini. Jadilah yang pertama memberi apresiasi.</p>
+            <Button size="sm" variant="gold" icon={<Send size={15} aria-hidden="true" />} onClick={() => {
+              document.getElementById('kudos-form-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              setTimeout(() => document.getElementById('kudos-sender')?.focus({ preventScroll: true }), 400);
+            }}>Kirim kudos</Button>
+          </div>
+        )}
+      </div>
+      {history.length > 0 && (
+        <div>
+          <h3 className="m-0 text-[0.95rem] font-extrabold text-ink">Champion bulan sebelumnya</h3>
+          <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
+            {history.map((h: K) => (
+              <li key={h.key}>
+                <button type="button" onClick={() => onShow(h.champion.name)}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3 text-left text-[0.86rem] [font:inherit] text-ink hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+                  <span className="text-muted">{h.label}</span><strong>{h.champion.name}</strong><span className="text-muted">({h.champion.count} kudos)</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Insights({ k }: { k: K }) {
-  const { categoryFilter, categoryStats, changeCategory, changeSearch, kudosList, topChampions, totalApresiasi } = k;
+  const { categoryFilter, categoryStats, changeCategory, changeSearch, kudosList, monthly, topChampions, totalApresiasi } = k;
   if (kudosList.length === 0) return null;
   const showFor = (name: string) => {
     changeSearch(name);
@@ -32,10 +85,11 @@ function Insights({ k }: { k: K }) {
   };
   return (
     <Card padding="lg" className="grid gap-6 lg:grid-cols-2">
+      <MonthlyChampion monthly={monthly} onShow={showFor} />
       <section aria-labelledby="kudos-champions">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="kudos-champions" className="m-0 flex items-center gap-2 text-[1.15rem] font-extrabold text-ink">
-            <Trophy size={18} className="text-gold-ink" aria-hidden="true" /> Juara budaya
+            <Trophy size={18} className="text-gold-ink" aria-hidden="true" /> Juara sepanjang masa
           </h2>
           <Chip tone="neutral">{kudosList.length} kudos · {totalApresiasi} apresiasi</Chip>
         </div>

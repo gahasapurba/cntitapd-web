@@ -105,6 +105,26 @@ try {
     const like = await k.page.evaluate(() => [...document.querySelectorAll('#kudos-wall button[aria-pressed]')].map(b => b.textContent.trim())[0]);
     check('like button exposes state and count (not clicked: it writes)', /^Apresiasi: \d+$/.test(like || ''), `(${like})`);
   }
+  // Fase 4B: monthly AKHLAK Champion (WIB month)
+  const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const wib = new Date(Date.now() + 7 * 3600 * 1000);
+  const monthText = `${MONTHS[wib.getUTCMonth()]} ${wib.getUTCFullYear()}`;
+  const monthly = await k.page.evaluate(() => {
+    const sec = document.querySelector('section[aria-labelledby="kudos-monthly"]');
+    return sec ? { title: document.getElementById('kudos-monthly')?.textContent, text: sec.innerText, history: [...sec.querySelectorAll('ul button')].map(b => b.textContent) } : null;
+  });
+  check('monthly AKHLAK Champion names the current WIB month', Boolean(monthly) && monthly.title === `AKHLAK Champion ${monthText}`, JSON.stringify(monthly?.title));
+  if (monthly && /Belum ada kudos bulan ini/.test(monthly.text)) {
+    await k.page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="kudos-monthly"] button')].find(b => b.textContent.includes('Kirim kudos'))?.click());
+    await sleep(900);
+    check('empty month: "Kirim kudos" moves focus to the kudos form', await k.page.evaluate(() => document.activeElement?.id === 'kudos-sender'));
+  }
+  if (monthly?.history.length) {
+    const name = await k.page.evaluate(() => document.querySelector('section[aria-labelledby="kudos-monthly"] ul button strong')?.textContent);
+    await k.page.evaluate(() => document.querySelector('section[aria-labelledby="kudos-monthly"] ul button')?.click());
+    await sleep(500);
+    check('previous champion button filters the wall by that name', await k.page.evaluate((n) => [...document.querySelectorAll('main input[type=search], main input')].some(i => i.value === n), name), JSON.stringify(name));
+  }
   const unlabeled = await k.page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]), main select, main textarea')].filter(el => !document.querySelector(`label[for="${el.id}"]`)).length);
   check('kudos inputs have labels', unlabeled === 0);
   check('no write request on kudos', k.blocked.length === 0, JSON.stringify(k.blocked));

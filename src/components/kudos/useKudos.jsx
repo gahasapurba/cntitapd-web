@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { allTimeChampions, monthlyChampions } from './kudosChampions';
 import confetti from 'canvas-confetti';
 import { formatWibTimestamp } from '../../utils/dateUtils';
 import { AKHLAK_VALUES, DEFAULT_AKHLAK_VALUE } from '../../utils/akhlak';
@@ -259,20 +260,14 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
     return matchesCategory && matchesSearch;
   });
 
-  // Champions (most likes, then most kudos) and how kudos spread over the six values
-  const recipientStats = {};
+  // Champions (all-time and monthly, see kudosChampions.ts) and how kudos spread over the six values
   const categoryStats = Object.fromEntries(AKHLAK_VALUES.map(v => [v.value, 0]));
   kudosList.forEach((k) => {
-    const rec = (k.recipient || '').trim();
-    if (rec) {
-      if (!recipientStats[rec]) recipientStats[rec] = { name: rec, count: 0, totalLikes: 0, topCategory: k.category || DEFAULT_AKHLAK_VALUE };
-      recipientStats[rec].count += 1;
-      recipientStats[rec].totalLikes += Number(k.likes || 1);
-    }
     const cat = k.category || DEFAULT_AKHLAK_VALUE;
     categoryStats[cat] = (categoryStats[cat] || 0) + 1;
   });
-  const topChampions = Object.values(recipientStats).sort((a, b) => b.totalLikes - a.totalLikes || b.count - a.count).slice(0, 3);
+  const topChampions = allTimeChampions(kudosList);
+  const monthly = monthlyChampions(kudosList);
 
   const totalKudosPages = Math.ceil(filteredKudos.length / KUDOS_PER_PAGE) || 1;
   const safeKudosPage = Math.min(Math.max(1, kudosPage), totalKudosPages);
@@ -286,6 +281,6 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
     downloadingKudosId, filteredKudos, handleDownloadKudosCard, handleFinalSubmitKudos, handleOpenConfirm, handleToggleLike,
     isSubmittingKudos, isSuccess, kudosErrors, kudosList, likeError, likedMap, likingKudosId, message, paginatedKudos,
     previewCardModal, recipient, safeKudosPage, searchQuery, sender, setCategory, setConfirmModalOpen, setKudosPage, setLikeError,
-    setMessage, setPreviewCardModal, setRecipient, setSender, sharePreviewCard, topChampions, totalApresiasi, totalKudosPages
+    monthly, setMessage, setPreviewCardModal, setRecipient, setSender, sharePreviewCard, topChampions, totalApresiasi, totalKudosPages
   };
 }
