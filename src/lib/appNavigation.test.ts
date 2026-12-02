@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTabUrl, parseLocationRoute } from './appNavigation';
+import { buildTabUrl, isPageVisible, parseLocationRoute } from './appNavigation';
 
 const loc = (url: string) => {
   const u = new URL(url, 'https://cntitapd.netlify.app');
@@ -10,6 +10,7 @@ describe('URL scheme (shared links, QR posters and bookmarks keep working)', () 
   it.each([
     ['/#home', { tab: 'home', formId: null, eventId: null, galleryId: null }],
     ['/#kudos', { tab: 'kudos', formId: null, eventId: null, galleryId: null }],
+    ['/#aspirasi', { tab: 'aspirasi', formId: null, eventId: null, galleryId: null }],
     ['/?event=evt-1#event', { tab: 'event', formId: null, eventId: 'evt-1', galleryId: null }],
     ['/?form=form-oprec-2027#form', { tab: 'form', formId: 'form-oprec-2027', eventId: null, galleryId: null }],
     ['/?gallery=gal-1#galeri', { tab: 'galeri', formId: null, eventId: null, galleryId: 'gal-1' }],
@@ -34,5 +35,18 @@ describe('URL scheme (shared links, QR posters and bookmarks keep working)', () 
     expect(buildTabUrl({ tab: 'program' }, '/')).toBe('/#event');
     expect(buildTabUrl({ tab: 'oprec' }, '/')).toBe('/#form');
     expect(buildTabUrl({ tab: 'nope' }, '/')).toBe('/#home');
+  });
+});
+
+describe('isPageVisible', () => {
+  it('pairs event/program and form/oprec', () => {
+    expect(isPageVisible({ program: false }, 'event')).toBe(false);
+    expect(isPageVisible({ oprec: false }, 'form')).toBe(false);
+  });
+  it('lets Aspirasi follow Kudos until it has its own setting', () => {
+    expect(isPageVisible({}, 'aspirasi')).toBe(true);
+    expect(isPageVisible({ kudos: false }, 'aspirasi')).toBe(false);
+    expect(isPageVisible({ kudos: false, aspirasi: true }, 'aspirasi')).toBe(true);
+    expect(isPageVisible({ kudos: true, aspirasi: false }, 'aspirasi')).toBe(false);
   });
 });

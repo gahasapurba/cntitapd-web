@@ -1,8 +1,8 @@
 import { Search, X } from 'lucide-react';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
-import { Card, Chip, Eyebrow } from '../../../ui';
+import { Card, Chip, Eyebrow, Notice, fieldClass } from '../../../ui';
 import { useDynamicFormContext } from '../DynamicFormContext';
-import { Notice, fieldClass, submissionStatus } from './formUi';
+import { submissionStatus } from './formUi';
 
 export default function StatusTracker() {
   const {

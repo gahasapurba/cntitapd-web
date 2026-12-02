@@ -289,13 +289,6 @@ select option {
   gap: 32px;
 }
 
-.kudos-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr;
-  gap: 36px;
-  align-items: start;
-}
-
 
 .admin-form-two-col {
   display: grid;
@@ -349,11 +342,6 @@ select option {
   .container {
     padding-left: 14px !important;
     padding-right: 14px !important;
-  }
-
-  .kudos-grid {
-    grid-template-columns: 1fr !important;
-    gap: 24px !important;
   }
 
   .mobile-stack-grid {

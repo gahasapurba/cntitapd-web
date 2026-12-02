@@ -2,7 +2,7 @@
 
 Dokumen ini merangkum status perombakan website **Culture Network Team (CNT) Group IT Application Delivery, Bank Mandiri** agar pekerjaan bisa dilanjutkan dari perangkat lain (atau sesi AI baru) tanpa kehilangan konteks. **Tidak berisi rahasia** — kredensial disimpan terpisah di luar repo (QuickDrop).
 
-Terakhir diperbarui: 28 November 2026 (Fase 0, 1 & 2 selesai; Fase 3 — redesign — sedang berjalan, 6 dari 11 bagian selesai, lihat 6c).
+Terakhir diperbarui: 2 Desember 2026 (Fase 0, 1 & 2 selesai; Fase 3 — redesign — sedang berjalan, 7 dari 11 bagian selesai, lihat 6c).
 
 ---
 
@@ -168,8 +168,8 @@ Policy aktif: semua tabel `FOR ALL` untuk `public` ("Public full access …"), d
 | 4 | Formulir (`dynamic-form/FormsPage.tsx` + sections) — 28 Nov, laptop rumah | ✅ |
 | 5 | Organisasi (`components/organization/`) — 28 Nov | ✅ |
 | 6 | Galeri (`components/gallery/`) — 28 Nov | ✅ |
-| 7 | **Kudos & Aspirasi** — dipisah jadi dua halaman (ubah `NAV_ITEMS`) | ⏭️ berikutnya |
-| 8 | Aset | ⏳ |
+| 7 | Kudos & Aspirasi — dua halaman (`components/kudos/`, `components/aspirasi/`) — 2 Des | ✅ |
+| 8 | **Aset** | ⏭️ berikutnya |
 | 9 | Statistik pendaftaran / lucky draw | ⏳ |
 | 10 | Admin portal bergaya dashboard | ⏳ |
 | 11 | Audit aksesibilitas axe WCAG AA = 0 pelanggaran | ⏳ |
@@ -179,6 +179,8 @@ Policy aktif: semua tabel `FOR ALL` untuk `public` ("Public full access …"), d
 **Catatan Organisasi (28 Nov):** `OrganizationSection.jsx` + `CrewMemberCard.jsx` dihapus → `organization/` (`useOrganization.jsx` logika lama apa adanya, `OrgChart.tsx`, `MemberCard.tsx`, `MemberDialog.tsx`, `OrganizationPage.tsx`). Bagan: garis penghubung netral hanya di desktop (ponsel = daftar bertumpuk), divisi 01–04 memakai aksen AKHLAK yang sama dengan Beranda (`src/ui/accents.ts`, satu sumber), baris anggota ringkas (label "Anggota Divisi …" yang berulang disembunyikan, nama tidak dipotong, WA jadi ikon). Saat mencari/filter, bagan disembunyikan (tetap di DOM untuk PDF). Foto digambar sebagai background-image agar crop di PDF sama dengan di layar (html2canvas mengabaikan object-fit). Ekspor PDF: warna latar dari token tema aktif, orientasi A4 mengikuti bentuk bagan (portrait untuk bagan tinggi). Semua aturan CSS `org-*`/`crew-member-card` lama dihapus dari `legacy.css`. Uji `scripts/ui/ui-organization.mjs` (15 cek).
 
 **Catatan Galeri (28 Nov):** `GallerySection.jsx` dihapus → `gallery/` (`useGallery.jsx` logika lama apa adanya, `GalleryPage.tsx`, `Lightbox.tsx`). Penampil: foto + thumbnail (tombol, `aria-current`) di kiri, info album/aksi/tautan dokumentasi di kanan (desktop); geser kiri/kanan di ponsel. Kartu album kini berfoto sampul (lazy), jumlah foto, tanda "Sedang dilihat"; memilih album menggulir ke penampil. Lightbox: portal, fokus ke tombol tutup & terkunci, Esc/panah (dari hook), fokus kembali ke pembuka, kunci scroll. Aksi tidak lagi menumpuk di atas foto. Aturan `.gallery-window` lama dihapus. Uji `scripts/ui/ui-gallery.mjs` (16 cek).
+
+**Catatan Kudos & Aspirasi (2 Des):** `KudosSection.jsx` dihapus → `kudos/` (`useKudos.jsx`, `KudosPage.tsx`) dan `aspirasi/` (`useAspirasi.jsx`, `AspirasiPage.tsx`); tab baru `aspirasi` di `PUBLIC_PAGE_IDS`, menu header "Kudos" & "Aspirasi". Visibilitas halaman kini satu fungsi `isPageVisible()` di `lib/appNavigation.tsx` (dipakai App, header, Beranda, tab Visibilitas Admin); kunci `aspirasi` yang belum diatur **mengikuti `kudos`** (diuji di `appNavigation.test.ts`). Pencarian cepat & tombol Beranda "Sampaikan ide" membuka Aspirasi. Kudos: juara budaya + grafik sebaran 6 nilai AKHLAK yang bisa diklik sebagai filter, pemilih nilai berupa chip, dinding 6 per halaman, error like tanpa `alert()`. Kartu PNG digambar ulang (navy, emas, pita AKHLAK; warna = token `--akhlak-*`); bug lama diperbaiki: di desktop Chrome/Edge kartu memicu share sheet (bisa macet) — kini Web Share hanya di ponsel, desktop langsung unduh. Aspirasi: tile jumlah per status (filter), papan tindak lanjut dengan tanggapan pengurus. Kit UI baru: `Notice`, `fieldClass`, `Pagination` (dipakai Formulir, Galeri, Kudos, Aspirasi). Uji `scripts/ui/ui-kudos-aspirasi.mjs` (24 cek).
 
 **Cara kerja yang terbukti aman untuk memindah halaman:** pindahkan logika komponen lama apa adanya ke hook (`useXxx.jsx`, return semua nilai), lalu tulis markup baru `.tsx` yang memakai hook itu (`useXxx(props as any) as Record<string, any>`); daftar semua perilaku JSX lama dulu agar tidak ada yang hilang (tombol, banner, keadaan kosong/tutup/penuh, deep link). Hapus file lama setelah build lulus.
 

@@ -9,6 +9,7 @@ node scripts/ui/ui-router.mjs      # 20 cek navigasi/URL
 node scripts/ui/ui-form-open.mjs [folder]   # 14 cek formulir TERBUKA (tenggat diundur di memori browser, semua request tulis diblokir, tombol kirim terakhir tidak pernah ditekan)
 node scripts/ui/ui-organization.mjs [folder] # 15 cek Organisasi (bagan, profil, cari/filter, ekspor PDF benar-benar terunduh, ponsel); hanya baca
 node scripts/ui/ui-gallery.mjs [folder]      # 16 cek Galeri (penampil, thumbnail, lightbox keyboard/fokus, pilih album + URL, deep link, album tak ada, sampul lazy di ponsel); hanya baca
+node scripts/ui/ui-kudos-aspirasi.mjs [folder] # 24 cek Kudos & Aspirasi (validasi, pemilih nilai, filter batang, unduh kartu PNG, tile status, Beranda→Aspirasi, ponsel); like tidak diklik, konfirmasi tidak disetujui
 node scripts/ui/look.mjs <folder> "nama|/#event|light|1440" "nama-hp|/#event|dark|390"   # screenshot
 node scripts/ui/look-events.mjs <folder>   # screenshot + uji dialog halaman Acara
 ```
@@ -16,3 +17,5 @@ node scripts/ui/look-events.mjs <folder>   # screenshot + uji dialog halaman Aca
 Chrome di lokasi lain: `CHROME_PATH=/path/ke/chrome node scripts/ui/...` (laptop rumah tanpa Chrome: Chromium Playwright di `~/Library/Caches/ms-playwright/chromium-*/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`).
 Skrip menjalankan Vite di grup proses sendiri dan mematikannya di akhir (Zero Background Task).
 Aturan uji yang menulis ke produksi: lihat `docs/HANDOFF.md` (insiden 27 Nov).
+
+Catatan: bila banyak uji gagal bersamaan dengan data kosong (bagan tanpa orang, galeri tanpa album), cek Supabase dulu lalu jalankan ulang; pernah terjadi gangguan sesaat saat memuat data (2 Des 2026).

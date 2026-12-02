@@ -1,3 +1,4 @@
+import { isPageVisible } from '../../lib/appNavigation';
 import React from 'react';
 import { AlertTriangle, Eye, EyeOff, Globe, Layout } from 'lucide-react';
 import { formatLastUpdatedWib } from '../../utils/dateUtils';
@@ -21,17 +22,14 @@ export default function VisibilityTab() {
           { id: 'organisasi', label: 'Struktur Organisasi', desc: 'Halaman bagan hierarki organigram interaktif Pembina, Inti, Pimpro & Anggota' },
           { id: 'event', label: 'Events & Kalender', desc: 'Halaman daftar event divisi & kalender budaya bulanan interaktif' },
           { id: 'galeri', label: 'Galeri Kegiatan', desc: 'Halaman dokumentasi foto carousel kegiatan & tautan folder dokumentasi' },
-          { id: 'kudos', label: 'Kudos & Aspirasi', desc: 'Halaman papan apresiasi & pengiriman pesan terima kasih serta ide aspirasi antar insan IT APD' },
+          { id: 'kudos', label: 'Kudos', desc: 'Halaman apresiasi AKHLAK: kirim kudos, dinding apresiasi, dan juara budaya' },
+          { id: 'aspirasi', label: 'Aspirasi', desc: 'Halaman kotak ide dan papan tindak lanjut aspirasi insan IT APD (bila belum diatur, mengikuti Kudos)' },
           { id: 'assets', label: 'Asset', desc: 'Halaman transformasi logo & pengunduhan paket asset resmi CNT IT APD' },
           { id: 'faq', label: 'Pertanyaan Umum (FAQ)', desc: 'Halaman tanya jawab & formulir kirim pertanyaan dari pengunjung' },
           { id: 'form', label: 'Registrasi & Formulir', desc: 'Halaman pusat pendaftaran event, open recruitment & survei dinamis' },
         ];
 
-        const isPageItemVisible = (id: any) => {
-          if (id === 'event' || id === 'program') return pageVisibility.event !== false && pageVisibility.program !== false;
-          if (id === 'form' || id === 'oprec') return pageVisibility.form !== false && pageVisibility.oprec !== false;
-          return pageVisibility[id] !== false;
-        };
+        const isPageItemVisible = (id: any) => isPageVisible(pageVisibility, id);
 
         const visiblePagesCount = pageItems.filter(p => isPageItemVisible(p.id)).length;
         const isNavbarVisible = pageVisibility.navbar !== false;
@@ -355,7 +353,8 @@ export default function VisibilityTab() {
                       <option value="program">Program & Kalender</option>
                       <option value="organisasi">Struktur Organisasi</option>
                       <option value="galeri">Galeri Kegiatan</option>
-                      <option value="kudos">Wall of Kudos & Aspirasi</option>
+                      <option value="kudos">Kudos</option>
+                      <option value="aspirasi">Aspirasi</option>
                       <option value="assets">Asset</option>
                     </select>
                   </div>

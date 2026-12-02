@@ -10,7 +10,19 @@ import { useLocation, useNavigate } from 'react-router';
  *   /admin  (or /#admin)        the admin portal
  */
 
-export const PUBLIC_PAGE_IDS = ['home', 'organisasi', 'event', 'galeri', 'kudos', 'faq', 'assets', 'form'] as const;
+export const PUBLIC_PAGE_IDS = ['home', 'organisasi', 'event', 'galeri', 'kudos', 'aspirasi', 'faq', 'assets', 'form'] as const;
+
+/**
+ * Whether a public page is shown, from the page_visibility setting. Event/program and form/oprec are
+ * paired keys. Aspirasi used to live inside the Kudos page, so until an admin sets its own switch it
+ * follows Kudos (a hidden Kudos page does not suddenly expose Aspirasi).
+ */
+export function isPageVisible(pageVisibility: Record<string, unknown>, id: string): boolean {
+  if (id === 'event' || id === 'program') return pageVisibility.event !== false && pageVisibility.program !== false;
+  if (id === 'form' || id === 'oprec') return pageVisibility.form !== false && pageVisibility.oprec !== false;
+  if (id === 'aspirasi' && pageVisibility.aspirasi === undefined) return pageVisibility.kudos !== false;
+  return pageVisibility[id] !== false;
+}
 export const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats'];
 
 export interface LocationLike {

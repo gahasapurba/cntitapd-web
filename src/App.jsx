@@ -10,7 +10,8 @@ import AdminOnlyNotice from './components/AdminOnlyNotice';
 const OrganizationPage = lazy(() => import('./components/organization/OrganizationPage'));
 const EventsPage = lazy(() => import('./components/events/EventsPage'));
 const GalleryPage = lazy(() => import('./components/gallery/GalleryPage'));
-const KudosSection = lazy(() => import('./components/KudosSection'));
+const KudosPage = lazy(() => import('./components/kudos/KudosPage'));
+const AspirasiPage = lazy(() => import('./components/aspirasi/AspirasiPage'));
 const FaqPage = lazy(() => import('./components/faq/FaqPage'));
 const AssetKitSection = lazy(() => import('./components/AssetKitSection'));
 const FormsPage = lazy(() => import('./components/dynamic-form/FormsPage'));
@@ -50,6 +51,7 @@ import {
   PUBLIC_PAGE_IDS,
   buildTabUrl,
   parseLocationRoute,
+  isPageVisible as isPageVisibleFor,
   useQueuedNavigation
 } from './lib/appNavigation';
 import {
@@ -129,7 +131,7 @@ const DEFAULT_PAGE_VISIBILITY = {
 };
 
 // Pages already redesigned in Fase 3 set their own width (Container) instead of the legacy .container.
-const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri']);
+const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri', 'kudos', 'aspirasi']);
 
 // Helper to consistently sort tenures descending by year (e.g. 2028 -> 2027 -> 2026)
 const sortTenuresDesc = (list = []) => {
@@ -1014,11 +1016,7 @@ export default function App() {
   };
 
   // Helper to check page visibility with alias support
-  const isPageVisible = (id) => {
-    if (id === 'event' || id === 'program') return pageVisibility.event !== false && pageVisibility.program !== false;
-    if (id === 'form' || id === 'oprec') return pageVisibility.form !== false && pageVisibility.oprec !== false;
-    return pageVisibility[id] !== false;
-  };
+  const isPageVisible = (id) => isPageVisibleFor(pageVisibility, id);
 
   // Determine visible public pages and effective active tab
   const visiblePublicPages = PUBLIC_PAGE_IDS.filter(id => isPageVisible(id));
@@ -1372,13 +1370,17 @@ export default function App() {
           )}
 
           {effectiveTab === 'kudos' && (
-            <KudosSection
+            <KudosPage
               kudosList={kudosList}
               onAddKudos={handleAddKudos}
               onToggleKudosLike={handleToggleKudosLike}
+            />
+          )}
+
+          {effectiveTab === 'aspirasi' && (
+            <AspirasiPage
               aspirasiList={aspirasiList}
               onAddAspirasi={handleAddAspirasi}
-              theme={theme}
             />
           )}
 
@@ -1891,7 +1893,7 @@ export default function App() {
                             key={asp.id}
                             type="button"
                             onClick={() => {
-                              setCurrentTab('kudos');
+                              setCurrentTab('aspirasi');
                               setIsQuickSearchOpen(false);
                             }}
                             style={{

@@ -1,10 +1,9 @@
 import { AlertCircle, CalendarClock, Check, CheckCircle2, ExternalLink, Lock, MessageCircle, QrCode, Search, Send, Share2, Upload, X } from 'lucide-react';
 import { formatDeadlineWib, getDeadlineStatus } from '../../../utils/dateUtils';
 import { getUnifiedFormQuota } from '../../../utils/quotaUtils';
-import { Button, Card, Chip, Eyebrow, cn } from '../../../ui';
+import { Button, Card, Chip, Eyebrow, Notice, cn, fieldClass } from '../../../ui';
 import { DEFAULT_FILE_ACCEPT, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../dynamicFormShared';
 import { useDynamicFormContext } from '../DynamicFormContext';
-import { Notice, fieldClass } from './formUi';
 
 /** Instructions the committee wrote for after submitting (e.g. a WhatsApp group link). */
 function PostSubmissionNotes() {

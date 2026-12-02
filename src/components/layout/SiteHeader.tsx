@@ -1,3 +1,4 @@
+import { isPageVisible } from '../../lib/appNavigation';
 import { useEffect, useState } from 'react';
 import { ClipboardList, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { getDeadlineStatus } from '../../utils/dateUtils';
@@ -23,16 +24,13 @@ export const NAV_ITEMS = [
   { id: 'organisasi', label: 'Organisasi' },
   { id: 'event', label: 'Acara' },
   { id: 'galeri', label: 'Galeri' },
-  { id: 'kudos', label: 'Kudos & Aspirasi' },
+  { id: 'kudos', label: 'Kudos' },
+  { id: 'aspirasi', label: 'Aspirasi' },
   { id: 'faq', label: 'FAQ' },
   { id: 'assets', label: 'Aset' }
 ] as const;
 
-export function isPageVisible(pageVisibility: Record<string, unknown>, id: string): boolean {
-  if (id === 'event' || id === 'program') return pageVisibility.event !== false && pageVisibility.program !== false;
-  if (id === 'form' || id === 'oprec') return pageVisibility.form !== false && pageVisibility.oprec !== false;
-  return pageVisibility[id] !== false;
-}
+export { isPageVisible };
 
 /** Forms a visitor can still fill in for the tenure being browsed. */
 export function countOpenForms(forms: AppItem[], activeTenure: AppItem | null): number {

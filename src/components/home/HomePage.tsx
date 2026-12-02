@@ -1,3 +1,4 @@
+import { isPageVisible } from '../../lib/appNavigation';
 import { ArrowRight, CalendarDays, ClipboardList, Lightbulb, MapPin, Users } from 'lucide-react';
 import { getDeadlineStatus, isEventPassed, formatDeadlineWib } from '../../utils/dateUtils';
 import { getMemberLevel, getDivisionLead } from '../../utils/memberQuotaUtils';
@@ -67,11 +68,7 @@ export default function HomePage({
   pageVisibility,
   setCurrentTab
 }: HomePageProps) {
-  const visible = (id: string) => {
-    if (id === 'event') return pageVisibility.event !== false && pageVisibility.program !== false;
-    if (id === 'form') return pageVisibility.form !== false && pageVisibility.oprec !== false;
-    return pageVisibility[id] !== false;
-  };
+  const visible = (id: string) => isPageVisible(pageVisibility, id);
   const go = (tab: string, formId: string | null = null, eventId: string | null = null) => {
     if (visible(tab)) setCurrentTab(tab, formId, eventId);
   };
@@ -215,7 +212,7 @@ export default function HomePage({
               </ul>
               <button type="button" onClick={() => go('form')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy underline">Semua formulir →</button>
             </Card>
-          ) : visible('kudos') && (
+          ) : visible('aspirasi') && (
             <Card as="section" aria-labelledby="home-aspirasi" className="flex flex-col gap-3">
               <Eyebrow id="home-aspirasi">Aspirasi</Eyebrow>
               {latestAspirasi ? (
@@ -230,7 +227,7 @@ export default function HomePage({
                 <p className="m-0 text-[1rem] font-bold text-ink">Belum ada aspirasi publik.</p>
               )}
               <p className="m-0 text-[0.9rem] leading-relaxed text-muted">Punya ide kegiatan untuk insan IT APD? Sampaikan langsung ke pengurus.</p>
-              <button type="button" onClick={() => go('kudos')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy underline">Sampaikan ide →</button>
+              <button type="button" onClick={() => go('aspirasi')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy underline">Sampaikan ide →</button>
             </Card>
           )}
         </div>
