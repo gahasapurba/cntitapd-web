@@ -77,6 +77,47 @@ try {
   const toggleWrites = blocked.slice(beforeToggle);
   check('visibility: a switch saves page_settings only (aborted in the test)', toggleWrites.length > 0 && toggleWrites.every(b => /page_settings/.test(b)), JSON.stringify(toggleWrites));
   blocked.splice(beforeToggle);
+  // Stage C: organisation tabs
+  const ORG = [
+    { tab: 'departments', submit: 'Tambah departemen', invalid: ['admin-dept-name'], list: 'Daftar departemen' },
+    { tab: 'tenure', submit: 'Tambah periode', invalid: ['admin-tenure-code', 'admin-tenure-title'], list: 'Daftar periode' },
+    { tab: 'divisions', submit: 'Tambah divisi', invalid: ['admin-div-name'], list: 'Daftar divisi' },
+    { tab: 'roles', submit: 'Tambah jabatan', invalid: ['admin-role-name'], list: 'Daftar jabatan' },
+    { tab: 'members', submit: 'Simpan pengurus', invalid: ['admin-mem-name'], list: 'Daftar personel' }
+  ];
+  for (const o of ORG) {
+    await page.click(`aside [data-admin-tab="${o.tab}"]`);
+    await sleep(400);
+    const missing = await labelled();
+    check(`${o.tab}: every control has a label`, missing.length === 0, JSON.stringify(missing));
+    const rows = await page.evaluate((l) => document.querySelectorAll(`ul[aria-label="${l}"] > li`).length, o.list);
+    check(`${o.tab}: list renders rows with edit/delete`, rows > 0 && await page.evaluate((l) => {
+      const li = document.querySelector(`ul[aria-label="${l}"] > li`);
+      const t = [...li.querySelectorAll('button')].map(b => b.textContent);
+      return t.some(x => x.includes('Edit')) && t.some(x => x.includes('Hapus'));
+    }, o.list), `(${rows})`);
+    const before = blocked.length;
+    await page.evaluate((s) => [...document.querySelectorAll('form button[type=submit]')].find(b => b.textContent.includes(s))?.click(), o.submit);
+    await sleep(400);
+    const inv = await page.evaluate(() => [...document.querySelectorAll('[aria-invalid="true"]')].map(e => e.id));
+    check(`${o.tab}: empty form marks required fields invalid without writing`, o.invalid.every(id => inv.includes(id)) && blocked.length === before, JSON.stringify(inv));
+  }
+  await page.click('aside [data-admin-tab="members"]');
+  await sleep(300);
+  const quota = await page.evaluate(() => document.querySelectorAll('ul[aria-label="Kuota per jabatan"] > li').length);
+  check('members: form shows the role quota of the chosen tenure', quota > 0, `(${quota})`);
+  const divField = async () => page.evaluate(() => Boolean(document.getElementById('admin-mem-division')));
+  const noDivBefore = !(await divField());
+  await page.evaluate(() => {
+    const sel = document.getElementById('admin-mem-role');
+    const opt = [...sel.options].find(o => /per divisi/.test(o.textContent));
+    if (!opt) return;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    setter.call(sel, opt.value);
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await sleep(300);
+  check('members: division field appears only for a per-division role', noDivBefore && await divField());
   check('no write request was attempted', blocked.length === 0, JSON.stringify(blocked));
   check('no page errors (desktop)', errors.length === 0, JSON.stringify(errors));
   await page.close();

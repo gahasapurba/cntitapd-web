@@ -80,6 +80,7 @@ export async function useAdminSession(page, fixtures, { overrideRow } = {}) {
     const isRpc = path.startsWith('/rest/v1/rpc/');
     const writeRpc = isRpc && /submit_|like_|pray_|check_in|undo_check|assign_|revoke_|delete_|reset_|draw/.test(path);
     if (path.startsWith('/storage/v1/object') && !isRead) { blocked.push(`${req.method()} ${path}`); return req.abort(); }
+    if (path.startsWith('/storage/v1/')) return req.continue(); // public files (binary): load as-is
     if ((!isRead && !isRpc) || writeRpc) { blocked.push(`${req.method()} ${path.split('?')[0]}`); return req.abort(); }
     if (table === 'admin_profiles') {
       return json(req, [{ user_id: FAKE_USER.id, email: FAKE_USER.email, display_name: 'Admin Uji', role: 'super_admin', division_id: null, created_at: new Date().toISOString() }]);

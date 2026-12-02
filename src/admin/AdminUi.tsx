@@ -59,7 +59,7 @@ export function fieldProps(id: string, error?: string | null, extra?: string) {
 export function AdminListHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <h3 className="m-0 text-[1.02rem] font-extrabold text-ink">{title}</h3>
+      <h3 className="m-0 text-[1.02rem] font-extrabold text-ink lg:shrink-0 lg:whitespace-nowrap">{title}</h3>
       {children && <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">{children}</div>}
     </div>
   );
