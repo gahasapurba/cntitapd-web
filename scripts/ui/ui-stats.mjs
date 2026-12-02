@@ -22,8 +22,9 @@ const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cw
 await new Promise(r => vite.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 
-async function openStats(width, fakeWrites = []) {
+async function openStats(width, fakeWrites = [], tweak = null) {
   const fixtures = await buildFixtures({ formId: FORM, eventId: EVENT });
+  if (tweak) tweak(fixtures);
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -115,6 +116,54 @@ try {
   check('saved: Escape closes the winner dialog', !(await ok.page.$('[role=dialog]')));
   check('no page errors (saved path)', ok.errors.length === 0, JSON.stringify(ok.errors));
   await ok.page.close();
+
+  // Fase 4C-1: exclude registrants from the draw (sub-uji-02 starts excluded, as stored in the database)
+  const ex = await openStats(1440, ['submissions'], (f) => { f.submissions[1].draw_excluded = true; f.submissions[1].draw_excluded_at = new Date().toISOString(); });
+  await ex.page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Tampilan"] button')].find(b => b.textContent.includes('Undian'))?.click());
+  await ex.page.waitForSelector('#draw-people-title', { timeout: 5000 }).catch(() => {});
+  const tiles = () => ex.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('section[aria-labelledby="draw-title"] .grid > div')].map(d => [d.children[0]?.textContent, Number(d.children[1]?.textContent)])));
+  const t0 = await tiles();
+  check('exclusion: stored exclusion is read (14 registrants, 1 excluded, 13 ready)', t0.Pendaftar === 14 && t0.Dikecualikan === 1 && t0['Siap diundi'] === 13, JSON.stringify(t0));
+  const people = () => ex.page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="draw-people-title"] tbody tr')].map(r => ({ name: r.cells[1]?.querySelector('span')?.textContent, status: r.cells[3]?.textContent })));
+  const p0 = await people();
+  check('exclusion: participant table lists 10 per page with status chips', p0.length === 10 && p0.find(p => p.name === 'Peserta Uji 02')?.status === 'Dikecualikan', JSON.stringify(p0.slice(0, 3)));
+  check('exclusion: every checkbox and action button has an accessible name', await ex.page.evaluate(() =>
+    [...document.querySelectorAll('section[aria-labelledby="draw-people-title"] input[type=checkbox], section[aria-labelledby="draw-people-title"] tbody button')].every(e => (e.getAttribute('aria-label') || '').length > 5)));
+  // select two people, exclude them in one go
+  for (const n of ['Peserta Uji 03', 'Peserta Uji 04']) await ex.page.click(`section[aria-labelledby="draw-people-title"] input[aria-label="Pilih ${n}"]`);
+  await ex.page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Aksi untuk peserta terpilih"] button')].find(b => /Kecualikan dari undian/.test(b.textContent))?.click());
+  for (let i = 0; i < 20 && !ex.faked.some(f => f.table === 'submissions'); i++) await sleep(250);
+  await sleep(400);
+  const w1 = ex.faked.filter(f => f.table === 'submissions');
+  const rowsSent = w1.flatMap(f => Array.isArray(f.body) ? f.body : [f.body]);
+  check('exclusion: bulk exclude saves exactly the two picked registrations with draw_excluded=true and a timestamp',
+    rowsSent.length === 2 && rowsSent.every(r => r.draw_excluded === true && r.draw_excluded_at) && rowsSent.map(r => r.id).sort().join() === 'sub-uji-03,sub-uji-04', JSON.stringify(rowsSent.map(r => [r.id, r.draw_excluded])));
+  const t1 = await tiles();
+  check('exclusion: ready-to-draw count drops to 11 and the max winners follows', t1.Dikecualikan === 3 && t1['Siap diundi'] === 11 &&
+    (await ex.page.$eval('#draw-count', e => e.max)) === '11', JSON.stringify(t1));
+  check('exclusion: confirmation is announced', /2 peserta dikecualikan/.test(await ex.page.$eval('section[aria-labelledby="draw-people-title"] [role=status]', e => e.textContent)));
+  // filter "Dikecualikan", then return one person with the row button
+  await ex.page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Saring status peserta"] button')].find(b => /^Dikecualikan/.test(b.textContent))?.click());
+  await sleep(300);
+  const onlyEx = await people();
+  check('exclusion: filter shows only the excluded', onlyEx.length === 3 && onlyEx.every(p => p.status === 'Dikecualikan'), JSON.stringify(onlyEx));
+  const nFaked = ex.faked.length;
+  await ex.page.click('section[aria-labelledby="draw-people-title"] button[aria-label="Ikutkan lagi Peserta Uji 02 dalam undian"]');
+  for (let i = 0; i < 20 && ex.faked.length === nFaked; i++) await sleep(250);
+  await sleep(300);
+  const back = ex.faked.slice(nFaked).flatMap(f => Array.isArray(f.body) ? f.body : [f.body]);
+  check('exclusion: "Ikutkan lagi" saves draw_excluded=false and clears the timestamp', back.length === 1 && back[0].id === 'sub-uji-02' && back[0].draw_excluded === false && back[0].draw_excluded_at === null, JSON.stringify(back));
+  check('exclusion: ready count back to 12', (await tiles())['Siap diundi'] === 12);
+  // search
+  await ex.page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Saring status peserta"] button')].find(b => /^Semua/.test(b.textContent))?.click());
+  await ex.page.type('#draw-people-search', 'Uji 07');
+  await sleep(300);
+  const found7 = await people();
+  check('exclusion: search narrows the participant table', found7.length === 1 && found7[0].name === 'Peserta Uji 07', JSON.stringify(found7));
+  if (out) await ex.page.screenshot({ path: `${out}/draw-exclusion.png`, fullPage: true });
+  check('exclusion: only submissions were written, nothing reached the server', ex.faked.every(f => f.table === 'submissions') && ex.blocked.length === 0, JSON.stringify(ex.blocked));
+  check('no page errors (exclusion)', ex.errors.length === 0, JSON.stringify(ex.errors));
+  await ex.page.close();
 
   const m = await openStats(440);
   const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -748,6 +748,8 @@ export type Database = {
           admin_notes: string | null
           created_at: string | null
           data: Json | null
+          draw_excluded: boolean
+          draw_excluded_at: string | null
           files: Json | null
           form_id: string | null
           id: string
@@ -758,6 +760,8 @@ export type Database = {
           admin_notes?: string | null
           created_at?: string | null
           data?: Json | null
+          draw_excluded?: boolean
+          draw_excluded_at?: string | null
           files?: Json | null
           form_id?: string | null
           id: string
@@ -768,6 +772,8 @@ export type Database = {
           admin_notes?: string | null
           created_at?: string | null
           data?: Json | null
+          draw_excluded?: boolean
+          draw_excluded_at?: string | null
           files?: Json | null
           form_id?: string | null
           id?: string

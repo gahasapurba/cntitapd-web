@@ -7,6 +7,7 @@ import confetti from 'canvas-confetti';
 import { generateFormQrPoster } from '../../utils/qrPosterGenerator';
 import { formatWibTimestamp, getDeadlineStatus } from '../../utils/dateUtils';
 import { getPublicBaseUrl } from '../../utils/urlUtils';
+import { drawStatus, submissionIdsOf } from './drawPool';
 
 export function useEventRegistrationStats({
   eventId,
@@ -20,6 +21,7 @@ export function useEventRegistrationStats({
   onAddLuckyDraw,
   onDeleteLuckyDraw,
   onResetLuckyDraw,
+  onSetDrawExclusion,
   onBack,
   onNavigateForm,
   theme = 'dark'
@@ -891,38 +893,57 @@ export function useEventRegistrationStats({
   // Candidates for Lucky Draw are STRICTLY from form submissions
   const allCandidates = useMemo(() => {
     const pool = [];
-    const seen = new Set();
+    const seen = new Map();
 
     formSubmissions.forEach(sub => {
       const info = getSubmissionInfo(sub);
       const key = (info.name + '|' + info.identifier).toLowerCase().trim();
-      if (!seen.has(key)) {
-        seen.add(key);
-        pool.push({
-          id: info.id,
-          submissionId: info.id,
-          name: info.name,
-          department: info.department,
-          identifier: info.identifier,
-          source: 'Form Pendaftaran',
-          raw: sub
-        });
+      const existing = seen.get(key);
+      if (existing) {
+        // Same person registered twice: one candidate, excluded if any of the registrations is.
+        existing.submissionIds.push(info.id);
+        existing.excluded = existing.excluded || Boolean(sub.drawExcluded);
+        return;
       }
+      const candidate = {
+        id: info.id,
+        submissionId: info.id,
+        submissionIds: [info.id],
+        name: info.name,
+        department: info.department,
+        identifier: info.identifier,
+        excluded: Boolean(sub.drawExcluded),
+        source: 'Form Pendaftaran',
+        raw: sub
+      };
+      seen.set(key, candidate);
+      pool.push(candidate);
     });
 
     return pool;
   }, [formSubmissions]);
 
-  // Eligible pool: candidates who haven't won yet
-  const eligiblePool = useMemo(() => {
-    return allCandidates.filter(c => {
-      if (wonIdsSet.has(c.id)) return false;
-      if (c.submissionId && wonIdsSet.has(c.submissionId)) return false;
-      if (c.name && wonIdsSet.has(c.name.toLowerCase().trim())) return false;
-      if (c.identifier && c.identifier !== '-' && wonIdsSet.has(c.identifier.toLowerCase().trim())) return false;
-      return true;
-    });
-  }, [allCandidates, wonIdsSet]);
+  // Eligible pool: candidates who haven't won yet and are not excluded by the committee
+  const candidateStatus = useCallback((c) => drawStatus(c, wonIdsSet), [wonIdsSet]);
+  const eligiblePool = useMemo(() => allCandidates.filter(c => candidateStatus(c) === 'eligible'), [allCandidates, candidateStatus]);
+  const excludedCandidates = useMemo(() => allCandidates.filter(c => candidateStatus(c) === 'excluded'), [allCandidates, candidateStatus]);
+
+  // Exclude candidates from the draw (or return them). Resolves to true when saved.
+  const [exclusionSaving, setExclusionSaving] = useState(false);
+  const setDrawExclusion = useCallback(async (candidates, excluded) => {
+    if (!onSetDrawExclusion || isRolling || !candidates.length) return false;
+    setExclusionSaving(true);
+    try {
+      return (await onSetDrawExclusion(submissionIdsOf(candidates), excluded)) !== false;
+    } finally {
+      setExclusionSaving(false);
+    }
+  }, [onSetDrawExclusion, isRolling]);
+
+  // Keep the requested number of winners within the (possibly smaller) pool.
+  useEffect(() => {
+    if (eligiblePool.length > 0 && drawCount > eligiblePool.length) setDrawCount(eligiblePool.length);
+  }, [eligiblePool.length, drawCount]);
 
   // Helper to get candidate display value based on selectedDrawFieldId
   const getCandidateDrawDisplay = useCallback((candidate) => {
@@ -1052,6 +1073,11 @@ export function useEventRegistrationStats({
     effectiveIsLimited,
     effectiveMaxQuota,
     eligiblePool,
+    excludedCandidates,
+    candidateStatus,
+    setDrawExclusion,
+    exclusionSaving,
+    canExclude: Boolean(onSetDrawExclusion),
     event,
     eventId,
     eventRsvps,

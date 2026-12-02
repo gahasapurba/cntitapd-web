@@ -737,6 +737,16 @@ export default function App() {
       oldUrls.filter(url => !newUrls.includes(url)).forEach(url => deleteMediaFromCloud(url));
     }
   };
+  /** Doorprize: exclude registrants from (or return them to) the draw. Returns false when saving failed. */
+  const handleSetDrawExclusion = async (submissionIds, excluded) => {
+    const ids = new Set(submissionIds.map(String));
+    const now = new Date().toISOString();
+    const changed = submissions.filter(s => ids.has(String(s.id)) && Boolean(s.drawExcluded) !== excluded)
+      .map(s => ({ ...s, drawExcluded: excluded, drawExcludedAt: excluded ? now : null, updatedAt: now }));
+    if (!changed.length) return true;
+    setSubmissions(prev => replaceById(prev, changed));
+    return persist(excluded ? 'Pengecualian peserta undian' : 'Pengembalian peserta undian', () => saveRows('submissions', changed));
+  };
   const handleDeleteSubmission = async (subId) => {
     const fileUrls = getSubmissionFileUrls(submissions.find(s => s.id === subId)?.files);
     setSubmissions(prev => prev.filter(s => s.id !== subId));
@@ -1351,6 +1361,7 @@ export default function App() {
               onAddLuckyDraw={handleAddLuckyDraw}
               onDeleteLuckyDraw={handleDeleteLuckyDraw}
               onResetLuckyDraw={handleResetLuckyDraw}
+              onSetDrawExclusion={handleSetDrawExclusion}
               onBack={() => setCurrentTab('event')}
               onNavigateForm={(fId) => setCurrentTab('form', fId)}
               theme={theme}

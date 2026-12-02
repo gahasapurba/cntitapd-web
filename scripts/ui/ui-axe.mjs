@@ -66,7 +66,10 @@ async function newPage(theme, width, session) {
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument((t) => localStorage.setItem('cnt_theme_choice', t), theme);
   let blocked = [];
-  if (session) ({ blocked } = await useAdminSession(page, await buildFixtures({ formId: FORM, eventId: EVENT })));
+  if (session) ({ blocked } = await useAdminSession(page, await buildFixtures({ formId: FORM, eventId: EVENT }), {
+    // Lucky draw on, so the doorprize view (with the participant table) can be audited too.
+    overrideRow: (table, row) => (table === 'forms' && row.id === FORM ? { ...row, is_lucky_draw: true } : row)
+  }));
   return { page, errors, blocked };
 }
 
@@ -130,6 +133,9 @@ try {
       await page.goto(`${BASE}/?stats=${EVENT}`, { waitUntil: 'networkidle2', timeout: 45000 });
       await page.waitForSelector('#stats-title', { timeout: 20000 }).catch(() => {});
       await audit(page, `event statistics (${theme})`);
+      await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Tampilan"] button')].find(b => b.textContent.includes('Undian'))?.click());
+      await page.waitForSelector('#draw-people-title', { timeout: 5000 }).catch(() => {});
+      await audit(page, `event lucky draw + participants (${theme})`);
       check(`no writes attempted (${theme})`, blocked.length === 0, JSON.stringify(blocked));
       check(`no page errors on admin pages (${theme})`, errors.length === 0, JSON.stringify(errors));
       await page.close();

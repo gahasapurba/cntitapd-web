@@ -519,7 +519,9 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       status: item.status || 'Submitted',
       admin_notes: item.adminNotes || '',
       data: item.data || {},
-      files: item.files || {}
+      files: item.files || {},
+      draw_excluded: Boolean(item.drawExcluded),
+      draw_excluded_at: item.drawExcluded ? item.drawExcludedAt || new Date().toISOString() : null
     }),
     fromDb: (row: DbRow<'submissions'>) => ({
       id: row.id,
@@ -532,7 +534,9 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       status: row.status || 'Submitted',
       adminNotes: row.admin_notes || '',
       data: row.data || {},
-      files: row.files || {}
+      files: row.files || {},
+      drawExcluded: Boolean(row.draw_excluded),
+      drawExcludedAt: row.draw_excluded_at || null
     })
   },
 
