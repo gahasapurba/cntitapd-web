@@ -10,6 +10,7 @@ node scripts/ui/ui-form-open.mjs [folder]   # 14 cek formulir TERBUKA (tenggat d
 node scripts/ui/ui-organization.mjs [folder] # 15 cek Organisasi (bagan, profil, cari/filter, ekspor PDF benar-benar terunduh, ponsel); hanya baca
 node scripts/ui/ui-gallery.mjs [folder]      # 16 cek Galeri (penampil, thumbnail, lightbox keyboard/fokus, pilih album + URL, deep link, album tak ada, sampul lazy di ponsel); hanya baca
 node scripts/ui/ui-kudos-aspirasi.mjs [folder] # 24 cek Kudos & Aspirasi (validasi, pemilih nilai, filter batang, unduh kartu PNG, tile status, Beranda→Aspirasi, ponsel); like tidak diklik, konfirmasi tidak disetujui
+node scripts/ui/ui-assets.mjs                # 10 cek Aset (evolusi logo, tautan unduh + berkas lewat /storage-proxy benar-benar terambil, cari, ponsel); hanya baca
 node scripts/ui/look.mjs <folder> "nama|/#event|light|1440" "nama-hp|/#event|dark|390"   # screenshot
 node scripts/ui/look-events.mjs <folder>   # screenshot + uji dialog halaman Acara
 ```
