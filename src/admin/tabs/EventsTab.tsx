@@ -1,1488 +1,389 @@
-import React from 'react';
-import { Calendar, CalendarDays, ChevronLeft, ChevronRight, Download, Edit2, Grid, Plus, Search, Trash2, X } from 'lucide-react';
+import { CalendarDays, Download, Edit2, Eye, EyeOff, Filter, LayoutGrid, MapPin, Plus, Trash2, Users, Wallet } from 'lucide-react';
 import EventCalendarView from '../../components/EventCalendarView';
 import { formatLastUpdatedWib, formatWibEventRange, formatWibTimestamp, toDatetimeLocalValue } from '../../utils/dateUtils';
 import { getUnifiedEventAttendees } from '../../utils/quotaUtils';
+import { Button, Notice, Pagination, Segmented } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
+import {
+  AdminEmpty, AdminField, AdminFormBox, AdminList, AdminListHeader, AdminPanel, AdminRow, AdminSearch, AdminSelect, RowAction, StatusChip, Switch, fieldProps
+} from '../AdminUi';
+
+export const EVENT_CATEGORIES = [
+  'Program Budaya', 'Workshop & Sharing Session', 'Social & Engagement', 'Olahraga & Well-being',
+  'Kompetisi & Inovasi', 'Apresiasi & Rekognisi', 'Townhall & Perayaan'
+];
+const EVENT_STATUSES = [
+  { value: 'Upcoming', label: 'Akan datang' },
+  { value: 'Ongoing', label: 'Sedang berjalan' },
+  { value: 'Completed', label: 'Selesai' }
+];
+const statusLabel = (s: string) => EVENT_STATUSES.find((x) => x.value === s)?.label || s || '—';
+const EVENTS_PER_PAGE = 8;
+const RSVPS_PER_PAGE = 10;
+const isHex = (c: any) => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c);
+
+function downloadCsv(header: string[], rows: any[][], filename: string) {
+  const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const csv = '﻿' + [header.map(escapeCsv).join(','), ...rows.map((r) => r.map(escapeCsv).join(','))].join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export default function EventsTab() {
+  const ctx = useAdminPortal();
+  if (ctx.activeTab !== 'events') return null;
+  return (
+    <div className="flex flex-col gap-6">
+      <EventsPanel />
+      <RsvpPanel />
+    </div>
+  );
+}
+
+function EventForm() {
   const {
-    activeTab,
-    activeTenure,
-    adminEventPage,
-    adminEventViewMode,
-    adminRsvpPage,
-    clearFieldError,
-    departments,
-    divisions,
-    eventCatFilter,
-    eventCategory,
-    eventDesc,
-    eventDivFilter,
-    eventDivId,
-    eventEndDate,
-    eventIsLimited,
-    eventIsPublic,
-    eventKpi,
-    eventLocation,
-    eventMaxQuota,
-    eventPublicFilter,
-    eventRab,
-    eventRsvps,
-    eventSearchQuery,
-    eventStartDate,
-    eventStatus,
-    eventStatusFilter,
-    eventTenureFilter,
-    eventTenureId,
-    eventTitle,
-    events,
-    formErrors,
-    forms,
-    handleCreateEvent,
-    handleDeleteEventClick,
-    isDark,
-    onDeleteEvent,
-    onDeleteEventRsvp,
-    onUpdateEvent,
-    registrationCounts,
-    renderFieldError,
-    rsvpEventFilter,
-    rsvpModeFilter,
-    rsvpSearchQuery,
-    setAdminEventPage,
-    setAdminEventViewMode,
-    setAdminRsvpPage,
-    setDeleteConfirm,
-    setEditingItem,
-    setEventCatFilter,
-    setEventCategory,
-    setEventDesc,
-    setEventDivFilter,
-    setEventDivId,
-    setEventEndDate,
-    setEventIsLimited,
-    setEventIsPublic,
-    setEventKpi,
-    setEventLocation,
-    setEventMaxQuota,
-    setEventPublicFilter,
-    setEventRab,
-    setEventSearchQuery,
-    setEventStartDate,
-    setEventStatus,
-    setEventStatusFilter,
-    setEventTenureFilter,
-    setEventTenureId,
-    setEventTitle,
-    setFormErrors,
-    setRsvpEventFilter,
-    setRsvpModeFilter,
-    setRsvpSearchQuery,
-    showToast,
-    tenures,
-    theme
+    activeTenure, clearFieldError, divisions, eventCategory, eventDesc, eventDivId, eventEndDate, eventIsLimited, eventIsPublic, eventKpi, eventLocation,
+    eventMaxQuota, eventRab, eventStartDate, eventStatus, eventTenureId, eventTitle, formErrors, handleCreateEvent, setEventCategory, setEventDesc,
+    setEventDivId, setEventEndDate, setEventIsLimited, setEventIsPublic, setEventKpi, setEventLocation, setEventMaxQuota, setEventRab, setEventStartDate,
+    setEventStatus, setEventTenureId, setEventTitle, setFormErrors, tenures
   } = useAdminPortal();
+  const err = (k: string) => formErrors?.[k] || null;
+  const tenureId = eventTenureId || activeTenure?.id || '';
+  const divs = divisions.filter((d: any) => d.tenureId === tenureId);
+
+  const onStart = (val: string) => {
+    setEventStartDate(val);
+    const s = toDatetimeLocalValue(val); const e = toDatetimeLocalValue(eventEndDate);
+    if (s && e && s > e) setFormErrors((prev: any) => ({ ...prev, eventStartDate: 'Tanggal & Jam Mulai tidak boleh melebihi Tanggal & Jam Berakhir' }));
+    else { clearFieldError('eventStartDate'); clearFieldError('eventEndDate'); }
+  };
+  const onEnd = (val: string) => {
+    setEventEndDate(val);
+    const s = toDatetimeLocalValue(eventStartDate); const e = toDatetimeLocalValue(val);
+    if (s && e && e < s) setFormErrors((prev: any) => ({ ...prev, eventEndDate: 'Tanggal & Jam Berakhir tidak boleh kurang dari Tanggal & Jam Mulai' }));
+    else { clearFieldError('eventEndDate'); clearFieldError('eventStartDate'); }
+  };
 
   return (
-    <>
-      {activeTab === 'events' && (
-        <div className="glass-panel" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <div>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '4px' }}>
-              Tambah Event Baru
-            </h3>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              Setiap agenda dilengkapi <strong>Tanggal Mulai</strong> dan <strong>Tanggal Berakhir</strong> agar tersorot rapi dalam Kalender Budaya bulanan dan menampilkan popup interaktif saat di-hover.
-            </p>
-          </div>
+    <AdminFormBox title="Tambah acara" onSubmit={handleCreateEvent}>
+      <AdminField id="admin-evt-title" label="Nama acara" required error={err('eventTitle')}>
+        <input {...fieldProps('admin-evt-title', err('eventTitle'))} type="text" value={eventTitle} placeholder="Mis. APD E-Sports Championship"
+          onChange={(e) => { setEventTitle(e.target.value); clearFieldError('eventTitle'); }} />
+      </AdminField>
+      <div className="grid gap-4 md:grid-cols-2">
+        <AdminField id="admin-evt-tenure" label="Periode kepengurusan" required>
+          <select {...fieldProps('admin-evt-tenure', null, 'cursor-pointer')} value={tenureId}
+            onChange={(e) => { setEventTenureId(e.target.value); setEventDivId(''); clearFieldError('eventDivId'); }}>
+            {tenures.map((t: any) => <option key={t.id} value={t.id}>{t.title || t.code} ({t.code})</option>)}
+          </select>
+        </AdminField>
+        <AdminField id="admin-evt-div" label="Divisi penyelenggara" required error={err('eventDivId')}>
+          <select {...fieldProps('admin-evt-div', err('eventDivId'), 'cursor-pointer')} value={eventDivId} disabled={divs.length === 0}
+            onChange={(e) => { setEventDivId(e.target.value); clearFieldError('eventDivId'); }}>
+            {divs.length === 0 ? <option value="">Belum ada divisi di periode ini</option> : <>
+              <option value="">Pilih divisi…</option>
+              {divs.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </>}
+          </select>
+        </AdminField>
+        <AdminField id="admin-evt-start" label="Mulai (WIB)" required error={err('eventStartDate')}>
+          <input {...fieldProps('admin-evt-start', err('eventStartDate'))} type="datetime-local" value={toDatetimeLocalValue(eventStartDate)}
+            max={eventEndDate ? toDatetimeLocalValue(eventEndDate) : undefined} onChange={(e) => onStart(e.target.value)} />
+        </AdminField>
+        <AdminField id="admin-evt-end" label="Berakhir (WIB)" required error={err('eventEndDate')}>
+          <input {...fieldProps('admin-evt-end', err('eventEndDate'))} type="datetime-local" value={toDatetimeLocalValue(eventEndDate)}
+            min={eventStartDate ? toDatetimeLocalValue(eventStartDate) : undefined} onChange={(e) => onEnd(e.target.value)} />
+        </AdminField>
+        <AdminField id="admin-evt-location" label="Lokasi">
+          <input {...fieldProps('admin-evt-location')} type="text" value={eventLocation} placeholder="Mis. Plaza Mandiri Lt. 3 / Online"
+            onChange={(e) => setEventLocation(e.target.value)} />
+        </AdminField>
+        <AdminField id="admin-evt-kpi" label="Target peserta">
+          <input {...fieldProps('admin-evt-kpi')} type="text" value={eventKpi} placeholder="Mis. 150+ peserta IT APD" onChange={(e) => setEventKpi(e.target.value)} />
+        </AdminField>
+        <AdminField id="admin-evt-rab" label="Estimasi RAB (Rp)" required error={err('eventRab')} hint="Angka saja, tanpa titik">
+          <input {...fieldProps('admin-evt-rab', err('eventRab'))} type="number" min="0" inputMode="numeric" value={eventRab} placeholder="Mis. 15000000"
+            onChange={(e) => { setEventRab(e.target.value); clearFieldError('eventRab'); }} />
+        </AdminField>
+        <AdminField id="admin-evt-category" label="Kategori" required error={err('eventCategory')}>
+          <select {...fieldProps('admin-evt-category', err('eventCategory'), 'cursor-pointer')} value={eventCategory}
+            onChange={(e) => { setEventCategory(e.target.value); clearFieldError('eventCategory'); }}>
+            <option value="">Pilih kategori…</option>
+            {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </AdminField>
+        <AdminField id="admin-evt-status" label="Status pelaksanaan">
+          <select {...fieldProps('admin-evt-status', null, 'cursor-pointer')} value={eventStatus} onChange={(e) => setEventStatus(e.target.value)}>
+            {EVENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </AdminField>
+      </div>
+      {divs.length === 0 && <Notice tone="warning" title="Divisi masih kosong">Buat divisi untuk periode ini terlebih dahulu di tab <strong>Divisi</strong>.</Notice>}
 
-          <form onSubmit={handleCreateEvent} noValidate className="admin-form-two-col" style={{
-            background: 'rgba(255,255,255,0.03)',
-            padding: '20px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-card)'
-          }}>
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Nama Event <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Contoh: APD E-Sports Championship"
-                value={eventTitle}
-                onChange={(e) => {
-                  setEventTitle(e.target.value);
-                  clearFieldError('eventTitle');
-                }}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: `1.5px solid ${formErrors.eventTitle ? '#f43f5e' : 'var(--border-card)'}`,
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              />
-              {renderFieldError('eventTitle')}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Periode Kepengurusan *
-              </label>
-              <select
-                value={eventTenureId || activeTenure?.id || ''}
-                onChange={(e) => {
-                  setEventTenureId(e.target.value);
-                  setEventDivId('');
-                  clearFieldError('eventDivId');
-                }}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--border-card)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              >
-                {tenures.map((t: any) => (
-                  <option key={t.id} value={t.id}>{t.title || t.code} ({t.code})</option>
-                ))}
-              </select>
-            </div>
-
-            {(() => {
-              const availableDivsForEvent = divisions.filter((d: any) => d.tenureId === (eventTenureId || activeTenure?.id));
-              return (
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                    Divisi Penyelenggara <span style={{ color: '#f43f5e' }}>*</span>
-                  </label>
-                  <select
-                    value={eventDivId}
-                    onChange={(e) => {
-                      setEventDivId(e.target.value);
-                      clearFieldError('eventDivId');
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--input-bg)',
-                      border: `1.5px solid ${formErrors.eventDivId ? '#f43f5e' : 'var(--border-card)'}`,
-                      color: 'var(--text-main)',
-                      fontSize: '0.85rem'
-                    }}
-                  >
-                    {availableDivsForEvent.length === 0 ? (
-                      <option value="" disabled>-- Divisi masih kosong di periode ini. Silakan buat divisi baru pada tahun kepengurusan yang dipilih --</option>
-                    ) : (
-                      <>
-                        <option value="">-- Pilih Divisi Penyelenggara * --</option>
-                        {availableDivsForEvent.map((d: any) => (
-                          <option key={d.id} value={d.id}>{d.name}</option>
-                        ))}
-                      </>
-                    )}
-                  </select>
-                  {availableDivsForEvent.length === 0 && (
-                    <div style={{ fontSize: '0.74rem', color: '#f59e0b', marginTop: '6px', lineHeight: 1.4 }}>
-                      ⚠️ <strong>Divisi masih kosong</strong> pada periode kepengurusan ini. Silakan buat divisi baru terlebih dahulu di tab <strong>Divisi</strong>.
-                    </div>
-                  )}
-                  {renderFieldError('eventDivId')}
-                </div>
-              );
-            })()}
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                📅 Tanggal & Jam Mulai (WIB) <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <input
-                type="datetime-local"
-                value={toDatetimeLocalValue(eventStartDate)}
-                max={eventEndDate ? toDatetimeLocalValue(eventEndDate) : undefined}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setEventStartDate(val);
-                  const normStart = toDatetimeLocalValue(val);
-                  const normEnd = toDatetimeLocalValue(eventEndDate);
-                  if (normStart && normEnd && normStart > normEnd) {
-                    setFormErrors((prev: any) => ({
-                      ...prev,
-                      eventStartDate: 'Tanggal & Jam Mulai tidak boleh melebihi Tanggal & Jam Berakhir'
-                    }));
-                  } else {
-                    clearFieldError('eventStartDate');
-                    clearFieldError('eventEndDate');
-                  }
-                }}
-                style={{
-                  width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
-                  boxSizing: 'border-box',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: `1.5px solid ${formErrors.eventStartDate ? '#f43f5e' : 'var(--border-card)'}`,
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              />
-              {renderFieldError('eventStartDate')}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                📅 Tanggal & Jam Berakhir (WIB) <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <input
-                type="datetime-local"
-                value={toDatetimeLocalValue(eventEndDate)}
-                min={eventStartDate ? toDatetimeLocalValue(eventStartDate) : undefined}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setEventEndDate(val);
-                  const normStart = toDatetimeLocalValue(eventStartDate);
-                  const normEnd = toDatetimeLocalValue(val);
-                  if (normStart && normEnd && normEnd < normStart) {
-                    setFormErrors((prev: any) => ({
-                      ...prev,
-                      eventEndDate: 'Tanggal & Jam Berakhir tidak boleh kurang dari Tanggal & Jam Mulai'
-                    }));
-                  } else {
-                    clearFieldError('eventEndDate');
-                    clearFieldError('eventStartDate');
-                  }
-                }}
-                style={{
-                  width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
-                  boxSizing: 'border-box',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: `1.5px solid ${formErrors.eventEndDate ? '#f43f5e' : 'var(--border-card)'}`,
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              />
-              {renderFieldError('eventEndDate')}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Lokasi / Venue
-              </label>
-              <input
-                type="text"
-                placeholder="Contoh: Plaza Mandiri Lt. 3 / Online Server"
-                value={eventLocation}
-                onChange={(e) => setEventLocation(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--border-card)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Peserta
-              </label>
-              <input
-                type="text"
-                placeholder="Contoh: 150+ Peserta Officer IT APD"
-                value={eventKpi}
-                onChange={(e) => setEventKpi(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--border-card)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                💰 Estimasi Total RAB (Rp) <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <input
-                type="number"
-                placeholder="Contoh: 15000000 (tanpa titik)"
-                value={eventRab}
-                onChange={(e) => {
-                  setEventRab(e.target.value);
-                  clearFieldError('eventRab');
-                }}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: `1.5px solid ${formErrors.eventRab ? '#f43f5e' : 'var(--border-card)'}`,
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              />
-              {renderFieldError('eventRab')}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                🏷️ Kategori Kegiatan <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <select
-                value={eventCategory}
-                onChange={(e) => {
-                  setEventCategory(e.target.value);
-                  clearFieldError('eventCategory');
-                }}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: `1.5px solid ${formErrors.eventCategory ? '#f43f5e' : 'var(--border-card)'}`,
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              >
-                <option value="">-- Pilih Kategori Kegiatan * --</option>
-                <option value="Program Budaya">Program Budaya</option>
-                <option value="Workshop & Sharing Session">Workshop & Sharing Session</option>
-                <option value="Social & Engagement">Social & Engagement</option>
-                <option value="Olahraga & Well-being">Olahraga & Well-being</option>
-                <option value="Kompetisi & Inovasi">Kompetisi & Inovasi</option>
-                <option value="Apresiasi & Rekognisi">Apresiasi & Rekognisi</option>
-                <option value="Townhall & Perayaan">Townhall & Perayaan</option>
-              </select>
-              {renderFieldError('eventCategory')}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Status Pelaksanaan
-              </label>
-              <select
-                value={eventStatus}
-                onChange={(e) => setEventStatus(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--border-card)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem'
-                }}
-              >
-                <option value="Upcoming">Upcoming (Akan Datang)</option>
-                <option value="Ongoing">Ongoing (Sedang Berjalan)</option>
-                <option value="Completed">Completed (Selesai)</option>
-              </select>
-            </div>
-
-            <div style={{
-              gridColumn: 'span 2',
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'rgba(255, 184, 0, 0.06)',
-              border: '1px solid rgba(255, 184, 0, 0.25)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px'
-            }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', margin: 0 }}>
-                <input
-                  type="checkbox"
-                  checked={eventIsLimited}
-                  onChange={(e) => setEventIsLimited(e.target.checked)}
-                  style={{ accentColor: 'var(--mandiri-gold)', width: '16px', height: '16px', cursor: 'pointer' }}
-                />
-                <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                  🔒 Batasi Kuota Pendaftaran RSVP untuk Event Ini?
-                </span>
-              </label>
-
-              {eventIsLimited && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingLeft: '24px' }}>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    Batas Maksimal Kuota Peserta (Orang) <span style={{ color: '#f43f5e' }}>*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder="Contoh: 100"
-                    value={eventMaxQuota}
-                    onChange={(e) => {
-                      setEventMaxQuota(e.target.value);
-                      clearFieldError('eventMaxQuota');
-                    }}
-                    style={{
-                      maxWidth: '220px',
-                      padding: '8px 12px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--input-bg)',
-                      border: `1.5px solid ${formErrors.eventMaxQuota ? '#f43f5e' : 'var(--border-card)'}`,
-                      color: 'var(--text-main)',
-                      fontSize: '0.84rem'
-                    }}
-                  />
-                  {renderFieldError('eventMaxQuota')}
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                    RSVP akan ditutup otomatis ketika jumlah peserta yang mendaftar telah mencapai angka ini.
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div style={{
-              gridColumn: 'span 2',
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'rgba(56, 189, 248, 0.06)',
-              border: '1px solid rgba(56, 189, 248, 0.25)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '10px'
-            }}>
-              <div>
-                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span>🌐 Status Publikasi di Web Publik</span>
-                </div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  Default <strong>Draft / Privat</strong> agar tidak langsung muncul di web publik sebelum siap.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEventIsPublic(!eventIsPublic)}
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.78rem',
-                  fontWeight: 800,
-                  border: 'none',
-                  background: eventIsPublic ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.18)',
-                  color: eventIsPublic ? '#10b981' : '#f43f5e',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                {eventIsPublic ? '● Publik di Web' : '○ Draft / Privat (Hanya Admin)'}
-              </button>
-            </div>
-
-            <div style={{ gridColumn: 'span 2' }}>
-              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Deskripsi Event <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Jelaskan tujuan dan gambaran pelaksanaan event..."
-                value={eventDesc}
-                onChange={(e) => {
-                  setEventDesc(e.target.value);
-                  clearFieldError('eventDesc');
-                }}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: `1.5px solid ${formErrors.eventDesc ? '#f43f5e' : 'var(--border-card)'}`,
-                  color: 'var(--text-main)',
-                  fontSize: '0.85rem',
-                  resize: 'vertical'
-                }}
-              />
-              {renderFieldError('eventDesc')}
-            </div>
-
-            <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
-              <button
-                type="submit"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  background: 'var(--mandiri-gold)',
-                  color: '#040914',
-                  padding: '10px 24px',
-                  borderRadius: 'var(--radius-full)',
-                  fontWeight: 800,
-                  fontSize: '0.88rem',
-                  border: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                <Plus size={16} />
-                <span>Simpan Event Baru</span>
-              </button>
-            </div>
-          </form>
-
-          {/* List Event */}
-          <div>
-            {(() => {
-              const ADMIN_EVENTS_PER_PAGE = 8;
-              const filteredAdminEvents = events.filter((evt: any) => {
-                const q = eventSearchQuery.trim().toLowerCase();
-                const matchesSearch = !q ||
-                  (evt.title || '').toLowerCase().includes(q) ||
-                  (evt.location || '').toLowerCase().includes(q) ||
-                  (evt.description || '').toLowerCase().includes(q) ||
-                  (evt.category || evt.badge || '').toLowerCase().includes(q);
-                const evtTenure = evt.tenureId || divisions.find((d: any) => d.id === evt.divisionId)?.tenureId;
-                const matchesTenure = eventTenureFilter === 'all' || evtTenure === eventTenureFilter;
-                const matchesCat = eventCatFilter === 'all' || (evt.category || evt.badge) === eventCatFilter;
-                const matchesDiv = eventDivFilter === 'all' || evt.divisionId === eventDivFilter;
-                const matchesStat = eventStatusFilter === 'all' || evt.status === eventStatusFilter;
-                const matchesPublic = eventPublicFilter === 'all' ||
-                  (eventPublicFilter === 'public' && evt.isPublic === true) ||
-                  (eventPublicFilter === 'draft' && !evt.isPublic);
-                return matchesSearch && matchesTenure && matchesCat && matchesDiv && matchesStat && matchesPublic;
-              });
-
-              const totalAdminEventPages = Math.ceil(filteredAdminEvents.length / ADMIN_EVENTS_PER_PAGE) || 1;
-              const safeAdminEventPage = Math.min(Math.max(1, adminEventPage), totalAdminEventPages);
-              const paginatedAdminEvents = filteredAdminEvents.slice(
-                (safeAdminEventPage - 1) * ADMIN_EVENTS_PER_PAGE,
-                safeAdminEventPage * ADMIN_EVENTS_PER_PAGE
-              );
-
-              return (
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                      <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
-                        Daftar Event ({filteredAdminEvents.length} dari {events.length}):
-                      </h4>
-                      {/* View Mode Switcher: List Event vs Kalender Tahunan */}
-                      <div style={{
-                        display: 'inline-flex',
-                        background: 'var(--input-bg)',
-                        padding: '3px',
-                        borderRadius: 'var(--radius-full)',
-                        border: '1px solid var(--border-card)'
-                      }}>
-                        <button
-                          type="button"
-                          onClick={() => setAdminEventViewMode('list')}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            padding: '6px 14px',
-                            borderRadius: 'var(--radius-full)',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            border: 'none',
-                            background: adminEventViewMode === 'list' ? 'var(--mandiri-blue)' : 'transparent',
-                            color: adminEventViewMode === 'list' ? '#ffffff' : 'var(--text-muted)',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          <Grid size={13} />
-                          <span>List Event</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAdminEventViewMode('calendar')}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            padding: '6px 14px',
-                            borderRadius: 'var(--radius-full)',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            border: 'none',
-                            background: adminEventViewMode === 'calendar' ? 'var(--mandiri-blue)' : 'transparent',
-                            color: adminEventViewMode === 'calendar' ? '#ffffff' : 'var(--text-muted)',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          <CalendarDays size={13} />
-                          <span>Kalender Tahunan</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Search & Filter Controls */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flex: '1 1 360px', justifyContent: 'flex-end' }}>
-                      <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: '240px' }}>
-                        <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
-                        <input
-                          type="text"
-                          placeholder="Cari nama, lokasi..."
-                          value={eventSearchQuery}
-                          onChange={(e) => {
-                            setEventSearchQuery(e.target.value);
-                            setAdminEventPage(1);
-                          }}
-                          style={{
-                            width: '100%',
-                            padding: '7px 10px 7px 30px',
-                            borderRadius: 'var(--radius-full)',
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--border-card)',
-                            color: 'var(--text-main)',
-                            fontSize: '0.78rem'
-                          }}
-                        />
-                      </div>
-
-                      <select
-                        value={eventPublicFilter}
-                        onChange={(e) => {
-                          setEventPublicFilter(e.target.value);
-                          setAdminEventPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Publikasi</option>
-                        <option value="public">● Publik ({events.filter((e: any) => e.isPublic === true).length})</option>
-                        <option value="draft">○ Draft / Privat ({events.filter((e: any) => !e.isPublic).length})</option>
-                      </select>
-
-                      <select
-                        value={eventTenureFilter}
-                        onChange={(e) => {
-                          setEventTenureFilter(e.target.value);
-                          setEventDivFilter('all');
-                          setAdminEventPage(1);
-                          setAdminRsvpPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Periode ({events.length})</option>
-                        {tenures.map((t: any) => (
-                          <option key={t.id} value={t.id}>
-                            Periode {t.code || t.title}
-                          </option>
-                        ))}
-                      </select>
-
-                      <select
-                        value={eventCatFilter}
-                        onChange={(e) => {
-                          setEventCatFilter(e.target.value);
-                          setAdminEventPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Kategori</option>
-                        <option value="Program Budaya">Program Budaya</option>
-                        <option value="Workshop & Sharing Session">Workshop & Sharing Session</option>
-                        <option value="Social & Engagement">Social & Engagement</option>
-                        <option value="Olahraga & Well-being">Olahraga & Well-being</option>
-                        <option value="Kompetisi & Inovasi">Kompetisi & Inovasi</option>
-                        <option value="Apresiasi & Rekognisi">Apresiasi & Rekognisi</option>
-                        <option value="Townhall & Perayaan">Townhall & Perayaan</option>
-                      </select>
-
-                      <select
-                        value={eventDivFilter}
-                        onChange={(e) => {
-                          setEventDivFilter(e.target.value);
-                          setAdminEventPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Divisi</option>
-                        {(eventTenureFilter === 'all'
-                          ? divisions
-                          : divisions.filter((d: any) => d.tenureId === eventTenureFilter)
-                        ).map((d: any) => {
-                          const tObj = tenures.find((t: any) => t.id === d.tenureId);
-                          const yearLabel = tObj ? ` (${tObj.code || tObj.title})` : '';
-                          return (
-                            <option key={d.id} value={d.id}>{d.name}{yearLabel}</option>
-                          );
-                        })}
-                      </select>
-
-                      <select
-                        value={eventStatusFilter}
-                        onChange={(e) => {
-                          setEventStatusFilter(e.target.value);
-                          setAdminEventPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Status</option>
-                        <option value="Upcoming">Upcoming</option>
-                        <option value="Ongoing">Ongoing</option>
-                        <option value="Completed">Completed</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {adminEventViewMode === 'calendar' ? (
-                    <EventCalendarView
-                      events={filteredAdminEvents}
-                      divisions={divisions}
-                      forms={forms}
-                      registrationCounts={registrationCounts}
-                      theme={theme}
-                      activeTenure={eventTenureFilter !== 'all' ? tenures.find((t: any) => t.id === eventTenureFilter) : activeTenure}
-                      onSelectEvent={(evt: any) => setEditingItem({ type: 'event', item: { ...evt } })}
-                      onEditEvent={(evt: any) => setEditingItem({ type: 'event', item: { ...evt } })}
-                      isAdmin={true}
-                    />
-                  ) : filteredAdminEvents.length === 0 ? (
-                    <div style={{
-                      padding: '36px 20px',
-                      textAlign: 'center',
-                      color: 'var(--text-dim)',
-                      background: 'rgba(255,255,255,0.02)',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px dashed var(--border-card)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '8px'
-                    }}>
-                      <Calendar size={32} color="var(--text-dim)" />
-                      <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                        Tidak ada event yang sesuai dengan pencarian / filter.
-                      </div>
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                        Coba ubah kata kunci pencarian atau reset filter.
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
-                    {paginatedAdminEvents.map((evt: any) => {
-                      const divObj = divisions.find((d: any) => d.id === evt.divisionId);
-                      const divColor = divObj?.color || 'var(--mandiri-gold)';
-                      const attendeeInfo = getUnifiedEventAttendees(evt, forms, registrationCounts);
-                      const isDraft = evt.isPublic !== true;
-
-                      return (
-                        <div
-                          key={evt.id}
-                          style={{
-                            background: isDraft
-                              ? (isDark
-                                  ? `repeating-linear-gradient(135deg, ${divColor}08, ${divColor}08 8px, ${divColor}14 8px, ${divColor}14 16px)`
-                                  : `repeating-linear-gradient(135deg, ${divColor}12, ${divColor}12 8px, ${divColor}22 8px, ${divColor}22 16px)`)
-                              : 'rgba(255,255,255,0.02)',
-                            padding: '16px',
-                            borderRadius: 'var(--radius-md)',
-                            border: isDraft ? `2px dashed ${divColor}` : '1px solid var(--border-card)',
-                            borderLeft: isDraft ? `6px dashed ${divColor}` : `4px solid ${divColor}`,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'space-between',
-                            gap: '10px',
-                            boxShadow: isDraft ? `0 2px 10px ${divColor}18` : 'none'
-                          }}
-                        >
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px', flexWrap: 'wrap', gap: '4px' }}>
-                              <span style={{ fontSize: '0.7rem', color: divObj?.color || 'var(--mandiri-gold)', fontWeight: 800, textTransform: 'uppercase' }}>
-                                {evt.divisionName || divObj?.name}
-                              </span>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (onUpdateEvent) {
-                                      const updated = { ...evt, isPublic: !evt.isPublic };
-                                      onUpdateEvent(updated);
-                                      showToast(`Status "${evt.title}" diubah menjadi ${!evt.isPublic ? 'Publik' : 'Draft / Privat'}`);
-                                    }
-                                  }}
-                                  style={{
-                                    padding: '2px 8px',
-                                    borderRadius: 'var(--radius-full)',
-                                    fontSize: '0.64rem',
-                                    fontWeight: 800,
-                                    border: 'none',
-                                    background: evt.isPublic ? 'rgba(16, 185, 129, 0.18)' : 'rgba(244, 63, 94, 0.18)',
-                                    color: evt.isPublic ? '#10b981' : '#f43f5e',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease'
-                                  }}
-                                  title="Klik untuk mengubah status publikasi event"
-                                >
-                                  {evt.isPublic ? '● Publik' : '○ Draft'}
-                                </button>
-                                {(evt.category || evt.badge) && (
-                                  <span className="badge-cyan" style={{ fontSize: '0.64rem', padding: '2px 8px' }}>
-                                    {evt.category || evt.badge}
-                                  </span>
-                                )}
-                                <span className="badge-gold" style={{ fontSize: '0.66rem' }}>
-                                  {evt.status}
-                                </span>
-                              </div>
-                            </div>
-                            <div style={{ fontWeight: 800, color: 'var(--text-main)', fontSize: '0.95rem', marginBottom: '4px' }}>
-                              {evt.title}
-                            </div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--neon-cyan)', fontWeight: 600 }}>
-                              📅 {formatWibEventRange(evt.startDate, evt.endDate, evt.date)}
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '4px', flexWrap: 'wrap', gap: '6px' }}>
-                              <span>📍 {evt.location}</span>
-                              <span style={{ color: 'var(--mandiri-gold)', fontWeight: 700 }}>
-                                💰 Rp {Number(evt.totalRab || 0).toLocaleString('id-ID')}
-                              </span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.74rem', marginTop: '6px', flexWrap: 'wrap', gap: '6px' }}>
-                              <span style={{
-                                color: (evt.isLimited && attendeeInfo.isFull)
-                                  ? (isDark ? '#f43f5e' : '#be123c')
-                                  : (isDark ? 'var(--neon-cyan)' : '#0284c7'),
-                                fontWeight: 700
-                              }}>
-                                👥 {attendeeInfo.isConnected ? 'Peserta Terdaftar' : 'RSVP'}: {attendeeInfo.count}{evt.isLimited && Number(evt.maxQuota) > 0 ? ` / ${evt.maxQuota} ${attendeeInfo.isFull ? '(Penuh)' : '(Terbatas)'}` : ' (Bebas)'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setRsvpEventFilter(evt.id);
-                                  setAdminRsvpPage(1);
-                                  showToast(`Filter RSVP disetel ke "${evt.title}"`);
-                                }}
-                                style={{
-                                  background: 'transparent',
-                                  border: 'none',
-                                  color: 'var(--mandiri-gold)',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  textDecoration: 'underline'
-                                }}
-                              >
-                                Filter RSVP ➔
-                              </button>
-                            </div>
-                            {evt.updatedAt && (
-                              <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-                                {formatLastUpdatedWib(evt.updatedAt)}
-                              </div>
-                            )}
-                          </div>
-
-                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid var(--border-card)', paddingTop: '8px' }}>
-                            <button
-                              type="button"
-                              onClick={() => setEditingItem({ type: 'event', item: { ...evt } })}
-                              title="Edit Event"
-                              style={{
-                                padding: '6px 12px',
-                                background: 'rgba(56, 189, 248, 0.1)',
-                                border: '1px solid var(--mandiri-blue)',
-                                color: 'var(--neon-cyan)',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '0.75rem',
-                                fontWeight: 700
-                              }}
-                            >
-                              <Edit2 size={13} />
-                              <span>Edit</span>
-                            </button>
-
-                            {onDeleteEvent && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteEventClick(evt)}
-                                title="Hapus Event"
-                                style={{
-                                  padding: '6px 12px',
-                                  background: 'rgba(244, 63, 94, 0.1)',
-                                  border: '1px solid #f43f5e',
-                                  color: '#f43f5e',
-                                  borderRadius: '6px',
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  fontSize: '0.75rem',
-                                  fontWeight: 700
-                                }}
-                              >
-                                <Trash2 size={13} />
-                                <span>Hapus</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {totalAdminEventPages > 1 && (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '12px',
-                      padding: '12px 16px',
-                      background: 'rgba(255, 255, 255, 0.02)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-card)'
-                    }}>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        Menampilkan <strong>{(safeAdminEventPage - 1) * ADMIN_EVENTS_PER_PAGE + 1} - {Math.min(safeAdminEventPage * ADMIN_EVENTS_PER_PAGE, filteredAdminEvents.length)}</strong> dari <strong>{filteredAdminEvents.length}</strong> event
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <button
-                          type="button"
-                          disabled={safeAdminEventPage === 1}
-                          onClick={() => setAdminEventPage((p: any) => Math.max(1, p - 1))}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 10px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--border-card)',
-                            color: safeAdminEventPage === 1 ? 'var(--text-dim)' : 'var(--text-main)',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            cursor: safeAdminEventPage === 1 ? 'not-allowed' : 'pointer',
-                            opacity: safeAdminEventPage === 1 ? 0.45 : 1
-                          }}
-                        >
-                          <ChevronLeft size={14} />
-                          <span>Sebelumnya</span>
-                        </button>
-                        {Array.from({ length: totalAdminEventPages }, (_, i) => i + 1).map((pg) => {
-                          const isActive = pg === safeAdminEventPage;
-                          return (
-                            <button
-                              key={pg}
-                              type="button"
-                              onClick={() => setAdminEventPage(pg)}
-                              style={{
-                                minWidth: '28px',
-                                height: '28px',
-                                padding: '0 6px',
-                                borderRadius: 'var(--radius-sm)',
-                                background: isActive ? 'var(--mandiri-gold)' : 'var(--input-bg)',
-                                color: isActive ? '#040914' : 'var(--text-main)',
-                                border: isActive ? 'none' : '1px solid var(--border-card)',
-                                fontSize: '0.75rem',
-                                fontWeight: 800,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {pg}
-                            </button>
-                          );
-                        })}
-                        <button
-                          type="button"
-                          disabled={safeAdminEventPage === totalAdminEventPages}
-                          onClick={() => setAdminEventPage((p: any) => Math.min(totalAdminEventPages, p + 1))}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 10px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--border-card)',
-                            color: safeAdminEventPage === totalAdminEventPages ? 'var(--text-dim)' : 'var(--text-main)',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            cursor: safeAdminEventPage === totalAdminEventPages ? 'not-allowed' : 'pointer',
-                            opacity: safeAdminEventPage === totalAdminEventPages ? 0.45 : 1
-                          }}
-                        >
-                          <span>Selanjutnya</span>
-                          <ChevronRight size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  </div>
-                )}
-                </div>
-              );
-            })()}
-          </div>
-
-          {/* Daftar Hadir & Konfirmasi RSVP Kegiatan (public.event_rsvps) */}
-          {(() => {
-            const selectedRsvpTenureObj = eventTenureFilter !== 'all' ? tenures.find((t: any) => t.id === eventTenureFilter) : null;
-            const rsvpAvailableEvents = events.filter((e: any) => {
-              if (eventTenureFilter === 'all') return true;
-              const evtTenure = e.tenureId || divisions.find((d: any) => d.id === e.divisionId)?.tenureId || '';
-              return evtTenure === eventTenureFilter;
-            });
-
-            const filteredAdminRsvps = eventRsvps.filter((rsvp: any) => {
-              const evt = events.find((e: any) => e.id === rsvp.eventId);
-              if (eventTenureFilter !== 'all') {
-                if (!evt) return false;
-                const evtTenure = evt.tenureId || divisions.find((d: any) => d.id === evt.divisionId)?.tenureId || '';
-                if (evtTenure !== eventTenureFilter) return false;
-              }
-              if (rsvpEventFilter !== 'all' && rsvp.eventId !== rsvpEventFilter) {
-                return false;
-              }
-              if (rsvpModeFilter !== 'all') {
-                const mode = String(rsvp.attendanceMode || '').toLowerCase();
-                if (rsvpModeFilter === 'onsite' && !mode.includes('onsite')) return false;
-                if (rsvpModeFilter === 'online' && !mode.includes('online')) return false;
-              }
-              if (rsvpSearchQuery.trim()) {
-                const q = rsvpSearchQuery.toLowerCase();
-                const name = String(rsvp.attendeeName || '').toLowerCase();
-                const notes = String(rsvp.notes || '').toLowerCase();
-                const eventTitle = String(evt?.title || rsvp.eventTitle || '').toLowerCase();
-                const deptObj = departments.find((d: any) => d.id === rsvp.departmentId || d.id === rsvp.department || (d.name && d.name === rsvp.department));
-                const deptName = String(deptObj ? deptObj.name : (rsvp.department || rsvp.squadUnit || '')).toLowerCase();
-                if (!name.includes(q) && !notes.includes(q) && !eventTitle.includes(q) && !deptName.includes(q)) {
-                  return false;
-                }
-              }
-              return true;
-            });
-
-            const ADMIN_RSVPS_PER_PAGE = 10;
-            const totalAdminRsvpPages = Math.ceil(filteredAdminRsvps.length / ADMIN_RSVPS_PER_PAGE) || 1;
-            const safeAdminRsvpPage = Math.min(Math.max(1, adminRsvpPage), totalAdminRsvpPages);
-            const paginatedAdminRsvps = filteredAdminRsvps.slice(
-              (safeAdminRsvpPage - 1) * ADMIN_RSVPS_PER_PAGE,
-              safeAdminRsvpPage * ADMIN_RSVPS_PER_PAGE
-            );
-
-            return (
-              <div style={{ borderTop: '1px solid var(--border-card)', paddingTop: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                  <div>
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span>📋 Daftar Hadir & Konfirmasi RSVP Kegiatan ({filteredAdminRsvps.length}{eventTenureFilter !== 'all' || rsvpEventFilter !== 'all' || rsvpSearchQuery || rsvpModeFilter !== 'all' ? ` dari ${eventRsvps.length}` : ''})</span>
-                      {selectedRsvpTenureObj && (
-                        <span className="badge-cyan" style={{ fontSize: '0.68rem' }}>
-                          Periode {selectedRsvpTenureObj.code || selectedRsvpTenureObj.title}
-                        </span>
-                      )}
-                    </h4>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>
-                      Data kehadiran pegawai yang mengisi form RSVP Cepat pada kartu Event{selectedRsvpTenureObj ? ` (Periode ${selectedRsvpTenureObj.code || selectedRsvpTenureObj.title})` : ''}.
-                    </p>
-                  </div>
-
-                  {filteredAdminRsvps.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-                        const header = ['ID RSVP', 'ID Event', 'Nama Kegiatan', 'Nama Peserta', 'Departemen', 'Mode Kehadiran', 'Catatan', 'Waktu Konfirmasi'].map(escapeCsv).join(',');
-                        const rows = filteredAdminRsvps.map((r: any) => {
-                          const deptObj = departments.find((d: any) => d.id === r.departmentId || d.id === r.department || (d.name && d.name === r.department));
-                          const deptName = deptObj ? deptObj.name : (r.department || r.squadUnit || '-');
-                          return [
-                            r.id,
-                            r.eventId,
-                            events.find((e: any) => e.id === r.eventId)?.title || r.eventTitle || 'Kegiatan',
-                            r.attendeeName,
-                            deptName,
-                            r.attendanceMode,
-                            r.notes || '',
-                            formatWibTimestamp(r.createdAt || r.submittedAt).exact || r.submittedAt || r.createdAt || ''
-                          ].map(escapeCsv).join(',');
-                        });
-                        const csvString = '\uFEFF' + [header, ...rows].join('\n');
-                        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-                        const url = URL.createObjectURL(blob);
-                        const link = document.createElement('a');
-                        link.href = url;
-                        link.download = `daftar_hadir_rsvp_cnt_it_apd_${Date.now()}.csv`;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        URL.revokeObjectURL(url);
-                        showToast(`Berhasil mengunduh ${filteredAdminRsvps.length} data RSVP ke CSV!`);
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '8px 14px',
-                        borderRadius: 'var(--radius-md)',
-                        background: 'rgba(16, 185, 129, 0.15)',
-                        border: '1px solid #10b981',
-                        color: '#10b981',
-                        fontSize: '0.78rem',
-                        fontWeight: 800,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <Download size={14} />
-                      <span>Export CSV Daftar Hadir RSVP ({filteredAdminRsvps.length})</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* RSVP Search & Dynamic Event & Attendance Mode Filters */}
-                <div style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: '10px',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border-card)'
-                }}>
-                  {/* Search Query */}
-                  <div style={{ flex: '1 1 200px', minWidth: '180px', position: 'relative' }}>
-                    <input
-                      type="text"
-                      placeholder="Cari nama peserta, catatan, dept..."
-                      value={rsvpSearchQuery}
-                      onChange={(e) => {
-                        setRsvpSearchQuery(e.target.value);
-                        setAdminRsvpPage(1);
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        paddingLeft: '32px',
-                        paddingRight: rsvpSearchQuery ? '28px' : '12px',
-                        borderRadius: 'var(--radius-full)',
-                        background: 'var(--input-bg)',
-                        border: '1px solid var(--border-card)',
-                        color: 'var(--text-main)',
-                        fontSize: '0.8rem',
-                        outline: 'none'
-                      }}
-                    />
-                    <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
-                    {rsvpSearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => { setRsvpSearchQuery(''); setAdminRsvpPage(1); }}
-                        style={{
-                          position: 'absolute',
-                          right: '8px',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--text-muted)',
-                          cursor: 'pointer',
-                          padding: '2px'
-                        }}
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Filter by Event (Dinamis sesuai event periode yang dipilih) */}
-                  <select
-                    value={rsvpEventFilter}
-                    onChange={(e) => {
-                      setRsvpEventFilter(e.target.value);
-                      setAdminRsvpPage(1);
-                    }}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: 'var(--radius-full)',
-                      background: 'var(--input-bg)',
-                      border: rsvpEventFilter !== 'all' ? '1.5px solid var(--mandiri-gold)' : '1px solid var(--border-card)',
-                      color: rsvpEventFilter !== 'all' ? 'var(--mandiri-gold)' : 'var(--text-main)',
-                      fontSize: '0.8rem',
-                      fontWeight: rsvpEventFilter !== 'all' ? 700 : 500,
-                      cursor: 'pointer',
-                      maxWidth: '280px'
-                    }}
-                  >
-                    <option value="all">🎯 Semua Kegiatan ({rsvpAvailableEvents.length} Event)</option>
-                    {rsvpAvailableEvents.map((ev: any) => (
-                      <option key={ev.id} value={ev.id}>{ev.title}</option>
-                    ))}
-                  </select>
-
-                  {/* Filter by Mode Kehadiran */}
-                  <select
-                    value={rsvpModeFilter}
-                    onChange={(e) => {
-                      setRsvpModeFilter(e.target.value);
-                      setAdminRsvpPage(1);
-                    }}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: 'var(--radius-full)',
-                      background: 'var(--input-bg)',
-                      border: rsvpModeFilter !== 'all' ? '1.5px solid var(--neon-cyan)' : '1px solid var(--border-card)',
-                      color: rsvpModeFilter !== 'all' ? 'var(--neon-cyan)' : 'var(--text-main)',
-                      fontSize: '0.8rem',
-                      fontWeight: rsvpModeFilter !== 'all' ? 700 : 500,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <option value="all">👥 Semua Mode Kehadiran</option>
-                    <option value="onsite">📍 Hadir Onsite</option>
-                    <option value="online">💻 Hadir Online</option>
-                  </select>
-
-                  {/* Reset Filter Button */}
-                  {(rsvpSearchQuery || rsvpEventFilter !== 'all' || rsvpModeFilter !== 'all') && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRsvpSearchQuery('');
-                        setRsvpEventFilter('all');
-                        setRsvpModeFilter('all');
-                        setAdminRsvpPage(1);
-                      }}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 'var(--radius-full)',
-                        background: 'rgba(244, 63, 94, 0.1)',
-                        border: '1px solid #f43f5e',
-                        color: '#f43f5e',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Reset Filter
-                    </button>
-                  )}
-                </div>
-
-                {filteredAdminRsvps.length === 0 ? (
-                  <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-dim)', background: 'rgba(255,255,255,0.02)', borderRadius: 'var(--radius-sm)', fontSize: '0.84rem' }}>
-                    {eventTenureFilter !== 'all'
-                      ? `Belum ada konfirmasi kehadiran RSVP pada event di periode ${selectedRsvpTenureObj?.code || selectedRsvpTenureObj?.title || 'terpilih'}.`
-                      : 'Belum ada konfirmasi kehadiran RSVP pada event.'}
-                  </div>
-                ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px' }}>
-                    {paginatedAdminRsvps.map((rsvp: any) => {
-                      const deptObj = departments.find((d: any) => d.id === rsvp.departmentId || d.id === rsvp.department || (d.name && d.name === rsvp.department));
-                      const deptName = deptObj ? deptObj.name : (rsvp.department || rsvp.squadUnit || '-');
-
-                      return (
-                        <div
-                          key={rsvp.id}
-                          style={{
-                            padding: '12px 14px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'rgba(255,255,255,0.03)',
-                            border: '1px solid var(--border-card)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '10px'
-                          }}
-                        >
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--neon-cyan)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {events.find((e: any) => e.id === rsvp.eventId)?.title || rsvp.eventTitle || 'Kegiatan'}
-                            </div>
-                            <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                              {rsvp.attendeeName} <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>• {deptName}</span>
-                            </div>
-                            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-                              {rsvp.attendanceMode} {rsvp.notes ? `• "${rsvp.notes}"` : ''} • {formatWibTimestamp(rsvp.submittedAt || rsvp.createdAt).exact || rsvp.submittedAt}
-                            </div>
-                          </div>
-
-                          {onDeleteEventRsvp && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteConfirm({
-                                type: 'event_rsvp',
-                                id: rsvp.id,
-                                name: `Data RSVP "${rsvp.attendeeName}" (${deptName})`
-                              })}
-                              style={{
-                                padding: '5px 8px',
-                                borderRadius: '6px',
-                                background: 'rgba(244, 63, 94, 0.12)',
-                                border: '1px solid rgba(244, 63, 94, 0.35)',
-                              color: '#f43f5e',
-                              fontSize: '0.72rem',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              flexShrink: 0
-                            }}
-                            title="Hapus konfirmasi kehadiran RSVP ini"
-                          >
-                            Hapus
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                  </div>
-
-                  {totalAdminRsvpPages > 1 && (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '12px',
-                      padding: '12px 16px',
-                      background: 'rgba(255, 255, 255, 0.02)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-card)'
-                    }}>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        Menampilkan <strong>{(safeAdminRsvpPage - 1) * ADMIN_RSVPS_PER_PAGE + 1} - {Math.min(safeAdminRsvpPage * ADMIN_RSVPS_PER_PAGE, filteredAdminRsvps.length)}</strong> dari <strong>{filteredAdminRsvps.length}</strong> data RSVP
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <button
-                          type="button"
-                          disabled={safeAdminRsvpPage === 1}
-                          onClick={() => setAdminRsvpPage((p: any) => Math.max(1, p - 1))}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 10px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--border-card)',
-                            color: safeAdminRsvpPage === 1 ? 'var(--text-dim)' : 'var(--text-main)',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            cursor: safeAdminRsvpPage === 1 ? 'not-allowed' : 'pointer',
-                            opacity: safeAdminRsvpPage === 1 ? 0.45 : 1
-                          }}
-                        >
-                          <ChevronLeft size={14} />
-                          <span>Sebelumnya</span>
-                        </button>
-                        {Array.from({ length: totalAdminRsvpPages }, (_, i) => i + 1).map((pg) => {
-                          const isActive = pg === safeAdminRsvpPage;
-                          return (
-                            <button
-                              key={pg}
-                              type="button"
-                              onClick={() => setAdminRsvpPage(pg)}
-                              style={{
-                                minWidth: '28px',
-                                height: '28px',
-                                padding: '0 6px',
-                                borderRadius: 'var(--radius-sm)',
-                                background: isActive ? 'var(--mandiri-gold)' : 'var(--input-bg)',
-                                color: isActive ? '#040914' : 'var(--text-main)',
-                                border: isActive ? 'none' : '1px solid var(--border-card)',
-                                fontSize: '0.75rem',
-                                fontWeight: 800,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {pg}
-                            </button>
-                          );
-                        })}
-                        <button
-                          type="button"
-                          disabled={safeAdminRsvpPage === totalAdminRsvpPages}
-                          onClick={() => setAdminRsvpPage((p: any) => Math.min(totalAdminRsvpPages, p + 1))}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 10px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--border-card)',
-                            color: safeAdminRsvpPage === totalAdminRsvpPages ? 'var(--text-dim)' : 'var(--text-main)',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            cursor: safeAdminRsvpPage === totalAdminRsvpPages ? 'not-allowed' : 'pointer',
-                            opacity: safeAdminRsvpPage === totalAdminRsvpPages ? 0.45 : 1
-                          }}
-                        >
-                          <span>Selanjutnya</span>
-                          <ChevronRight size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                )}
-              </div>
-            );
-          })()}
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <Switch checked={eventIsLimited} onChange={setEventIsLimited} label="Batasi kuota RSVP"
+            description="RSVP ditutup otomatis saat jumlah pendaftar mencapai batas." />
+          {eventIsLimited && (
+            <AdminField id="admin-evt-quota" label="Kuota maksimal (orang)" required error={err('eventMaxQuota')}>
+              <input {...fieldProps('admin-evt-quota', err('eventMaxQuota'))} type="number" min="1" inputMode="numeric" value={eventMaxQuota} placeholder="Mis. 100"
+                onChange={(e) => { setEventMaxQuota(e.target.value); clearFieldError('eventMaxQuota'); }} />
+            </AdminField>
+          )}
         </div>
+        <Switch checked={eventIsPublic} onChange={setEventIsPublic} label={eventIsPublic ? 'Tampil di situs publik' : 'Draf (hanya admin)'}
+          description="Bawaan draf, agar acara tidak langsung muncul sebelum siap." />
+      </div>
+
+      <AdminField id="admin-evt-desc" label="Deskripsi" required error={err('eventDesc')}>
+        <textarea {...fieldProps('admin-evt-desc', err('eventDesc'), 'resize-y leading-relaxed')} rows={3} value={eventDesc}
+          placeholder="Tujuan dan gambaran pelaksanaan acara" onChange={(e) => { setEventDesc(e.target.value); clearFieldError('eventDesc'); }} />
+      </AdminField>
+      <Button type="submit" variant="gold" className="self-end" icon={<Plus size={16} aria-hidden="true" />}>Simpan acara</Button>
+    </AdminFormBox>
+  );
+}
+
+function EventsPanel() {
+  const {
+    activeTenure, adminEventPage, adminEventViewMode, divisions, eventCatFilter, eventDivFilter, eventPublicFilter, eventSearchQuery, eventStatusFilter,
+    eventTenureFilter, events, forms, handleDeleteEventClick, onDeleteEvent, onUpdateEvent, registrationCounts, setAdminEventPage, setAdminEventViewMode,
+    setAdminRsvpPage, setEditingItem, setEventCatFilter, setEventDivFilter, setEventPublicFilter, setEventSearchQuery, setEventStatusFilter,
+    setEventTenureFilter, setRsvpEventFilter, showToast, tenures, theme
+  } = useAdminPortal();
+
+  const tenureOf = (evt: any) => evt.tenureId || divisions.find((d: any) => d.id === evt.divisionId)?.tenureId;
+  const filtered = events.filter((evt: any) => {
+    const q = eventSearchQuery.trim().toLowerCase();
+    const matchesSearch = !q || [evt.title, evt.location, evt.description, evt.category || evt.badge].some((v) => String(v || '').toLowerCase().includes(q));
+    const matchesTenure = eventTenureFilter === 'all' || tenureOf(evt) === eventTenureFilter;
+    const matchesCat = eventCatFilter === 'all' || (evt.category || evt.badge) === eventCatFilter;
+    const matchesDiv = eventDivFilter === 'all' || evt.divisionId === eventDivFilter;
+    const matchesStat = eventStatusFilter === 'all' || evt.status === eventStatusFilter;
+    const matchesPublic = eventPublicFilter === 'all' || (eventPublicFilter === 'public' && evt.isPublic === true) || (eventPublicFilter === 'draft' && !evt.isPublic);
+    return matchesSearch && matchesTenure && matchesCat && matchesDiv && matchesStat && matchesPublic;
+  });
+  const totalPages = Math.ceil(filtered.length / EVENTS_PER_PAGE) || 1;
+  const page = Math.min(Math.max(1, adminEventPage), totalPages);
+  const items = filtered.slice((page - 1) * EVENTS_PER_PAGE, page * EVENTS_PER_PAGE);
+  const publicCount = events.filter((e: any) => e.isPublic === true).length;
+
+  return (
+    <AdminPanel id="admin-events" title={`Acara (${events.length})`}
+      description="Setiap acara punya waktu mulai dan berakhir agar tampil rapi di kalender bulanan. Acara baru tersimpan sebagai draf sampai diterbitkan.">
+      <EventForm />
+
+      <div className="flex flex-col gap-4">
+        <AdminListHeader title={`Daftar acara (${filtered.length} dari ${events.length})`}>
+          <Segmented label="Tampilan daftar acara" options={[
+            { key: 'list', label: <><LayoutGrid size={15} aria-hidden="true" /> Daftar</>, active: adminEventViewMode !== 'calendar', onClick: () => setAdminEventViewMode('list') },
+            { key: 'calendar', label: <><CalendarDays size={15} aria-hidden="true" /> Kalender</>, active: adminEventViewMode === 'calendar', onClick: () => setAdminEventViewMode('calendar') }
+          ]} />
+        </AdminListHeader>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <AdminSearch id="admin-evt-search" label="Cari acara" value={eventSearchQuery} placeholder="Cari nama atau lokasi"
+            onChange={(v) => { setEventSearchQuery(v); setAdminEventPage(1); }} />
+          <AdminSelect id="admin-evt-public-filter" label="Saring publikasi" value={eventPublicFilter} onChange={(v) => { setEventPublicFilter(v); setAdminEventPage(1); }}>
+            <option value="all">Semua publikasi</option>
+            <option value="public">Tampil di publik ({publicCount})</option>
+            <option value="draft">Draf ({events.length - publicCount})</option>
+          </AdminSelect>
+          <AdminSelect id="admin-evt-tenure-filter" label="Saring periode" value={eventTenureFilter}
+            onChange={(v) => { setEventTenureFilter(v); setEventDivFilter('all'); setAdminEventPage(1); setAdminRsvpPage(1); }}>
+            <option value="all">Semua periode</option>
+            {tenures.map((t: any) => <option key={t.id} value={t.id}>Periode {t.code || t.title}</option>)}
+          </AdminSelect>
+          <AdminSelect id="admin-evt-cat-filter" label="Saring kategori" value={eventCatFilter} onChange={(v) => { setEventCatFilter(v); setAdminEventPage(1); }}>
+            <option value="all">Semua kategori</option>
+            {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </AdminSelect>
+          <AdminSelect id="admin-evt-div-filter" label="Saring divisi" value={eventDivFilter} onChange={(v) => { setEventDivFilter(v); setAdminEventPage(1); }}>
+            <option value="all">Semua divisi</option>
+            {(eventTenureFilter === 'all' ? divisions : divisions.filter((d: any) => d.tenureId === eventTenureFilter)).map((d: any) => {
+              const t = tenures.find((x: any) => x.id === d.tenureId);
+              return <option key={d.id} value={d.id}>{d.name}{t ? ` (${t.code || t.title})` : ''}</option>;
+            })}
+          </AdminSelect>
+          <AdminSelect id="admin-evt-status-filter" label="Saring status" value={eventStatusFilter} onChange={(v) => { setEventStatusFilter(v); setAdminEventPage(1); }}>
+            <option value="all">Semua status</option>
+            {EVENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </AdminSelect>
+        </div>
+
+        {adminEventViewMode === 'calendar' ? (
+          <EventCalendarView events={filtered} divisions={divisions} forms={forms} registrationCounts={registrationCounts} theme={theme}
+            activeTenure={eventTenureFilter !== 'all' ? tenures.find((t: any) => t.id === eventTenureFilter) : activeTenure}
+            onSelectEvent={(evt: any) => setEditingItem({ type: 'event', item: { ...evt } })}
+            onEditEvent={(evt: any) => setEditingItem({ type: 'event', item: { ...evt } })} isAdmin />
+        ) : filtered.length === 0 ? <AdminEmpty>Tidak ada acara yang cocok dengan pencarian atau filter.</AdminEmpty> : (
+          <>
+            <AdminList label="Daftar acara">
+              {items.map((evt: any) => {
+                const divObj = divisions.find((d: any) => d.id === evt.divisionId);
+                const attendee = getUnifiedEventAttendees(evt, forms, registrationCounts);
+                const isPublic = evt.isPublic === true;
+                const limited = evt.isLimited && Number(evt.maxQuota) > 0;
+                return (
+                  <AdminRow key={evt.id} muted={!isPublic} actions={<>
+                    {onUpdateEvent && (
+                      <RowAction icon={isPublic ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                        label={`${isPublic ? 'Jadikan draf' : 'Terbitkan'}: ${evt.title}`}
+                        onClick={() => {
+                          onUpdateEvent({ ...evt, isPublic: !evt.isPublic });
+                          showToast(`Status "${evt.title}" diubah menjadi ${!evt.isPublic ? 'Publik' : 'Draft / Privat'}`);
+                        }}>{isPublic ? 'Jadikan draf' : 'Terbitkan'}</RowAction>
+                    )}
+                    <RowAction icon={<Edit2 size={14} aria-hidden="true" />} label={`Edit acara: ${evt.title}`}
+                      onClick={() => setEditingItem({ type: 'event', item: { ...evt } })}>Edit</RowAction>
+                    {onDeleteEvent && (
+                      <RowAction danger icon={<Trash2 size={14} aria-hidden="true" />} label={`Hapus acara: ${evt.title}`}
+                        onClick={() => handleDeleteEventClick(evt)}>Hapus</RowAction>
+                    )}
+                  </>}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isHex(divObj?.color) && <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: divObj.color }} />}
+                      <span className="text-[0.8rem] font-bold uppercase tracking-wide text-muted">{evt.divisionName || divObj?.name || 'Tanpa divisi'}</span>
+                      <StatusChip tone={isPublic ? 'success' : 'gold'}>{isPublic ? 'Publik' : 'Draf'}</StatusChip>
+                      <StatusChip tone="navy">{statusLabel(evt.status)}</StatusChip>
+                      {(evt.category || evt.badge) && <StatusChip tone="neutral">{evt.category || evt.badge}</StatusChip>}
+                    </div>
+                    <h4 className="m-0 mt-2 text-[1rem] font-extrabold leading-snug text-ink">{evt.title}</h4>
+                    <p className="m-0 mt-1 inline-flex items-center gap-1.5 text-[0.88rem] font-semibold text-ink">
+                      <CalendarDays size={15} className="shrink-0 text-muted" aria-hidden="true" /> {formatWibEventRange(evt.startDate, evt.endDate, evt.date)}
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-[0.86rem] text-muted">
+                      {evt.location && <span className="inline-flex items-center gap-1.5"><MapPin size={14} aria-hidden="true" /> {evt.location}</span>}
+                      <span className="inline-flex items-center gap-1.5"><Wallet size={14} aria-hidden="true" /> Rp {Number(evt.totalRab || 0).toLocaleString('id-ID')}</span>
+                      <span className={`inline-flex items-center gap-1.5 ${attendee.isFull ? 'font-bold text-ink' : ''}`}>
+                        <Users size={14} aria-hidden="true" />
+                        {attendee.isConnected ? 'Pendaftar' : 'RSVP'}: {attendee.count}{limited ? ` / ${evt.maxQuota}${attendee.isFull ? ' · penuh' : ''}` : ' · tanpa batas'}
+                      </span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <button type="button" className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[0.84rem] font-bold text-navy hover:underline"
+                        onClick={() => {
+                          setRsvpEventFilter(evt.id);
+                          setAdminRsvpPage(1);
+                          showToast(`Filter RSVP disetel ke "${evt.title}"`);
+                          document.getElementById('admin-rsvps')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}>
+                        <Filter size={14} aria-hidden="true" /> Lihat RSVP acara ini
+                      </button>
+                      {evt.updatedAt && <span className="text-[0.78rem] text-dim">{formatLastUpdatedWib(evt.updatedAt)}</span>}
+                    </div>
+                  </AdminRow>
+                );
+              })}
+            </AdminList>
+            <Pagination page={page} total={totalPages} count={filtered.length} perPage={EVENTS_PER_PAGE} noun="acara" label="Halaman acara" onChange={setAdminEventPage} />
+          </>
+        )}
+      </div>
+    </AdminPanel>
+  );
+}
+
+function RsvpPanel() {
+  const {
+    adminRsvpPage, departments, divisions, eventRsvps, eventTenureFilter, events, onDeleteEventRsvp, rsvpEventFilter, rsvpModeFilter, rsvpSearchQuery,
+    setAdminRsvpPage, setDeleteConfirm, setRsvpEventFilter, setRsvpModeFilter, setRsvpSearchQuery, showToast, tenures
+  } = useAdminPortal();
+
+  const tenureObj = eventTenureFilter !== 'all' ? tenures.find((t: any) => t.id === eventTenureFilter) : null;
+  const tenureOf = (evt: any) => evt.tenureId || divisions.find((d: any) => d.id === evt.divisionId)?.tenureId || '';
+  const availableEvents = events.filter((e: any) => eventTenureFilter === 'all' || tenureOf(e) === eventTenureFilter);
+  const deptNameOf = (r: any) => {
+    const d = departments.find((x: any) => x.id === r.departmentId || x.id === r.department || (x.name && x.name === r.department));
+    return d ? d.name : (r.department || r.squadUnit || '-');
+  };
+  const eventTitleOf = (r: any) => events.find((e: any) => e.id === r.eventId)?.title || r.eventTitle || 'Kegiatan';
+
+  const filtered = eventRsvps.filter((rsvp: any) => {
+    const evt = events.find((e: any) => e.id === rsvp.eventId);
+    if (eventTenureFilter !== 'all' && (!evt || tenureOf(evt) !== eventTenureFilter)) return false;
+    if (rsvpEventFilter !== 'all' && rsvp.eventId !== rsvpEventFilter) return false;
+    if (rsvpModeFilter !== 'all') {
+      const mode = String(rsvp.attendanceMode || '').toLowerCase();
+      if (rsvpModeFilter === 'onsite' && !mode.includes('onsite')) return false;
+      if (rsvpModeFilter === 'online' && !mode.includes('online')) return false;
+    }
+    if (rsvpSearchQuery.trim()) {
+      const q = rsvpSearchQuery.toLowerCase();
+      const hay = [rsvp.attendeeName, rsvp.notes, evt?.title || rsvp.eventTitle, deptNameOf(rsvp)].map((v) => String(v || '').toLowerCase());
+      if (!hay.some((v) => v.includes(q))) return false;
+    }
+    return true;
+  });
+  const totalPages = Math.ceil(filtered.length / RSVPS_PER_PAGE) || 1;
+  const page = Math.min(Math.max(1, adminRsvpPage), totalPages);
+  const items = filtered.slice((page - 1) * RSVPS_PER_PAGE, page * RSVPS_PER_PAGE);
+  const filtering = Boolean(rsvpSearchQuery || rsvpEventFilter !== 'all' || rsvpModeFilter !== 'all');
+
+  const exportCsv = () => {
+    downloadCsv(
+      ['ID RSVP', 'ID Event', 'Nama Kegiatan', 'Nama Peserta', 'Departemen', 'Mode Kehadiran', 'Catatan', 'Waktu Konfirmasi'],
+      filtered.map((r: any) => [r.id, r.eventId, eventTitleOf(r), r.attendeeName, deptNameOf(r), r.attendanceMode, r.notes || '',
+        formatWibTimestamp(r.createdAt || r.submittedAt).exact || r.submittedAt || r.createdAt || '']),
+      `daftar_hadir_rsvp_cnt_it_apd_${Date.now()}.csv`
+    );
+    showToast(`Berhasil mengunduh ${filtered.length} data RSVP ke CSV!`);
+  };
+
+  return (
+    <AdminPanel id="admin-rsvps"
+      title={`Daftar hadir RSVP (${filtered.length}${eventTenureFilter !== 'all' || filtering ? ` dari ${eventRsvps.length}` : ''})`}
+      description={`Konfirmasi kehadiran dari formulir RSVP cepat di kartu acara${tenureObj ? `, periode ${tenureObj.code || tenureObj.title}` : ''}.`}
+      actions={filtered.length > 0 && <Button size="sm" variant="secondary" onClick={exportCsv} icon={<Download size={15} aria-hidden="true" />}>Ekspor CSV ({filtered.length})</Button>}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <AdminSearch id="admin-rsvp-search" label="Cari RSVP" value={rsvpSearchQuery} placeholder="Cari peserta, catatan, departemen"
+          onChange={(v) => { setRsvpSearchQuery(v); setAdminRsvpPage(1); }} />
+        <AdminSelect id="admin-rsvp-event-filter" label="Saring acara" value={rsvpEventFilter} onChange={(v) => { setRsvpEventFilter(v); setAdminRsvpPage(1); }}>
+          <option value="all">Semua acara ({availableEvents.length})</option>
+          {availableEvents.map((ev: any) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
+        </AdminSelect>
+        <AdminSelect id="admin-rsvp-mode-filter" label="Saring mode hadir" value={rsvpModeFilter} onChange={(v) => { setRsvpModeFilter(v); setAdminRsvpPage(1); }}>
+          <option value="all">Semua mode hadir</option>
+          <option value="onsite">Hadir di lokasi</option>
+          <option value="online">Hadir daring</option>
+        </AdminSelect>
+        {filtering && (
+          <Button size="sm" variant="ghost" onClick={() => { setRsvpSearchQuery(''); setRsvpEventFilter('all'); setRsvpModeFilter('all'); setAdminRsvpPage(1); }}>Atur ulang filter</Button>
+        )}
+      </div>
+      {filtered.length === 0 ? (
+        <AdminEmpty>
+          {eventTenureFilter !== 'all'
+            ? `Belum ada konfirmasi RSVP pada acara di periode ${tenureObj?.code || tenureObj?.title || 'terpilih'}.`
+            : filtering ? 'Tidak ada RSVP yang cocok dengan pencarian atau filter.' : 'Belum ada konfirmasi RSVP pada acara.'}
+        </AdminEmpty>
+      ) : (
+        <>
+          <AdminList label="Daftar RSVP">
+            {items.map((rsvp: any) => {
+              const dept = deptNameOf(rsvp);
+              return (
+                <AdminRow key={rsvp.id} actions={onDeleteEventRsvp && (
+                  <RowAction danger icon={<Trash2 size={14} aria-hidden="true" />} label={`Hapus RSVP: ${rsvp.attendeeName}`}
+                    onClick={() => setDeleteConfirm({ type: 'event_rsvp', id: rsvp.id, name: `Data RSVP "${rsvp.attendeeName}" (${dept})` })}>Hapus</RowAction>
+                )}>
+                  <p className="m-0 truncate text-[0.8rem] font-bold text-navy">{eventTitleOf(rsvp)}</p>
+                  <h4 className="m-0 mt-0.5 text-[0.96rem] font-extrabold text-ink">{rsvp.attendeeName} <span className="font-semibold text-muted">· {dept}</span></h4>
+                  <p className="m-0 mt-1 text-[0.84rem] text-muted">
+                    {[rsvp.attendanceMode, rsvp.notes ? `“${rsvp.notes}”` : '', formatWibTimestamp(rsvp.submittedAt || rsvp.createdAt).exact || rsvp.submittedAt].filter(Boolean).join(' · ')}
+                  </p>
+                </AdminRow>
+              );
+            })}
+          </AdminList>
+          <Pagination page={page} total={totalPages} count={filtered.length} perPage={RSVPS_PER_PAGE} noun="RSVP" label="Halaman RSVP" onChange={setAdminRsvpPage} />
+        </>
       )}
-    </>
+    </AdminPanel>
   );
 }

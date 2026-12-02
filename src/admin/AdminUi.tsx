@@ -8,7 +8,7 @@ import { Card, Chip, cn, fieldClass, type ChipTone } from '../ui';
 export function AdminPanel({ title, description, actions, children, id }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; id?: string }) {
   const titleId = id ? `${id}-title` : undefined;
   return (
-    <Card as="section" padding="lg" aria-labelledby={titleId} className="flex min-w-0 flex-col gap-6">
+    <Card as="section" id={id} padding="lg" aria-labelledby={titleId} className="flex min-w-0 scroll-mt-24 flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={titleId} className="m-0 text-[1.3rem] font-extrabold leading-tight text-ink">{title}</h2>
@@ -138,12 +138,12 @@ export function Switch({ checked, onChange, label, description, disabled }: { ch
 }
 
 /** "Pilih berkas" button (keyboard-focusable hidden input) that sits next to a URL field. */
-export function AdminFilePick({ label, icon, accept, onChange, disabled }: { label: ReactNode; icon?: ReactNode; accept?: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void; disabled?: boolean }) {
+export function AdminFilePick({ label, icon, accept, onChange, disabled, multiple }: { label: ReactNode; icon?: ReactNode; accept?: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void; disabled?: boolean; multiple?: boolean }) {
   return (
     <label className={cn('inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-[0.86rem] font-bold text-ink hover:border-line-strong',
       'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy', disabled && 'pointer-events-none opacity-55')}>
       {icon}{label}
-      <input type="file" accept={accept} onChange={onChange} disabled={disabled} className="sr-only" />
+      <input type="file" accept={accept} multiple={multiple} onChange={onChange} disabled={disabled} className="sr-only" />
     </label>
   );
 }

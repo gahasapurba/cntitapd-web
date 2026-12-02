@@ -118,6 +118,50 @@ try {
   });
   await sleep(300);
   check('members: division field appears only for a per-division role', noDivBefore && await divField());
+  // Stage D: events & gallery
+  const submitEmpty = async (label) => {
+    const before = blocked.length;
+    await page.evaluate((s) => [...document.querySelectorAll('form button[type=submit]')].find(b => b.textContent.includes(s))?.click(), label);
+    await sleep(400);
+    return { inv: await page.evaluate(() => [...document.querySelectorAll('[aria-invalid="true"]')].map(e => e.id)), wrote: blocked.length !== before };
+  };
+  await page.click('aside [data-admin-tab="events"]');
+  await sleep(500);
+  check('events: every control has a label', (await labelled()).length === 0, JSON.stringify(await labelled()));
+  const ev = await submitEmpty('Simpan acara');
+  check('events: empty form marks title, division, category, RAB and description invalid without writing',
+    ['admin-evt-title', 'admin-evt-div', 'admin-evt-category', 'admin-evt-rab', 'admin-evt-desc'].every(id => ev.inv.includes(id)) && !ev.wrote, JSON.stringify(ev.inv));
+  check('events: list rows and the RSVP panel render', await page.evaluate(() =>
+    document.querySelectorAll('ul[aria-label="Daftar acara"] > li').length > 0 && Boolean(document.getElementById('admin-rsvps'))));
+  const quotaShown = async () => page.evaluate(() => Boolean(document.getElementById('admin-evt-quota')));
+  const q0 = await quotaShown();
+  await page.evaluate(() => [...document.querySelectorAll('[role="switch"]')].find(s => s.textContent.includes('Batasi kuota'))?.click());
+  await sleep(200);
+  check('events: quota field appears only when the quota switch is on', !q0 && await quotaShown());
+  await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Tampilan daftar acara"] button')].find(b => b.textContent.includes('Kalender'))?.click());
+  await sleep(500);
+  check('events: calendar view replaces the list', await page.evaluate(() => !document.querySelector('ul[aria-label="Daftar acara"]') &&
+    document.querySelector('[role=group][aria-label="Tampilan daftar acara"] [aria-pressed="true"]')?.textContent.includes('Kalender')));
+  await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Tampilan daftar acara"] button')].find(b => b.textContent.includes('Daftar'))?.click());
+  await sleep(300);
+
+  await page.click('aside [data-admin-tab="gallery"]');
+  await sleep(500);
+  check('gallery: every control has a label', (await labelled()).length === 0, JSON.stringify(await labelled()));
+  const gal = await submitEmpty('Terbitkan ke galeri');
+  check('gallery: empty form marks title, description and photos invalid without writing',
+    ['admin-gal-title', 'admin-gal-desc', 'admin-gal-photos'].every(id => gal.inv.includes(id)) && !gal.wrote, JSON.stringify(gal.inv));
+  await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Format waktu"] button')].find(b => b.textContent.includes('Rentang'))?.click());
+  await sleep(200);
+  check('gallery: date format switch shows the matching fields', await page.evaluate(() =>
+    Boolean(document.getElementById('admin-gal-start') && document.getElementById('admin-gal-end')) && !document.getElementById('admin-gal-date')));
+  check('gallery: album rows render with edit/delete', await page.evaluate(() => {
+    const li = document.querySelector('ul[aria-label="Daftar album"] > li');
+    return Boolean(li) && ['Edit', 'Hapus'].every(t => [...li.querySelectorAll('button')].some(b => b.textContent.includes(t)));
+  }));
+  check('no duplicate element ids on the admin tabs visited last', await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.length === new Set(ids).size;
+  }));
   check('no write request was attempted', blocked.length === 0, JSON.stringify(blocked));
   check('no page errors (desktop)', errors.length === 0, JSON.stringify(errors));
   await page.close();
