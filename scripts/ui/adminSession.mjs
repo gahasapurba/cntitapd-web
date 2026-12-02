@@ -1,0 +1,103 @@
+// Fake super-admin session for UI tests of admin-only pages, without touching real private data.
+//
+// - A fake Supabase Auth session is put in localStorage, so the app believes an admin is signed in.
+// - admin_profiles answers "super_admin" for that fake user.
+// - Private tables (submissions, event_rsvps, lucky_draws, aspirasi) answer with SYNTHETIC rows built
+//   from a real public form, so no real registrant data is ever loaded.
+// - Public tables are fetched for real, with the anon key (the fake token would be rejected).
+// - Every write request is aborted and recorded; tests fail if any was attempted.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
+const env = Object.fromEntries(readFileSync(`${REPO}/.env`, 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
+export const SUPABASE_URL = env.VITE_SUPABASE_URL;
+const ANON = env.VITE_SUPABASE_ANON_KEY;
+const PROJECT_REF = new URL(SUPABASE_URL).hostname.split('.')[0];
+const FAKE_USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'admin.uji@example.invalid', app_metadata: {}, user_metadata: {} };
+const PRIVATE = ['submissions', 'event_rsvps', 'lucky_draws', 'aspirasi', 'kudos_likes'];
+
+async function anonGet(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
+  return res.json();
+}
+
+/**
+ * Synthetic registrations for `formId` (connected to `eventId`). Values are obviously fake
+ * ("Peserta Uji 01"); departments come from the public departments table.
+ */
+export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) {
+  const [[form], departments] = await Promise.all([anonGet(`forms?id=eq.${formId}&select=*`), anonGet('departments?select=id,name')]);
+  if (!form) throw new Error(`form ${formId} not found`);
+  const now = Date.now();
+  const submissions = Array.from({ length: count }, (_, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    const data = {};
+    for (const f of form.fields || []) {
+      if (f.type === 'select') data[f.id] = f.source === 'departments' ? departments[i % departments.length].name : (f.options || [])[0] || 'Opsi';
+      else if (f.type === 'radio') data[f.id] = (f.options || [])[i % Math.max(1, (f.options || []).length)] || 'Ya';
+      else if (f.type === 'email') data[f.id] = `peserta.uji${n}@example.invalid`;
+      else if (/nip/i.test(f.label || '')) data[f.id] = `UJI${n}000`;
+      else data[f.id] = i === 0 && f.type === 'text' ? `Peserta Uji ${n}` : (f.type === 'text' ? `Peserta Uji ${n}` : `Isian uji ${n}`);
+    }
+    const created = new Date(now - (count - i) * 3600_000).toISOString();
+    return { id: `sub-uji-${n}`, form_id: formId, data, files: {}, status: i % 5 === 0 ? 'Diterima' : 'Submitted', admin_notes: '', sort_order: i, created_at: created, updated_at: created, checked_in_at: null, checked_in_by: null };
+  });
+  const eventRsvps = Array.from({ length: rsvps }, (_, i) => ({
+    id: `rsvp-uji-${i + 1}`, event_id: eventId, department_id: departments[i % departments.length].id, attendee_name: `Tamu Uji ${i + 1}`,
+    attendance_mode: 'Hadir Onsite', notes: '', sort_order: i, created_at: new Date(now - i * 1800_000).toISOString(), updated_at: null
+  }));
+  return { submissions, event_rsvps: eventRsvps, lucky_draws: [], aspirasi: [], kudos_likes: [] };
+}
+
+/**
+ * Turns `page` into a signed-in super admin. Returns { blocked } (write requests that were aborted).
+ * `overrideRow(table, row)` may adjust public rows in memory (e.g. enable lucky draw on a form).
+ */
+export async function useAdminSession(page, fixtures, { overrideRow } = {}) {
+  const blocked = [];
+  const session = {
+    access_token: 'fake-admin-token', token_type: 'bearer', expires_in: 3600 * 24,
+    expires_at: Math.floor(Date.now() / 1000) + 3600 * 24, refresh_token: 'fake-refresh', user: FAKE_USER
+  };
+  await page.evaluateOnNewDocument((key, value) => localStorage.setItem(key, value), `sb-${PROJECT_REF}-auth-token`, JSON.stringify(session));
+  await page.setRequestInterception(true);
+  const cors = (req) => ({ 'access-control-allow-origin': req.headers().origin || '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': 'content-range' });
+  const json = (req, body, status = 200) => req.respond({ status, contentType: 'application/json', headers: { ...cors(req), 'content-range': Array.isArray(body) ? `0-${Math.max(0, body.length - 1)}/${body.length}` : '*/*' }, body: JSON.stringify(body) });
+
+  page.on('request', async (req) => {
+    const url = req.url();
+    if (!url.startsWith(SUPABASE_URL)) return req.continue();
+    if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: { ...cors(req), 'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS' } });
+    const path = url.slice(SUPABASE_URL.length);
+    if (path.startsWith('/auth/v1/')) {
+      if (path.startsWith('/auth/v1/logout')) return req.respond({ status: 204, headers: cors(req) });
+      return json(req, path.startsWith('/auth/v1/user') ? FAKE_USER : session);
+    }
+    const m = path.match(/^\/rest\/v1\/([a-z_]+)/);
+    const table = m?.[1];
+    const isRead = req.method() === 'GET' || req.method() === 'HEAD';
+    const isRpc = path.startsWith('/rest/v1/rpc/');
+    const writeRpc = isRpc && /submit_|like_|pray_|check_in|undo_check|assign_|revoke_|delete_|reset_|draw/.test(path);
+    if (path.startsWith('/storage/v1/object') && !isRead) { blocked.push(`${req.method()} ${path}`); return req.abort(); }
+    if ((!isRead && !isRpc) || writeRpc) { blocked.push(`${req.method()} ${path.split('?')[0]}`); return req.abort(); }
+    if (table === 'admin_profiles') {
+      return json(req, [{ user_id: FAKE_USER.id, email: FAKE_USER.email, display_name: 'Admin Uji', role: 'super_admin', division_id: null, created_at: new Date().toISOString() }]);
+    }
+    if (PRIVATE.includes(table)) return json(req, fixtures[table] || []);
+    // Real public data, fetched with the anon key instead of the fake token
+    try {
+      const headers = { ...req.headers(), apikey: ANON, authorization: `Bearer ${ANON}` };
+      const res = await fetch(url, { method: req.method(), headers, body: req.postData() });
+      let body = await res.text();
+      if (overrideRow && table && res.ok && !isRpc) {
+        const rows = JSON.parse(body);
+        if (Array.isArray(rows)) body = JSON.stringify(rows.map((r) => overrideRow(table, r) || r));
+      }
+      return req.respond({ status: res.status, contentType: res.headers.get('content-type') || 'application/json', headers: { ...cors(req), ...(res.headers.get('content-range') ? { 'content-range': res.headers.get('content-range') } : {}) }, body });
+    } catch {
+      return req.continue();
+    }
+  });
+  return { blocked };
+}

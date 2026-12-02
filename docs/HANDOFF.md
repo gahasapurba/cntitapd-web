@@ -2,7 +2,7 @@
 
 Dokumen ini merangkum status perombakan website **Culture Network Team (CNT) Group IT Application Delivery, Bank Mandiri** agar pekerjaan bisa dilanjutkan dari perangkat lain (atau sesi AI baru) tanpa kehilangan konteks. **Tidak berisi rahasia** — kredensial disimpan terpisah di luar repo (QuickDrop).
 
-Terakhir diperbarui: 2 Desember 2026 (Fase 0, 1 & 2 selesai; Fase 3 — redesign — sedang berjalan, 8 dari 11 bagian selesai, lihat 6c).
+Terakhir diperbarui: 2 Desember 2026 (Fase 0, 1 & 2 selesai; Fase 3 — redesign — sedang berjalan, 9 dari 11 bagian selesai, lihat 6c).
 
 ---
 
@@ -170,8 +170,8 @@ Policy aktif: semua tabel `FOR ALL` untuk `public` ("Public full access …"), d
 | 6 | Galeri (`components/gallery/`) — 28 Nov | ✅ |
 | 7 | Kudos & Aspirasi — dua halaman (`components/kudos/`, `components/aspirasi/`) — 2 Des | ✅ |
 | 8 | Aset (`components/assets/`) — 2 Des | ✅ |
-| 9 | **Statistik pendaftaran / lucky draw** | ⏭️ berikutnya |
-| 10 | Admin portal bergaya dashboard | ⏳ |
+| 9 | Statistik pendaftaran / lucky draw (`registration-stats/EventStatsPage.tsx`) — 2 Des | ✅ |
+| 10 | **Admin portal bergaya dashboard** | ⏭️ berikutnya |
 | 11 | Audit aksesibilitas axe WCAG AA = 0 pelanggaran | ⏳ |
 
 **Catatan Formulir (28 Nov):** `DynamicFormSection.jsx` dihapus → `FormsPage.tsx` (dua kolom di desktop: formulir + pelacak di kolom utama, daftar formulir di kolom samping yang menempel; di ponsel daftar lebih dulu). Formulir yang ditutup (lewat tenggat / kuota penuh) kini menampilkan pemberitahuan, bukan kolom isian yang tak bisa dikirim. Label tertaut ke setiap kolom, `aria-invalid` + pesan error terhubung, radio dalam `fieldset`, input berkas bisa difokus keyboard, dialog konfirmasi & poster memakai `Dialog` (fokus awal tidak di tombol kirim). Status "Ditolak" ditampilkan sebagai "Belum lolos", "Direview" sebagai "Sedang ditinjau" (nilai di DB tidak berubah). Helper tampilan lama (`inputStyle`, `getStatusBadgeStyle`, `renderPostSubmissionNotes`) dihapus dari hook; `Segmented` pindah ke `src/ui`. Aturan CSS lama yang memaksa ukuran semua `h1`/`h2` di ponsel (`!important` mengalahkan utility) kini hanya berlaku di `.container` (halaman lama). Uji baru `scripts/ui/ui-form-open.mjs` (14 cek, tanpa menulis ke produksi).
@@ -183,6 +183,8 @@ Policy aktif: semua tabel `FOR ALL` untuk `public` ("Public full access …"), d
 **Catatan Kudos & Aspirasi (2 Des):** `KudosSection.jsx` dihapus → `kudos/` (`useKudos.jsx`, `KudosPage.tsx`) dan `aspirasi/` (`useAspirasi.jsx`, `AspirasiPage.tsx`); tab baru `aspirasi` di `PUBLIC_PAGE_IDS`, menu header "Kudos" & "Aspirasi". Visibilitas halaman kini satu fungsi `isPageVisible()` di `lib/appNavigation.tsx` (dipakai App, header, Beranda, tab Visibilitas Admin); kunci `aspirasi` yang belum diatur **mengikuti `kudos`** (diuji di `appNavigation.test.ts`). Pencarian cepat & tombol Beranda "Sampaikan ide" membuka Aspirasi. Kudos: juara budaya + grafik sebaran 6 nilai AKHLAK yang bisa diklik sebagai filter, pemilih nilai berupa chip, dinding 6 per halaman, error like tanpa `alert()`. Kartu PNG digambar ulang (navy, emas, pita AKHLAK; warna = token `--akhlak-*`); bug lama diperbaiki: di desktop Chrome/Edge kartu memicu share sheet (bisa macet) — kini Web Share hanya di ponsel, desktop langsung unduh. Aspirasi: tile jumlah per status (filter), papan tindak lanjut dengan tanggapan pengurus. Kit UI baru: `Notice`, `fieldClass`, `Pagination` (dipakai Formulir, Galeri, Kudos, Aspirasi). Uji `scripts/ui/ui-kudos-aspirasi.mjs` (24 cek).
 
 **Catatan Aset (2 Des):** `AssetKitSection.jsx` dihapus → `assets/` (`assetUtils.ts` + uji unit, `AssetsPage.tsx`). Animasi morph logo yang berganti otomatis tiap 3,2 dtk (tanpa menghormati reduced-motion) diganti perbandingan berdampingan logo lama → logo sekarang. Aset tanpa tautan: tombol nonaktif "Berkas belum tersedia" (dulu `alert()`); katalog kosong kini punya keadaan kosong. Pratinjau tetap berlatar putih (logo navy terbaca di mode gelap), kecuali aset "white"/"dark". Uji `scripts/ui/ui-assets.mjs` (10 cek, termasuk berkas lewat `/storage-proxy` benar-benar terunduh).
+
+**Catatan Statistik & undian (2 Des):** `EventRegistrationStats.jsx` → `registration-stats/EventStatsPage.tsx`; KPI digabung ke hero navy (`EventSummaryCard`: peserta/kuota + progress, status formulir terhubung), `RegistrationKpis` dihapus. "Diagram distribusi" (12 warna, batang tak terbaca) kini grafik batang satu warna `--akhlak-amanah` terurut terbanyak dengan label langsung (warna lolos validator dataviz terang & gelap); di ponsel batang selebar kartu. Header tabel pendaftar & pemenang jadi tombol dengan `aria-sort` (dulu `<th onClick>`); komponen bersama `sections/tableParts.tsx`. Panggung undian navy + pita AKHLAK, dialog pemenang/reset/hapus/poster di `Dialog` (reset & hapus = `alertdialog`, varian tombol baru `danger`), toast pendaftar baru tanpa emoji. Alat uji baru `scripts/ui/adminSession.mjs` (sesi admin tiruan + data sintetis) dipakai `ui-stats.mjs` (19 cek) & `look-stats.mjs`. **Temuan untuk Fase 4:** bila penyimpanan pemenang gagal, dialog tetap memberi selamat ("Simpan & tutup") walau toast error muncul — perilaku lama.
 
 **Cara kerja yang terbukti aman untuk memindah halaman:** pindahkan logika komponen lama apa adanya ke hook (`useXxx.jsx`, return semua nilai), lalu tulis markup baru `.tsx` yang memakai hook itu (`useXxx(props as any) as Record<string, any>`); daftar semua perilaku JSX lama dulu agar tidak ada yang hilang (tombol, banner, keadaan kosong/tutup/penuh, deep link). Hapus file lama setelah build lulus.
 

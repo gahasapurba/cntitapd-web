@@ -2,7 +2,7 @@ import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type 
 import { Loader2 } from 'lucide-react';
 import { cn } from './cn';
 
-export type ButtonVariant = 'primary' | 'gold' | 'secondary' | 'ghost' | 'onHero';
+export type ButtonVariant = 'primary' | 'gold' | 'secondary' | 'ghost' | 'onHero' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const base =
@@ -16,7 +16,9 @@ const variants: Record<ButtonVariant, string> = {
   gold: 'bg-gold text-gold-on border border-gold hover:brightness-105',
   secondary: 'bg-surface text-ink border border-line hover:border-line-strong',
   ghost: 'bg-transparent text-ink border border-transparent hover:bg-subtle',
-  onHero: 'bg-hero-tile text-hero-ink border border-transparent hover:brightness-125'
+  onHero: 'bg-hero-tile text-hero-ink border border-transparent hover:brightness-125',
+  // Destructive confirmations; #c42b2b keeps white text at 5.6:1
+  danger: 'bg-[#c42b2b] text-white border border-[#c42b2b] hover:brightness-110'
 };
 
 const sizes: Record<ButtonSize, string> = {

@@ -11,6 +11,8 @@ node scripts/ui/ui-organization.mjs [folder] # 15 cek Organisasi (bagan, profil,
 node scripts/ui/ui-gallery.mjs [folder]      # 16 cek Galeri (penampil, thumbnail, lightbox keyboard/fokus, pilih album + URL, deep link, album tak ada, sampul lazy di ponsel); hanya baca
 node scripts/ui/ui-kudos-aspirasi.mjs [folder] # 24 cek Kudos & Aspirasi (validasi, pemilih nilai, filter batang, unduh kartu PNG, tile status, Beranda→Aspirasi, ponsel); like tidak diklik, konfirmasi tidak disetujui
 node scripts/ui/ui-assets.mjs                # 10 cek Aset (evolusi logo, tautan unduh + berkas lewat /storage-proxy benar-benar terambil, cari, ponsel); hanya baca
+node scripts/ui/ui-stats.mjs [folder]        # 19 cek Statistik & undian dengan SESI ADMIN TIRUAN (adminSession.mjs): hero, grafik terurut, sort/cari/halaman tabel, undian sungguhan (simpan lucky_draws dicegat & diblokir), ponsel
+node scripts/ui/look-stats.mjs <folder> [light|dark] [lebar]   # screenshot statistik + undian (sesi admin tiruan)
 node scripts/ui/look.mjs <folder> "nama|/#event|light|1440" "nama-hp|/#event|dark|390"   # screenshot
 node scripts/ui/look-events.mjs <folder>   # screenshot + uji dialog halaman Acara
 ```
@@ -20,3 +22,6 @@ Skrip menjalankan Vite di grup proses sendiri dan mematikannya di akhir (Zero Ba
 Aturan uji yang menulis ke produksi: lihat `docs/HANDOFF.md` (insiden 27 Nov).
 
 Catatan: bila banyak uji gagal bersamaan dengan data kosong (bagan tanpa orang, galeri tanpa album), cek Supabase dulu lalu jalankan ulang; pernah terjadi gangguan sesaat saat memuat data (2 Des 2026).
+
+## Sesi admin tiruan (`adminSession.mjs`)
+Untuk halaman khusus admin tanpa login sungguhan dan tanpa data pribadi asli: sesi Supabase palsu di localStorage, `admin_profiles` dijawab super_admin, tabel pribadi (submissions, event_rsvps, lucky_draws, aspirasi, kudos_likes) dijawab **data sintetis** dari formulir publik ("Peserta Uji 01"…), tabel publik diambil asli dengan anon key, semua penulisan dibatalkan & dicatat.
