@@ -159,6 +159,40 @@ try {
     const li = document.querySelector('ul[aria-label="Daftar album"] > li');
     return Boolean(li) && ['Edit', 'Hapus'].every(t => [...li.querySelectorAll('button')].some(b => b.textContent.includes(t)));
   }));
+  // Stage E: forms & submissions
+  await page.click('aside [data-admin-tab="forms"]');
+  await sleep(500);
+  check('forms: every control has a label', (await labelled()).length === 0, JSON.stringify(await labelled()));
+  const fm = await submitEmpty('Terbitkan formulir');
+  check('forms: empty form marks title, category and deadline invalid without writing',
+    ['admin-form-title', 'admin-form-category', 'admin-form-deadline'].every(id => fm.inv.includes(id)) && !fm.wrote, JSON.stringify(fm.inv));
+  const evSel = async () => page.evaluate(() => Boolean(document.getElementById('admin-form-event')));
+  const e0 = await evSel();
+  await page.evaluate(() => [...document.querySelectorAll('[role="switch"]')].find(s => s.textContent.includes('Hubungkan ke acara'))?.click());
+  await sleep(200);
+  check('forms: event picker and lucky-draw switch appear only when connected to an event', !e0 && await evSel() &&
+    await page.evaluate(() => [...document.querySelectorAll('[role="switch"]')].some(s => s.textContent.includes('Undian doorprize'))));
+  check('forms: rows offer copy link, open/close, edit and delete', await page.evaluate(() => {
+    const li = document.querySelector('ul[aria-label="Daftar formulir"] > li');
+    const t = li ? [...li.querySelectorAll('button')].map(b => b.textContent) : [];
+    return ['Salin tautan', 'Edit', 'Hapus'].every(x => t.some(y => y.includes(x))) && t.some(y => /^(Tutup|Buka)$/.test(y.trim()));
+  }));
+
+  await page.click('aside [data-admin-tab="submissions"]');
+  await sleep(500);
+  check('submissions: every control has a label', (await labelled()).length === 0, JSON.stringify(await labelled()));
+  const subRows = await page.evaluate(() => document.querySelectorAll('ul[aria-label="Daftar data pendaftaran"] > li').length);
+  check('submissions: rows render with status select and fields', subRows > 0 && await page.evaluate(() => {
+    const li = document.querySelector('ul[aria-label="Daftar data pendaftaran"] > li');
+    return Boolean(li.querySelector('select[id^="admin-sub-status-"]')) && li.querySelectorAll('dl > div').length > 0;
+  }), `(${subRows})`);
+  await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Saring status seleksi"] button')].find(b => b.textContent.startsWith('Diterima'))?.click());
+  await sleep(300);
+  check('submissions: status filter keeps only matching rows', await page.evaluate(() => {
+    const sel = [...document.querySelectorAll('select[id^="admin-sub-status-"]')];
+    const empty = document.querySelector('ul[aria-label="Daftar data pendaftaran"]') === null;
+    return empty || sel.every(s => s.value === 'Accepted');
+  }));
   check('no duplicate element ids on the admin tabs visited last', await page.evaluate(() => {
     const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.length === new Set(ids).size;
   }));

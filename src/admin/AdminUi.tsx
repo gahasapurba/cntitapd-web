@@ -89,11 +89,11 @@ export function AdminList({ children, label }: { children: ReactNode; label?: st
 }
 
 /** One record: content on the left, actions on the right (stacked on phones). */
-export function AdminRow({ children, actions, muted }: { children: ReactNode; actions?: ReactNode; muted?: boolean }) {
+export function AdminRow({ children, actions, muted, actionsBelow }: { children: ReactNode; actions?: ReactNode; muted?: boolean; actionsBelow?: boolean }) {
   return (
-    <li className={cn('flex flex-col gap-3 rounded-2xl border border-line p-4 sm:flex-row sm:items-start sm:justify-between', muted ? 'border-dashed bg-subtle' : 'bg-surface')}>
+    <li className={cn('flex flex-col gap-3 rounded-2xl border border-line p-4', !actionsBelow && 'sm:flex-row sm:items-start sm:justify-between', muted ? 'border-dashed bg-subtle' : 'bg-surface')}>
       <div className="min-w-0 flex-1">{children}</div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div>}
+      {actions && <div className={cn('flex shrink-0 flex-wrap items-center gap-1.5', actionsBelow && 'border-t border-line pt-3')}>{actions}</div>}
     </li>
   );
 }

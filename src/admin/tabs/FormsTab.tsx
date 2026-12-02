@@ -1,1021 +1,314 @@
-import React from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Edit2, MessageCircle, Plus, Search, Share2, Trash2 } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { Edit2, Link2, Lock, LockOpen, Megaphone, MessageCircle, Plus, Trash2 } from 'lucide-react';
 import { formatDeadlineWib, formatLastUpdatedWib, formatToIndonesianDate, getDeadlineStatus, toDatetimeLocalSecondsValue } from '../../utils/dateUtils';
 import { getPublicBaseUrl } from '../../utils/urlUtils';
 import { collectFieldErrors, formCreateSchema } from '../validation/schemas';
+import { Button, Notice, Pagination } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
+import {
+  AdminEmpty, AdminField, AdminFormBox, AdminList, AdminListHeader, AdminPanel, AdminRow, AdminSearch, AdminSelect, RowAction, StatusChip, Switch, fieldProps
+} from '../AdminUi';
+
+const FORM_CATEGORIES = [
+  { value: 'Kegiatan & Event', label: 'Kegiatan & Event' },
+  { value: 'Rekrutmen', label: 'Rekrutmen & Oprec' },
+  { value: 'Turnamen & Olahraga', label: 'Turnamen & Olahraga' },
+  { value: 'Survei & Aspirasi', label: 'Survei & Aspirasi' },
+  { value: 'Workshop & Sharing', label: 'Workshop & Sharing' }
+];
+const PER_PAGE = 6;
+
+const formUrl = (f: any) => `${getPublicBaseUrl()}/?form=${encodeURIComponent(f.id)}#form`;
+const connectedFormFor = (forms: any[], eventId: string) => (forms || []).find((f: any) =>
+  (f.isEventConnected || f.fields?.[0]?._isEventConnected) && String(f.eventId || f.fields?.[0]?._eventId) === String(eventId));
 
 export default function FormsTab() {
+  const ctx = useAdminPortal();
+  if (ctx.activeTab !== 'forms') return null;
+  return (
+    <AdminPanel id="admin-forms" title={`Formulir (${ctx.forms.length})`}
+      description="Buat formulir pendaftaran, atur tenggat dan kuota, buka atau tutup dari situs, serta kelola pertanyaan lewat tombol Edit.">
+      <FormCreator />
+      <FormList />
+    </AdminPanel>
+  );
+}
+
+function FormCreator() {
   const {
-    activeTab,
-    activeTenure,
-    clearFieldError,
-    divisions,
-    events,
-    formCatFilter,
-    formErrors,
-    formPage,
-    formSearchQuery,
-    formStatusFilter,
-    formTenureFilter,
-    forms,
-    handleDeleteFormClick,
-    isDark,
-    newFormCategory,
-    newFormDeadline,
-    newFormEventId,
-    newFormIsEventConnected,
-    newFormIsLimited,
-    newFormIsLuckyDraw,
-    newFormMaxQuota,
-    newFormNotes,
-    newFormRequiresTracking,
-    newFormShowAnnouncement,
-    newFormSubtitle,
-    newFormTenureId,
-    newFormTitle,
-    onAddForm,
-    onUpdateForm,
-    renderFieldError,
-    setEditingItem,
-    setFormCatFilter,
-    setFormErrors,
-    setFormPage,
-    setFormSearchQuery,
-    setFormStatusFilter,
-    setFormTenureFilter,
-    setNewFormCategory,
-    setNewFormDeadline,
-    setNewFormEventId,
-    setNewFormIsEventConnected,
-    setNewFormIsLimited,
-    setNewFormIsLuckyDraw,
-    setNewFormMaxQuota,
-    setNewFormNotes,
-    setNewFormRequiresTracking,
-    setNewFormShowAnnouncement,
-    setNewFormSubtitle,
-    setNewFormTenureId,
-    setNewFormTitle,
-    showToast,
-    submissions,
-    tenures
+    activeTenure, clearFieldError, divisions, events, formErrors, forms, newFormCategory, newFormDeadline, newFormEventId, newFormIsEventConnected,
+    newFormIsLimited, newFormIsLuckyDraw, newFormMaxQuota, newFormNotes, newFormRequiresTracking, newFormShowAnnouncement, newFormSubtitle, newFormTenureId,
+    newFormTitle, onAddForm, setFormErrors, setNewFormCategory, setNewFormDeadline, setNewFormEventId, setNewFormIsEventConnected, setNewFormIsLimited,
+    setNewFormIsLuckyDraw, setNewFormMaxQuota, setNewFormNotes, setNewFormRequiresTracking, setNewFormShowAnnouncement, setNewFormSubtitle,
+    setNewFormTenureId, setNewFormTitle, showToast, tenures
   } = useAdminPortal();
+  const err = (k: string) => formErrors?.[k] || null;
+  const tenureId = newFormTenureId || activeTenure?.id || tenures[0]?.id || '';
+  const targetTenure = newFormTenureId || activeTenure?.id;
+  const eventOptions = (events || []).filter((evt: any) => {
+    const evtTenure = evt.tenureId || divisions.find((d: any) => d.id === evt.divisionId)?.tenureId;
+    return !targetTenure || !evtTenure || evtTenure === targetTenure;
+  });
+  const conflictForm = newFormEventId ? connectedFormFor(forms, newFormEventId) : null;
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const errs = collectFieldErrors(formCreateSchema, {
+      newFormTitle, newFormCategory, newFormDeadline, newFormIsLimited, newFormMaxQuota, newFormIsEventConnected, newFormEventId
+    });
+    if (Object.keys(errs).length > 0) {
+      setFormErrors((prev: any) => ({ ...prev, ...errs }));
+      showToast('Mohon lengkapi kolom wajib pada form Formulir', 'error');
+      return;
+    }
+    const targetTenureId = newFormTenureId || activeTenure?.id || tenures[0]?.id || '';
+    const newForm = {
+      id: 'form-' + Date.now(),
+      title: newFormTitle.trim(),
+      subtitle: newFormSubtitle.trim() || '',
+      notes: newFormNotes.trim() || '',
+      category: newFormCategory.trim(),
+      deadline: toDatetimeLocalSecondsValue(newFormDeadline.trim()) || '',
+      isOpen: true,
+      requiresTracking: newFormRequiresTracking,
+      showAnnouncement: newFormShowAnnouncement,
+      isLimited: newFormIsLimited,
+      tenureId: targetTenureId,
+      isEventConnected: newFormIsEventConnected,
+      eventId: newFormIsEventConnected ? newFormEventId : '',
+      isLuckyDraw: newFormIsEventConnected && newFormIsLuckyDraw,
+      fields: newFormRequiresTracking ? [
+        { id: 'f-name', label: 'Nama Lengkap (HCM Mandiri)', type: 'text', placeholder: 'Nama sesuai HCM Mandiri', required: true, isSearchIndex: false, isUnique: false },
+        { id: 'f-nip', label: 'NIP / Employee ID', type: 'text', placeholder: 'NIP Mandiri', required: true, isSearchIndex: true, isUnique: true },
+        { id: 'f-squad', label: 'Departemen', type: 'select', source: 'departments', required: true, isSearchIndex: false, isUnique: false },
+        { id: 'f-wa', label: 'Nomor WhatsApp Aktif', type: 'text', placeholder: '0812xxxxxxxx', required: true, isSearchIndex: false, isUnique: false },
+        { id: 'f-divisi', label: 'Pilihan Divisi Terkait', type: 'select', source: 'divisions', required: true, isSearchIndex: false, isUnique: false },
+        { id: 'f-notes', label: 'Catatan / Alasan Pendaftaran', type: 'textarea', placeholder: 'Tuliskan keterangan pendukung...', required: true, isSearchIndex: false, isUnique: false },
+        { id: 'f-doc', label: 'Upload Dokumen / File Pendukung', type: 'file', accept: '.pdf,.png,.jpg,.jpeg', required: false, isSearchIndex: false, isUnique: false }
+      ] : [
+        { id: 'f-name', label: 'Nama Lengkap', type: 'text', placeholder: 'Nama pengisi formulir', required: true, isSearchIndex: false, isUnique: false },
+        { id: 'f-unit', label: 'Departemen', type: 'select', source: 'departments', required: true, isSearchIndex: false, isUnique: false },
+        { id: 'f-feedback', label: 'Tanggapan / Isian', type: 'textarea', placeholder: 'Tuliskan respon Anda...', required: true, isSearchIndex: false, isUnique: false }
+      ]
+    };
+    if (onAddForm) onAddForm(newForm);
+    setNewFormTitle('');
+    setNewFormSubtitle('');
+    setNewFormNotes('');
+    setNewFormDeadline('');
+    setNewFormCategory('');
+    setNewFormRequiresTracking(true);
+    setNewFormShowAnnouncement(false);
+    setNewFormIsLimited(false);
+    setNewFormMaxQuota('');
+    setNewFormIsEventConnected(false);
+    setNewFormEventId('');
+    setNewFormIsLuckyDraw(false);
+    showToast(`Formulir "${newForm.title}" berhasil dibuat & dipublikasikan!`);
+  };
+
+  const changeTenure = (newT: string) => {
+    setNewFormTenureId(newT);
+    if (newFormEventId) {
+      const ev = (events || []).find((x: any) => x.id === newFormEventId);
+      const evTenure = ev?.tenureId || divisions.find((d: any) => d.id === ev?.divisionId)?.tenureId;
+      if (evTenure && evTenure !== newT) {
+        setNewFormEventId('');
+        showToast('Periode form diubah. Pilihan acara di-reset agar sesuai periode baru.', 'info');
+      }
+    }
+  };
 
   return (
-    <>
-      {activeTab === 'forms' && (
-        <div className="glass-panel" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-            <div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
-                Manajemen Formulir & Pendaftaran Dinamis ({forms.length})
-              </h3>
-              <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', margin: '4px 0 0 0' }}>
-                Buat formulir registrasi baru, atur deadline, aktifkan/tutup form dari website, serta kelola pertanyaan.
-              </p>
-            </div>
-            <span className="badge-gold" style={{ fontSize: '0.72rem' }}>
-              Form Engine V2
-            </span>
+    <AdminFormBox title="Buat formulir" onSubmit={submit}>
+      <div className="grid gap-4 md:grid-cols-2">
+        <AdminField id="admin-form-title" label="Judul formulir" required error={err('newFormTitle')}>
+          <input {...fieldProps('admin-form-title', err('newFormTitle'))} type="text" value={newFormTitle} placeholder="Mis. Pendaftaran Workshop AI Agent"
+            onChange={(e) => { setNewFormTitle(e.target.value); clearFieldError('newFormTitle'); }} />
+        </AdminField>
+        <AdminField id="admin-form-tenure" label="Periode kepengurusan" required>
+          <select {...fieldProps('admin-form-tenure', null, 'cursor-pointer')} value={tenureId} onChange={(e) => changeTenure(e.target.value)}>
+            {tenures.map((t: any) => <option key={t.id} value={t.id}>{t.title || `Kepengurusan CNT ${t.code}`}{t.id === activeTenure?.id ? ' (aktif)' : ''}</option>)}
+          </select>
+        </AdminField>
+        <AdminField id="admin-form-category" label="Kategori" required error={err('newFormCategory')}>
+          <select {...fieldProps('admin-form-category', err('newFormCategory'), 'cursor-pointer')} value={newFormCategory}
+            onChange={(e) => { setNewFormCategory(e.target.value); clearFieldError('newFormCategory'); }}>
+            <option value="">Pilih kategori…</option>
+            {FORM_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </AdminField>
+        <AdminField id="admin-form-deadline" label="Tenggat (WIB)" required error={err('newFormDeadline')}
+          hint={newFormDeadline ? `Tampil di situs: ${formatDeadlineWib(newFormDeadline)}` : 'Tanggal dan jam penutupan'}>
+          <div className="flex gap-2">
+            <input {...fieldProps('admin-form-deadline', err('newFormDeadline'))} type="datetime-local" step="1" value={toDatetimeLocalSecondsValue(newFormDeadline)}
+              onChange={(e) => { setNewFormDeadline(e.target.value); setFormErrors((prev: any) => ({ ...prev, newFormDeadline: undefined })); }} />
+            {newFormDeadline && <Button size="sm" variant="ghost" onClick={() => setNewFormDeadline('')}>Kosongkan</Button>}
           </div>
-
-          {/* Form Creator */}
-          <form 
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              const errs = collectFieldErrors(formCreateSchema, {
-                newFormTitle, newFormCategory, newFormDeadline, newFormIsLimited, newFormMaxQuota, newFormIsEventConnected, newFormEventId
-              });
-              if (Object.keys(errs).length > 0) {
-                setFormErrors((prev: any) => ({ ...prev, ...errs }));
-                showToast('Mohon lengkapi kolom wajib pada form Formulir', 'error');
-                return;
-              }
-
-              const targetTenureId = newFormTenureId || activeTenure?.id || tenures[0]?.id || '';
-              const newForm = {
-                id: 'form-' + Date.now(),
-                title: newFormTitle.trim(),
-                subtitle: newFormSubtitle.trim() || '',
-                notes: newFormNotes.trim() || '',
-                category: newFormCategory.trim(),
-                deadline: toDatetimeLocalSecondsValue(newFormDeadline.trim()) || '',
-                isOpen: true,
-                requiresTracking: newFormRequiresTracking,
-                showAnnouncement: newFormShowAnnouncement,
-                isLimited: newFormIsLimited,
-                maxQuota: newFormIsLimited ? (parseInt(newFormMaxQuota, 10) || 0) : 0,
-                tenureId: targetTenureId,
-                isEventConnected: newFormIsEventConnected,
-                eventId: newFormIsEventConnected ? newFormEventId : '',
-                isLuckyDraw: newFormIsEventConnected && newFormIsLuckyDraw,
-                fields: newFormRequiresTracking ? [
-                  { id: 'f-name', label: 'Nama Lengkap (HCM Mandiri)', type: 'text', placeholder: 'Nama sesuai HCM Mandiri', required: true, isSearchIndex: false, isUnique: false },
-                  { id: 'f-nip', label: 'NIP / Employee ID', type: 'text', placeholder: 'NIP Mandiri', required: true, isSearchIndex: true, isUnique: true },
-                  { id: 'f-squad', label: 'Departemen', type: 'select', source: 'departments', required: true, isSearchIndex: false, isUnique: false },
-                  { id: 'f-wa', label: 'Nomor WhatsApp Aktif', type: 'text', placeholder: '0812xxxxxxxx', required: true, isSearchIndex: false, isUnique: false },
-                  { id: 'f-divisi', label: 'Pilihan Divisi Terkait', type: 'select', source: 'divisions', required: true, isSearchIndex: false, isUnique: false },
-                  { id: 'f-notes', label: 'Catatan / Alasan Pendaftaran', type: 'textarea', placeholder: 'Tuliskan keterangan pendukung...', required: true, isSearchIndex: false, isUnique: false },
-                  { id: 'f-doc', label: 'Upload Dokumen / File Pendukung', type: 'file', accept: '.pdf,.png,.jpg,.jpeg', required: false, isSearchIndex: false, isUnique: false }
-                ] : [
-                  { id: 'f-name', label: 'Nama Lengkap', type: 'text', placeholder: 'Nama pengisi formulir', required: true, isSearchIndex: false, isUnique: false },
-                  { id: 'f-unit', label: 'Departemen', type: 'select', source: 'departments', required: true, isSearchIndex: false, isUnique: false },
-                  { id: 'f-feedback', label: 'Tanggapan / Isian', type: 'textarea', placeholder: 'Tuliskan respon Anda...', required: true, isSearchIndex: false, isUnique: false }
-                ]
-              };
-
-              if (onAddForm) onAddForm(newForm);
-              setNewFormTitle('');
-              setNewFormSubtitle('');
-              setNewFormNotes('');
-              setNewFormDeadline('');
-              setNewFormCategory('');
-              setNewFormRequiresTracking(true);
-              setNewFormShowAnnouncement(false);
-              setNewFormIsLimited(false);
-              setNewFormMaxQuota('');
-              setNewFormIsEventConnected(false);
-              setNewFormEventId('');
-              setNewFormIsLuckyDraw(false);
-              showToast(`Formulir "${newForm.title}" berhasil dibuat & dipublikasikan!`);
-            }}
-            className="admin-form-two-col"
-            style={{
-              gap: '12px',
-              background: 'rgba(255,255,255,0.03)',
-              padding: '20px',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-card)'
-            }}
-          >
-            <div style={{ gridColumn: 'span 2' }}>
-              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--mandiri-gold)', marginBottom: '4px' }}>
-                + Buat Formulir Registrasi Baru
-              </div>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                Judul Formulir <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Contoh: Pendaftaran Workshop AI Agent Mandiri"
-                value={newFormTitle}
-                onChange={(e) => {
-                  setNewFormTitle(e.target.value);
-                  clearFieldError('newFormTitle');
-                }}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: `1.5px solid ${formErrors.newFormTitle ? '#f43f5e' : 'var(--input-border)'}`, color: 'var(--text-main)', fontSize: '0.85rem' }}
-              />
-              {renderFieldError('newFormTitle')}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                📅 Periode Kepengurusan (Tenure) <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <select
-                value={newFormTenureId || activeTenure?.id || tenures[0]?.id || ''}
-                onChange={(e) => {
-                  const newT = e.target.value;
-                  setNewFormTenureId(newT);
-                  if (newFormEventId) {
-                    const ev = (events || []).find((x: any) => x.id === newFormEventId);
-                    const evTenure = ev?.tenureId || divisions.find((d: any) => d.id === ev?.divisionId)?.tenureId;
-                    if (evTenure && evTenure !== newT) {
-                      setNewFormEventId('');
-                      showToast('Periode form diubah. Pilihan acara di-reset agar sesuai periode baru.', 'info');
-                    }
-                  }
-                }}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.85rem' }}
-              >
-                {tenures.map((t: any) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title || `Kepengurusan CNT ${t.code}`} {t.id === activeTenure?.id ? '(Aktif)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                Kategori Formulir <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <select
-                value={newFormCategory}
-                onChange={(e) => {
-                  setNewFormCategory(e.target.value);
-                  clearFieldError('newFormCategory');
-                }}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: `1.5px solid ${formErrors.newFormCategory ? '#f43f5e' : 'var(--input-border)'}`, color: 'var(--text-main)', fontSize: '0.85rem' }}
-              >
-                <option value="">-- Pilih Kategori Formulir (Wajib) --</option>
-                <option value="Kegiatan & Event">Kegiatan & Event</option>
-                <option value="Rekrutmen">Rekrutmen & Oprec</option>
-                <option value="Turnamen & Olahraga">Turnamen & Olahraga</option>
-                <option value="Survei & Aspirasi">Survei & Aspirasi</option>
-                <option value="Workshop & Sharing">Workshop & Sharing</option>
-              </select>
-              {renderFieldError('newFormCategory')}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                📅 Batas Akhir / Deadline Pendaftaran (WIB) <span style={{ color: '#f43f5e' }}>*</span>
-              </label>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', width: '100%', maxWidth: '100%' }}>
-                <div style={{ position: 'relative', flex: 1, minWidth: 0, maxWidth: '100%' }}>
-                  <input
-                    type="datetime-local"
-                    step="1"
-                    value={toDatetimeLocalSecondsValue(newFormDeadline)}
-                    onChange={(e) => {
-                      setNewFormDeadline(e.target.value);
-                      setFormErrors((prev: any) => ({ ...prev, newFormDeadline: undefined }));
-                    }}
-                    style={{
-                      width: '100%',
-                      maxWidth: '100%',
-                      minWidth: 0,
-                      boxSizing: 'border-box',
-                      padding: '9px 12px 9px 36px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--input-bg)',
-                      border: formErrors.newFormDeadline ? '1.5px solid #f43f5e' : '1px solid var(--input-border)',
-                      color: 'var(--text-main)',
-                      fontSize: '0.85rem',
-                      cursor: 'pointer'
-                    }}
-                  />
-                  <Calendar 
-                    size={16} 
-                    style={{ 
-                      position: 'absolute', 
-                      left: '10px', 
-                      top: '50%', 
-                      transform: 'translateY(-50%)', 
-                      color: 'var(--mandiri-gold)',
-                      pointerEvents: 'none' 
-                    }} 
-                  />
-                </div>
-                {newFormDeadline && (
-                  <button
-                    type="button"
-                    onClick={() => setNewFormDeadline('')}
-                    title="Hapus deadline / Tanpa batas waktu"
-                    style={{
-                      padding: '8px 10px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid var(--border-card)',
-                      color: 'var(--text-muted)',
-                      fontSize: '0.75rem',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-              {formErrors.newFormDeadline ? (
-                <div style={{ fontSize: '0.72rem', color: '#f43f5e', marginTop: '4px', fontWeight: 600 }}>
-                  ⚠️ {formErrors.newFormDeadline}
-                </div>
-              ) : (
-                <div style={{ fontSize: '0.72rem', color: 'var(--mandiri-gold)', marginTop: '4px', fontWeight: 600 }}>
-                  {newFormDeadline ? `Tampilan di Web: ${formatDeadlineWib(newFormDeadline)}` : 'Pilih tanggal & waktu deadline (wajib)'}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                Deskripsi Singkat / Subtitle
-              </label>
-              <input
-                type="text"
-                placeholder="Penjelasan singkat tujuan pendaftaran"
-                value={newFormSubtitle}
-                onChange={(e) => setNewFormSubtitle(e.target.value)}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.85rem' }}
-              />
-            </div>
-
-            <div style={{ gridColumn: 'span 2' }}>
-              <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                📝 Catatan / Pesan Pasca Pengisian Formulir (Opsional)
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Contoh: Terima kasih sudah mendaftar! Harap bergabung ke WhatsApp Group koordinasi melalui tautan berikut: https://chat.whatsapp.com/xxx"
-                value={newFormNotes}
-                onChange={(e) => setNewFormNotes(e.target.value)}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.85rem', resize: 'vertical' }}
-              />
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '3px', display: 'block' }}>
-                💡 Catatan ini akan ditampilkan khusus kepada peserta setelah mereka berhasil mengirimkan formulir (misalnya link WhatsApp Group, arahan teknis, atau info langkah selanjutnya). Tautan URL otomatis dapat diklik dan disalin oleh peserta.
-              </span>
-            </div>
-
-            <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: '4px', background: 'rgba(255, 255, 255, 0.02)', padding: '12px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-card)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', color: newFormRequiresTracking ? 'var(--mandiri-gold)' : 'var(--text-muted)' }}>
-                <input
-                  type="checkbox"
-                  checked={newFormRequiresTracking}
-                  onChange={(e) => setNewFormRequiresTracking(e.target.checked)}
-                />
-                <span>Memerlukan Responden untuk Tracking Progres (Status Seleksi / Pendaftaran)</span>
-              </label>
-              <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginLeft: '24px' }}>
-                {newFormRequiresTracking
-                  ? 'Aktif: Responden akan diberikan ID Pendaftaran & dapat memantau status di website melalui Indeks Pencarian atau ID Pendaftaran.'
-                  : 'Nonaktif: Formulir reguler (kuesioner, absensi, survei) tanpa pelacakan status. Himbauan tracking & card pencarian tidak akan dimunculkan.'}
-              </span>
-            </div>
-
-            {/* Option: Show Announcement */}
-            <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: '4px', background: 'rgba(255, 255, 255, 0.02)', padding: '12px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-card)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', color: newFormShowAnnouncement ? '#10b981' : 'var(--text-muted)' }}>
-                <input
-                  type="checkbox"
-                  checked={newFormShowAnnouncement}
-                  onChange={(e) => setNewFormShowAnnouncement(e.target.checked)}
-                />
-                <span>🎉 Tampilkan Papan Pengumuman Peserta Terpilih (Hall of Welcome) di Halaman Web</span>
-              </label>
-              <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginLeft: '24px' }}>
-                {newFormShowAnnouncement
-                  ? 'Aktif: Daftar peserta yang berstatus "Accepted / Diterima" akan dipublikasikan secara terbuka pada section Hall of Welcome di halaman formulir.'
-                  : 'Nonaktif: Hasil seleksi tidak dipublikasikan ke publik di halaman formulir (hanya dapat dicek secara mandiri oleh responden jika tracking aktif).'}
-              </span>
-            </div>
-
-            {/* Option: Batasi Kuota Responden */}
-            <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(255, 255, 255, 0.02)', padding: '12px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-card)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', color: newFormIsLimited ? '#06b6d4' : 'var(--text-muted)' }}>
-                <input
-                  type="checkbox"
-                  checked={newFormIsLimited}
-                  onChange={(e) => {
-                    setNewFormIsLimited(e.target.checked);
-                    if (!e.target.checked) {
-                      setNewFormMaxQuota('');
-                      clearFieldError('newFormMaxQuota');
-                    }
-                  }}
-                />
-                <span>🔒 Batasi Kuota Responden / Pengisian Formulir</span>
-              </label>
-              <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginLeft: '24px' }}>
-                {newFormIsLimited
-                  ? 'Aktif: Formulir akan otomatis ditutup bila total data yang mengisi/submit telah mencapai batas kuota maksimal.'
-                  : 'Nonaktif: Formulir terbuka tanpa batasan kuota responden (hanya dibatasi oleh deadline).'}
-              </span>
-              {newFormIsLimited && (
-                <div style={{ marginLeft: '24px', marginTop: '2px', maxWidth: '280px' }}>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                    Maksimal Kuota Responden <span style={{ color: '#f43f5e' }}>*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder="Contoh: 100"
-                    value={newFormMaxQuota}
-                    onChange={(e) => {
-                      setNewFormMaxQuota(e.target.value);
-                      clearFieldError('newFormMaxQuota');
-                    }}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: `1.5px solid ${formErrors.newFormMaxQuota ? '#f43f5e' : 'var(--input-border)'}`, color: 'var(--text-main)', fontSize: '0.85rem' }}
-                  />
-                  {renderFieldError('newFormMaxQuota')}
-                </div>
-              )}
-            </div>
-
-            {/* Option: Hubungkan ke Event / Acara */}
-            <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(255, 255, 255, 0.02)', padding: '12px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-card)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem', color: newFormIsEventConnected ? 'var(--mandiri-gold)' : 'var(--text-muted)' }}>
-                <input
-                  type="checkbox"
-                  checked={newFormIsEventConnected}
-                  onChange={(e) => {
-                    setNewFormIsEventConnected(e.target.checked);
-                    if (!e.target.checked) {
-                      setNewFormEventId('');
-                      clearFieldError('newFormEventId');
-                    }
-                  }}
-                />
-                <span>🎪 Hubungkan Formulir ini ke Acara / Event</span>
-              </label>
-              <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginLeft: '24px' }}>
-                {newFormIsEventConnected
-                  ? 'Aktif: Formulir ini akan menggantikan form RSVP standar pada modal event terkait, dan pendaftar formulir ini akan dianalisis di statistik & undian doorprize event.'
-                  : 'Nonaktif: Formulir mandiri biasa yang tidak terikat secara khusus pada event kalender.'}
-              </span>
-              {newFormIsEventConnected && (
-                <div style={{ marginLeft: '24px', marginTop: '2px', maxWidth: '420px' }}>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                    Pilih Acara / Event Terhubung <span style={{ color: '#f43f5e' }}>*</span>
-                  </label>
-                  <select
-                    value={newFormEventId}
-                    onChange={(e) => {
-                      setNewFormEventId(e.target.value);
-                      clearFieldError('newFormEventId');
-                    }}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: `1.5px solid ${formErrors.newFormEventId ? '#f43f5e' : 'var(--input-border)'}`, color: 'var(--text-main)', fontSize: '0.85rem' }}
-                  >
-                    <option value="">-- Pilih Event yang Ada di Database --</option>
-                    {(() => {
-                      const targetTenure = newFormTenureId || activeTenure?.id;
-                      const filteredEvents = (events || []).filter((evt: any) => {
-                        const evtTenure = evt.tenureId || divisions.find((d: any) => d.id === evt.divisionId)?.tenureId;
-                        return !targetTenure || !evtTenure || evtTenure === targetTenure;
-                      });
-
-                      if (filteredEvents.length === 0) {
-                        return <option value="" disabled>-- Belum ada acara pada periode kepengurusan ini --</option>;
-                      }
-
-                      return filteredEvents.map((evt: any) => {
-                        const existingConnectedForm = (forms || []).find((f: any) =>
-                          (f.isEventConnected || f.fields?.[0]?._isEventConnected) &&
-                          String(f.eventId || f.fields?.[0]?._eventId) === String(evt.id)
-                        );
-                        return (
-                          <option key={evt.id} value={evt.id}>
-                            {evt.title} ({evt.startDate ? formatToIndonesianDate(evt.startDate.split('T')[0]) : (evt.date || 'Tanpa Tanggal')})
-                            {existingConnectedForm ? ` ⚠️ (Sedang terhubung ke: "${existingConnectedForm.title}")` : ''}
-                          </option>
-                        );
-                      });
-                    })()}
-                  </select>
-                  {renderFieldError('newFormEventId')}
-
-                  {(() => {
-                    if (!newFormEventId) return null;
-                    const conflictForm = (forms || []).find((f: any) =>
-                      (f.isEventConnected || f.fields?.[0]?._isEventConnected) &&
-                      String(f.eventId || f.fields?.[0]?._eventId) === String(newFormEventId)
-                    );
-                    if (!conflictForm) return null;
-                    return (
-                      <div
-                        style={{
-                          marginTop: '8px',
-                          padding: '8px 12px',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'rgba(245, 158, 11, 0.12)',
-                          border: '1px solid rgba(245, 158, 11, 0.35)',
-                          color: '#fbbf24',
-                          fontSize: '0.78rem',
-                          lineHeight: '1.45',
-                          wordBreak: 'break-word'
-                        }}
-                      >
-                        <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '2px' }}>
-                          <span>⚠️ Pengalihan Koneksi Acara (Smart Takeover)</span>
-                        </div>
-                        Acara ini saat ini sedang terhubung ke formulir <strong>"{conflictForm.title}"</strong>. Menyimpan formulir baru ini akan <strong>mengalihkan koneksi acara secara otomatis</strong> ke formulir ini. Formulir <em>"{conflictForm.title}"</em> otomatis kembali menjadi formulir mandiri tanpa menghapus data pendaftar yang sudah masuk.
-                      </div>
-                    );
-                  })()}
-
-                  {/* Option: Butuh Pengundian Doorprize */}
-                  <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed var(--border-card)' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.84rem', color: newFormIsLuckyDraw ? 'var(--mandiri-gold)' : 'var(--text-muted)' }}>
-                      <input
-                        type="checkbox"
-                        checked={newFormIsLuckyDraw}
-                        onChange={(e) => setNewFormIsLuckyDraw(e.target.checked)}
-                      />
-                      <span>🎁 Butuh Pengundian Doorprize (Lucky Draw)</span>
-                    </label>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginLeft: '24px', display: 'block', marginTop: '3px' }}>
-                      {newFormIsLuckyDraw
-                        ? 'Aktif: Tombol statistik di modal event akan memuat opsi Undian Doorprize, dan modul undian Lucky Draw akan ditampilkan pada halaman statistik acara.'
-                        : 'Nonaktif: Hanya menampilkan statistik & analitik pendaftar. Modul dan tombol undian doorprize disembunyikan.'}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
-              <button
-                type="submit"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'var(--mandiri-gold)',
-                  color: '#040914',
-                  padding: '9px 20px',
-                  borderRadius: 'var(--radius-full)',
-                  fontWeight: 800,
-                  fontSize: '0.85rem',
-                  border: 'none',
-                  cursor: 'pointer'
-                }}
-              >
-                <Plus size={16} />
-                <span>Publikasikan Form</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Existing Forms List with Search, Filter & Pagination */}
-          <div>
-            {(() => {
-              const ADMIN_FORMS_PER_PAGE = 6;
-              const filteredForms = forms.filter((f: any) => {
-                const q = formSearchQuery.trim().toLowerCase();
-                const matchesSearch = !q ||
-                  (f.title || '').toLowerCase().includes(q) ||
-                  (f.subtitle || '').toLowerCase().includes(q) ||
-                  (f.category || '').toLowerCase().includes(q);
-                const fTenure = f.tenureId || f.tenure_id || (f.fields?.[0]?._tenureId) || '';
-                const matchesTenure = formTenureFilter === 'all' || fTenure === formTenureFilter;
-                const matchesCat = formCatFilter === 'all' || f.category === formCatFilter;
-                const matchesStat = formStatusFilter === 'all' ||
-                  (formStatusFilter === 'open' && Boolean(f.isOpen)) ||
-                  (formStatusFilter === 'closed' && !Boolean(f.isOpen));
-                return matchesSearch && matchesTenure && matchesCat && matchesStat;
-              });
-
-              const totalAdminFormPages = Math.ceil(filteredForms.length / ADMIN_FORMS_PER_PAGE) || 1;
-              const safeAdminFormPage = Math.min(Math.max(1, formPage), totalAdminFormPages);
-              const paginatedForms = filteredForms.slice(
-                (safeAdminFormPage - 1) * ADMIN_FORMS_PER_PAGE,
-                safeAdminFormPage * ADMIN_FORMS_PER_PAGE
-              );
-
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                      Daftar Formulir ({filteredForms.length} dari {forms.length}):
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flex: '1 1 360px', justifyContent: 'flex-end' }}>
-                      <div style={{ position: 'relative', flex: '1 1 180px', maxWidth: '240px' }}>
-                        <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
-                        <input
-                          type="text"
-                          placeholder="Cari formulir..."
-                          value={formSearchQuery}
-                          onChange={(e) => {
-                            setFormSearchQuery(e.target.value);
-                            setFormPage(1);
-                          }}
-                          style={{
-                            width: '100%',
-                            padding: '7px 10px 7px 30px',
-                            borderRadius: 'var(--radius-full)',
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--border-card)',
-                            color: 'var(--text-main)',
-                            fontSize: '0.78rem'
-                          }}
-                        />
-                      </div>
-
-                      <select
-                        value={formTenureFilter}
-                        onChange={(e) => {
-                          setFormTenureFilter(e.target.value);
-                          setFormPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Periode</option>
-                        {tenures.map((t: any) => (
-                          <option key={t.id} value={t.id}>
-                            Periode {t.code || t.title}{t.isActive ? ' (Aktif)' : ''}
-                          </option>
-                        ))}
-                      </select>
-
-                      <select
-                        value={formCatFilter}
-                        onChange={(e) => {
-                          setFormCatFilter(e.target.value);
-                          setFormPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Kategori</option>
-                        <option value="Kegiatan & Event">Kegiatan & Event</option>
-                        <option value="Rekrutmen">Rekrutmen & Oprec</option>
-                        <option value="Turnamen & Olahraga">Turnamen & Olahraga</option>
-                        <option value="Survei & Aspirasi">Survei & Aspirasi</option>
-                        <option value="Workshop & Sharing">Workshop & Sharing</option>
-                      </select>
-
-                      <select
-                        value={formStatusFilter}
-                        onChange={(e) => {
-                          setFormStatusFilter(e.target.value);
-                          setFormPage(1);
-                        }}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--border-card)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.76rem',
-                          fontWeight: 600
-                        }}
-                      >
-                        <option value="all">Semua Status</option>
-                        <option value="open">● Dibuka di Web</option>
-                        <option value="closed">○ Ditutup</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {filteredForms.length === 0 ? (
-                    <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-dim)', background: 'rgba(255,255,255,0.02)', borderRadius: 'var(--radius-sm)', fontSize: '0.84rem' }}>
-                      Tidak ada formulir yang cocok dengan pencarian / filter.
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      {paginatedForms.map((f: any) => {
-                        const subCount = submissions.filter((s: any) => s.formId === f.id).length;
-                        return (
-                <div key={f.id} style={{
-                  padding: '16px 20px',
-                  background: 'rgba(255,255,255,0.03)',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-card)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '16px',
-                  flexWrap: 'wrap'
-                }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: '240px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span className="badge-cyan" style={{ fontSize: '0.68rem' }}>{f.category || 'Formulir'}</span>
-                      {(() => {
-                        const formTenure = tenures.find((t: any) => t.id === f.tenureId);
-                        if (formTenure) {
-                          return (
-                            <span style={{ fontSize: '0.65rem', background: 'rgba(56, 189, 248, 0.1)', color: 'var(--neon-cyan)', border: '1px solid rgba(56, 189, 248, 0.3)', padding: '2px 7px', borderRadius: '4px', fontWeight: 600 }}>
-                              📅 {formTenure.code || formTenure.title}
-                            </span>
-                          );
-                        }
-                        return null;
-                      })()}
-                      <strong style={{ color: 'var(--text-main)', fontSize: '0.96rem' }}>{f.title}</strong>
-                      {f.requiresTracking !== false ? (
-                        <span className="badge-gold" style={{ fontSize: '0.65rem' }}>🎯 Tracking Aktif</span>
-                      ) : (
-                        <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.08)', color: 'var(--text-muted)', padding: '2px 7px', borderRadius: '4px' }}>📋 Form Reguler</span>
-                      )}
-                      {(() => {
-                        const uniqueCount = (f.fields || []).filter((fld: any) => fld.isUnique).length;
-                        if (uniqueCount > 0) {
-                          return (
-                            <span
-                              style={{
-                                fontSize: '0.65rem',
-                                background: 'rgba(6, 182, 212, 0.14)',
-                                color: 'var(--neon-cyan)',
-                                border: '1px solid rgba(6, 182, 212, 0.4)',
-                                padding: '2px 7px',
-                                borderRadius: '4px',
-                                fontWeight: 700
-                              }}
-                              title={`Formulir ini memiliki ${uniqueCount} pertanyaan dengan validasi unik (anti-duplikat)`}
-                            >
-                              🛡️ {uniqueCount} Unik
-                            </span>
-                          );
-                        }
-                        return null;
-                      })()}
-                      {f.showAnnouncement ? (
-                        <span style={{ fontSize: '0.65rem', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.4)', padding: '2px 7px', borderRadius: '4px', fontWeight: 700 }}>
-                          🎉 Pengumuman Aktif
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: '0.65rem', background: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-dim)', border: '1px solid var(--border-card)', padding: '2px 7px', borderRadius: '4px' }}>
-                          🔒 Pengumuman Tertutup
-                        </span>
-                      )}
-                      {f.isLimited && (
-                        <span style={{
-                          fontSize: '0.65rem',
-                          background: subCount >= (f.maxQuota || 0)
-                            ? (isDark ? 'rgba(244, 63, 94, 0.15)' : '#ffe4e6')
-                            : (isDark ? 'rgba(6, 182, 212, 0.15)' : '#e0f2fe'),
-                          color: subCount >= (f.maxQuota || 0)
-                            ? (isDark ? '#f43f5e' : '#be123c')
-                            : (isDark ? '#06b6d4' : '#0369a1'),
-                          border: `1px solid ${subCount >= (f.maxQuota || 0)
-                            ? (isDark ? 'rgba(244, 63, 94, 0.4)' : '#fca5a5')
-                            : (isDark ? 'rgba(6, 182, 212, 0.4)' : '#7dd3fc')}`,
-                          padding: '2px 7px',
-                          borderRadius: '4px',
-                          fontWeight: 700
-                        }}>
-                          {subCount >= (f.maxQuota || 0) ? `🔒 Kuota Penuh (${subCount}/${f.maxQuota})` : `👥 Kuota: ${subCount}/${f.maxQuota} Terisi`}
-                        </span>
-                      )}
-                      {(() => {
-                        const dl = getDeadlineStatus(f.deadline);
-                        if (dl.isExpired) {
-                          return <span className="badge-red" style={{ fontSize: '0.65rem' }}>Expired (Lewat Batas)</span>;
-                        }
-                        if (dl.isToday) {
-                          return <span className="badge-gold" style={{ fontSize: '0.65rem' }}>⚠️ Hari Terakhir!</span>;
-                        }
-                        return null;
-                      })()}
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      Deadline: {f.deadline ? formatDeadlineWib(f.deadline) : 'Tanpa batas waktu'} • {f.fields?.length || 0} Pertanyaan • <strong>{subCount} Data Pengisian</strong>
-                    </div>
-                    {f.updatedAt && (
-                      <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-                        {formatLastUpdatedWib(f.updatedAt)}
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    {/* Copy Direct Link */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const url = `${getPublicBaseUrl()}/?form=${encodeURIComponent(f.id)}#form`;
-                        navigator.clipboard?.writeText(url);
-                        showToast(`Link langsung formulir "${f.title}" berhasil disalin!`);
-                      }}
-                      style={{
-                        padding: '6px 10px',
-                        background: 'rgba(56, 189, 248, 0.12)',
-                        border: '1px solid var(--neon-cyan)',
-                        color: 'var(--neon-cyan)',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: '0.74rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}
-                      title="Salin link langsung ke formulir ini untuk dibagikan"
-                    >
-                      <Share2 size={12} />
-                      <span>Salin Link</span>
-                    </button>
-
-                    {/* Share to WhatsApp */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const url = `${getPublicBaseUrl()}/?form=${encodeURIComponent(f.id)}#form`;
-                        const dl = f.deadline ? formatDeadlineWib(f.deadline) : 'Tanpa batas waktu';
-                        const text = `📋 *Formulir Registrasi CNT IT APD*\n*${f.title}*\n⏳ Batas Pengisian: ${dl}\n\nSilakan isi formulir melalui tautan resmi berikut:\n${url}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-                      }}
-                      style={{
-                        padding: '6px 10px',
-                        background: 'rgba(37, 211, 102, 0.12)',
-                        border: '1px solid rgba(37, 211, 102, 0.4)',
-                        color: '#25D366',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: '0.74rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}
-                      title="Bagikan formulir ini ke WhatsApp"
-                    >
-                      <MessageCircle size={12} />
-                      <span>WhatsApp</span>
-                    </button>
-
-                    {/* Switch Buka/Tutup */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (onUpdateForm) {
-                          onUpdateForm({ ...f, isOpen: !f.isOpen });
-                        }
-                      }}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '0.74rem',
-                        fontWeight: 700,
-                        border: 'none',
-                        cursor: 'pointer',
-                        background: f.isOpen ? 'rgba(16, 185, 129, 0.15)' : 'rgba(244, 63, 94, 0.15)',
-                        color: f.isOpen ? '#10b981' : '#f43f5e'
-                      }}
-                    >
-                      {f.isOpen ? '● Dibuka di Web' : '○ Ditutup'}
-                    </button>
-
-                    {/* Toggle Pengumuman Terpilih */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (onUpdateForm) {
-                          const nextShow = !f.showAnnouncement;
-                          onUpdateForm({ ...f, showAnnouncement: nextShow });
-                          showToast(nextShow ? `Papan pengumuman terpilih untuk "${f.title}" diaktifkan!` : `Papan pengumuman terpilih untuk "${f.title}" disembunyikan.`);
-                        }
-                      }}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '0.74rem',
-                        fontWeight: 700,
-                        border: 'none',
-                        cursor: 'pointer',
-                        background: f.showAnnouncement ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.06)',
-                        color: f.showAnnouncement ? '#10b981' : 'var(--text-muted)'
-                      }}
-                      title="Klik untuk mengubah visibilitas papan pengumuman peserta terpilih di web"
-                    >
-                      {f.showAnnouncement ? '🎉 Pengumuman: Tampil' : '🔒 Pengumuman: Tertutup'}
-                    </button>
-
-                    {/* Edit Form */}
-                    <button
-                      type="button"
-                      onClick={() => setEditingItem({ type: 'form', item: { ...f } })}
-                      style={{
-                        padding: '6px 10px',
-                        background: 'rgba(255,184,0,0.12)',
-                        border: '1px solid var(--mandiri-gold)',
-                        color: 'var(--mandiri-gold)',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: '0.76rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}
-                    >
-                      <Edit2 size={13} />
-                      <span>Edit</span>
-                    </button>
-
-                    {/* Delete Form */}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteFormClick(f)}
-                      style={{
-                        padding: '6px 10px',
-                        background: 'rgba(244,63,94,0.12)',
-                        border: '1px solid #f43f5e',
-                        color: '#f43f5e',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: '0.76rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}
-                    >
-                      <Trash2 size={13} />
-                      <span>Hapus</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {totalAdminFormPages > 1 && (
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            padding: '12px 16px',
-            background: 'rgba(255, 255, 255, 0.02)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-card)'
-          }}>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              Menampilkan <strong>{(safeAdminFormPage - 1) * ADMIN_FORMS_PER_PAGE + 1} - {Math.min(safeAdminFormPage * ADMIN_FORMS_PER_PAGE, filteredForms.length)}</strong> dari <strong>{filteredForms.length}</strong> formulir
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                disabled={safeAdminFormPage === 1}
-                onClick={() => setFormPage((p: any) => Math.max(1, p - 1))}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--border-card)',
-                  color: safeAdminFormPage === 1 ? 'var(--text-dim)' : 'var(--text-main)',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  cursor: safeAdminFormPage === 1 ? 'not-allowed' : 'pointer',
-                  opacity: safeAdminFormPage === 1 ? 0.45 : 1
-                }}
-              >
-                <ChevronLeft size={14} />
-                <span>Sebelumnya</span>
-              </button>
-              {Array.from({ length: totalAdminFormPages }, (_, i) => i + 1).map((pg) => {
-                const isActive = pg === safeAdminFormPage;
-                return (
-                  <button
-                    key={pg}
-                    type="button"
-                    onClick={() => setFormPage(pg)}
-                    style={{
-                      minWidth: '28px',
-                      height: '28px',
-                      padding: '0 6px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: isActive ? 'var(--mandiri-gold)' : 'var(--input-bg)',
-                      color: isActive ? '#040914' : 'var(--text-main)',
-                      border: isActive ? 'none' : '1px solid var(--border-card)',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {pg}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                disabled={safeAdminFormPage === totalAdminFormPages}
-                onClick={() => setFormPage((p: any) => Math.min(totalAdminFormPages, p + 1))}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--border-card)',
-                  color: safeAdminFormPage === totalAdminFormPages ? 'var(--text-dim)' : 'var(--text-main)',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  cursor: safeAdminFormPage === totalAdminFormPages ? 'not-allowed' : 'pointer',
-                  opacity: safeAdminFormPage === totalAdminFormPages ? 0.45 : 1
-                }}
-              >
-                <span>Selanjutnya</span>
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-        )}
+        </AdminField>
       </div>
-    );
-  })()}
-</div>
+      <AdminField id="admin-form-subtitle" label="Deskripsi singkat">
+        <input {...fieldProps('admin-form-subtitle')} type="text" value={newFormSubtitle} placeholder="Tujuan singkat pendaftaran" onChange={(e) => setNewFormSubtitle(e.target.value)} />
+      </AdminField>
+      <AdminField id="admin-form-notes" label="Pesan setelah mengirim" hint="Opsional; ditampilkan ke peserta setelah berhasil mengirim (mis. tautan grup WhatsApp). Tautan bisa diklik.">
+        <textarea {...fieldProps('admin-form-notes', null, 'resize-y leading-relaxed')} rows={3} value={newFormNotes}
+          placeholder="Mis. Terima kasih sudah mendaftar! Gabung grup koordinasi: https://chat.whatsapp.com/…" onChange={(e) => setNewFormNotes(e.target.value)} />
+      </AdminField>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <Switch checked={newFormRequiresTracking} onChange={setNewFormRequiresTracking} label="Pelacakan status pendaftaran"
+          description={newFormRequiresTracking
+            ? 'Peserta mendapat ID pendaftaran dan bisa memantau status seleksi di situs.'
+            : 'Formulir biasa (kuesioner, absensi, survei) tanpa pelacakan status.'} />
+        <Switch checked={newFormShowAnnouncement} onChange={setNewFormShowAnnouncement} label="Umumkan peserta diterima"
+          description={newFormShowAnnouncement
+            ? 'Peserta berstatus Diterima ditampilkan di papan pengumuman halaman formulir.'
+            : 'Hasil seleksi tidak dipublikasikan di halaman formulir.'} />
+        <div className="flex flex-col gap-3">
+          <Switch checked={newFormIsLimited} label="Batasi kuota responden"
+            onChange={(next) => { setNewFormIsLimited(next); if (!next) { setNewFormMaxQuota(''); clearFieldError('newFormMaxQuota'); } }}
+            description={newFormIsLimited ? 'Formulir tertutup otomatis saat kuota terpenuhi.' : 'Tanpa batas kuota; hanya dibatasi tenggat.'} />
+          {newFormIsLimited && (
+            <AdminField id="admin-form-quota" label="Kuota maksimal" required error={err('newFormMaxQuota')}>
+              <input {...fieldProps('admin-form-quota', err('newFormMaxQuota'))} type="number" min="1" inputMode="numeric" value={newFormMaxQuota} placeholder="Mis. 100"
+                onChange={(e) => { setNewFormMaxQuota(e.target.value); clearFieldError('newFormMaxQuota'); }} />
+            </AdminField>
+          )}
         </div>
+        <div className="flex flex-col gap-3">
+          <Switch checked={newFormIsEventConnected} label="Hubungkan ke acara"
+            onChange={(next) => { setNewFormIsEventConnected(next); if (!next) { setNewFormEventId(''); clearFieldError('newFormEventId'); } }}
+            description={newFormIsEventConnected
+              ? 'Menggantikan RSVP standar di acara terkait; pendaftar masuk statistik dan undian acara.'
+              : 'Formulir mandiri, tidak terikat ke acara di kalender.'} />
+          {newFormIsEventConnected && <>
+            <AdminField id="admin-form-event" label="Acara terhubung" required error={err('newFormEventId')}>
+              <select {...fieldProps('admin-form-event', err('newFormEventId'), 'cursor-pointer')} value={newFormEventId} disabled={eventOptions.length === 0}
+                onChange={(e) => { setNewFormEventId(e.target.value); clearFieldError('newFormEventId'); }}>
+                {eventOptions.length === 0 ? <option value="">Belum ada acara di periode ini</option> : <>
+                  <option value="">Pilih acara…</option>
+                  {eventOptions.map((evt: any) => {
+                    const existing = connectedFormFor(forms, evt.id);
+                    return (
+                      <option key={evt.id} value={evt.id}>
+                        {evt.title} ({evt.startDate ? formatToIndonesianDate(evt.startDate.split('T')[0]) : (evt.date || 'tanpa tanggal')}){existing ? ` · terhubung ke “${existing.title}”` : ''}
+                      </option>
+                    );
+                  })}
+                </>}
+              </select>
+            </AdminField>
+            {conflictForm && (
+              <Notice tone="warning" title="Koneksi acara akan dialihkan">
+                Acara ini sedang terhubung ke formulir <strong>“{conflictForm.title}”</strong>. Menyimpan formulir baru akan mengalihkan koneksi ke formulir ini;
+                formulir lama kembali menjadi formulir mandiri tanpa menghapus data pendaftarnya.
+              </Notice>
+            )}
+            <Switch checked={newFormIsLuckyDraw} onChange={setNewFormIsLuckyDraw} label="Undian doorprize"
+              description={newFormIsLuckyDraw ? 'Halaman statistik acara memuat modul undian.' : 'Hanya statistik pendaftar; modul undian disembunyikan.'} />
+          </>}
+        </div>
+      </div>
+      <Button type="submit" variant="gold" className="self-end" icon={<Plus size={16} aria-hidden="true" />}>Terbitkan formulir</Button>
+    </AdminFormBox>
+  );
+}
+
+function FormList() {
+  const {
+    formCatFilter, formPage, formSearchQuery, formStatusFilter, formTenureFilter, forms, handleDeleteFormClick, onUpdateForm, setEditingItem, setFormCatFilter,
+    setFormPage, setFormSearchQuery, setFormStatusFilter, setFormTenureFilter, showToast, submissions, tenures
+  } = useAdminPortal();
+
+  const filtered = forms.filter((f: any) => {
+    const q = formSearchQuery.trim().toLowerCase();
+    const matchesSearch = !q || [f.title, f.subtitle, f.category].some((v) => String(v || '').toLowerCase().includes(q));
+    const fTenure = f.tenureId || f.tenure_id || (f.fields?.[0]?._tenureId) || '';
+    const matchesTenure = formTenureFilter === 'all' || fTenure === formTenureFilter;
+    const matchesCat = formCatFilter === 'all' || f.category === formCatFilter;
+    const matchesStat = formStatusFilter === 'all' || (formStatusFilter === 'open' && Boolean(f.isOpen)) || (formStatusFilter === 'closed' && !f.isOpen);
+    return matchesSearch && matchesTenure && matchesCat && matchesStat;
+  });
+  const totalPages = Math.ceil(filtered.length / PER_PAGE) || 1;
+  const page = Math.min(Math.max(1, formPage), totalPages);
+  const items = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <AdminListHeader title={`Daftar formulir (${filtered.length} dari ${forms.length})`}>
+        <AdminSearch id="admin-form-search" label="Cari formulir" value={formSearchQuery} placeholder="Cari judul atau kategori"
+          onChange={(v) => { setFormSearchQuery(v); setFormPage(1); }} />
+        <AdminSelect id="admin-form-tenure-filter" label="Saring periode" value={formTenureFilter} onChange={(v) => { setFormTenureFilter(v); setFormPage(1); }}>
+          <option value="all">Semua periode</option>
+          {tenures.map((t: any) => <option key={t.id} value={t.id}>Periode {t.code || t.title}{t.isActive ? ' (aktif)' : ''}</option>)}
+        </AdminSelect>
+        <AdminSelect id="admin-form-cat-filter" label="Saring kategori" value={formCatFilter} onChange={(v) => { setFormCatFilter(v); setFormPage(1); }}>
+          <option value="all">Semua kategori</option>
+          {FORM_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+        </AdminSelect>
+        <AdminSelect id="admin-form-status-filter" label="Saring status" value={formStatusFilter} onChange={(v) => { setFormStatusFilter(v); setFormPage(1); }}>
+          <option value="all">Semua status</option>
+          <option value="open">Dibuka</option>
+          <option value="closed">Ditutup</option>
+        </AdminSelect>
+      </AdminListHeader>
+      {filtered.length === 0 ? <AdminEmpty>Tidak ada formulir yang cocok dengan pencarian atau filter.</AdminEmpty> : (
+        <AdminList label="Daftar formulir">
+          {items.map((f: any) => {
+            const subCount = submissions.filter((s: any) => s.formId === f.id).length;
+            const formTenure = tenures.find((t: any) => t.id === f.tenureId);
+            const uniqueCount = (f.fields || []).filter((fld: any) => fld.isUnique).length;
+            const dl = getDeadlineStatus(f.deadline);
+            const quotaFull = f.isLimited && subCount >= (f.maxQuota || 0);
+            return (
+              <AdminRow key={f.id} muted={!f.isOpen} actionsBelow actions={<>
+                <RowAction icon={<Link2 size={14} aria-hidden="true" />} label={`Salin tautan formulir: ${f.title}`}
+                  onClick={() => { navigator.clipboard?.writeText(formUrl(f)); showToast(`Link langsung formulir "${f.title}" berhasil disalin!`); }}>Salin tautan</RowAction>
+                <RowAction icon={<MessageCircle size={14} aria-hidden="true" />} label={`Bagikan ke WhatsApp: ${f.title}`}
+                  onClick={() => {
+                    const deadline = f.deadline ? formatDeadlineWib(f.deadline) : 'Tanpa batas waktu';
+                    const text = `📋 *Formulir Registrasi CNT IT APD*\n*${f.title}*\n⏳ Batas Pengisian: ${deadline}\n\nSilakan isi formulir melalui tautan resmi berikut:\n${formUrl(f)}`;
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+                  }}>WhatsApp</RowAction>
+                {onUpdateForm && <>
+                  <RowAction icon={f.isOpen ? <Lock size={14} aria-hidden="true" /> : <LockOpen size={14} aria-hidden="true" />}
+                    label={`${f.isOpen ? 'Tutup' : 'Buka'} formulir: ${f.title}`}
+                    onClick={() => onUpdateForm({ ...f, isOpen: !f.isOpen })}>{f.isOpen ? 'Tutup' : 'Buka'}</RowAction>
+                  <RowAction icon={<Megaphone size={14} aria-hidden="true" />} label={`${f.showAnnouncement ? 'Sembunyikan' : 'Tampilkan'} pengumuman: ${f.title}`}
+                    onClick={() => {
+                      const nextShow = !f.showAnnouncement;
+                      onUpdateForm({ ...f, showAnnouncement: nextShow });
+                      showToast(nextShow ? `Papan pengumuman terpilih untuk "${f.title}" diaktifkan!` : `Papan pengumuman terpilih untuk "${f.title}" disembunyikan.`);
+                    }}>{f.showAnnouncement ? 'Sembunyikan pengumuman' : 'Umumkan'}</RowAction>
+                </>}
+                <RowAction icon={<Edit2 size={14} aria-hidden="true" />} label={`Edit formulir: ${f.title}`}
+                  onClick={() => setEditingItem({ type: 'form', item: { ...f } })}>Edit</RowAction>
+                <RowAction danger icon={<Trash2 size={14} aria-hidden="true" />} label={`Hapus formulir: ${f.title}`} onClick={() => handleDeleteFormClick(f)}>Hapus</RowAction>
+              </>}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusChip tone={f.isOpen ? 'success' : 'neutral'}>{f.isOpen ? 'Dibuka' : 'Ditutup'}</StatusChip>
+                  <StatusChip tone="navy">{f.category || 'Formulir'}</StatusChip>
+                  {formTenure && <StatusChip tone="neutral">{formTenure.code || formTenure.title}</StatusChip>}
+                  {dl.isExpired && <StatusChip tone="danger">Lewat tenggat</StatusChip>}
+                  {!dl.isExpired && dl.isToday && <StatusChip tone="gold">Hari terakhir</StatusChip>}
+                </div>
+                <h4 className="m-0 mt-2 text-[1rem] font-extrabold leading-snug text-ink">{f.title}</h4>
+                <p className="m-0 mt-1 text-[0.86rem] text-muted">
+                  Tenggat {f.deadline ? formatDeadlineWib(f.deadline) : 'tanpa batas waktu'} · {f.fields?.length || 0} pertanyaan · <strong className="text-ink">{subCount} isian</strong>
+                  {f.isLimited ? <> · kuota <strong className="text-ink">{subCount}/{f.maxQuota}</strong>{quotaFull ? ' (penuh)' : ''}</> : null}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <StatusChip tone={f.requiresTracking !== false ? 'gold' : 'neutral'}>{f.requiresTracking !== false ? 'Pelacakan status' : 'Formulir biasa'}</StatusChip>
+                  <StatusChip tone={f.showAnnouncement ? 'success' : 'neutral'}>{f.showAnnouncement ? 'Pengumuman tampil' : 'Pengumuman tertutup'}</StatusChip>
+                  {uniqueCount > 0 && <StatusChip tone="neutral">{uniqueCount} isian unik</StatusChip>}
+                </div>
+                {f.updatedAt && <p className="m-0 mt-2 text-[0.78rem] text-dim">{formatLastUpdatedWib(f.updatedAt)}</p>}
+              </AdminRow>
+            );
+          })}
+        </AdminList>
       )}
-    </>
+      <Pagination page={page} total={totalPages} count={filtered.length} perPage={PER_PAGE} noun="formulir" label="Halaman formulir" onChange={setFormPage} />
+    </div>
   );
 }
