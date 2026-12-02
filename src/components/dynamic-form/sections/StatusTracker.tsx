@@ -1,6 +1,8 @@
-import { Search, X } from 'lucide-react';
+import { Award, Search, X } from 'lucide-react';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
-import { Card, Chip, Eyebrow, Notice, fieldClass } from '../../../ui';
+import { ButtonLink, Card, Chip, Eyebrow, Notice, fieldClass } from '../../../ui';
+import { certificateUrl, useAppNavigate } from '../../../lib/appNavigation';
+import RegistrationQr from '../../shared/RegistrationQr';
 import { useDynamicFormContext } from '../DynamicFormContext';
 import { submissionStatus } from './formUi';
 
@@ -9,6 +11,7 @@ export default function StatusTracker() {
     dynamicSearchKeysString, forms, hasConfiguredIndex, isTracking, matchedSubmissions, setStatusQuery, statusQuery,
     trackingActiveForms, trimmedStatusQuery
   } = useDynamicFormContext();
+  const navigateTo = useAppNavigate();
   if (trackingActiveForms.length === 0) return null;
 
   const keyHint = hasConfiguredIndex ? `${dynamicSearchKeysString} lengkap atau ID pendaftaran (sub-…)` : 'ID pendaftaran (sub-…)';
@@ -76,6 +79,8 @@ export default function StatusTracker() {
             const status = submissionStatus(sub.status || 'Baru Masuk');
             const identity = Object.values(sub.data || {}).slice(0, 3).map((v) => String(v)).filter(Boolean).join(' · ');
             const submittedAt = formatWibTimestamp(sub.createdAt || sub.submittedAt).exact || sub.submittedAt || sub.createdAt;
+            const subForm = forms.find((f: any) => f.id === sub.formId);
+            const forEvent = Boolean(subForm?.isEventConnected) && !['Rejected', 'Ditolak'].includes(sub.status);
             return (
               <article key={sub.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -97,6 +102,15 @@ export default function StatusTracker() {
                   <p className="m-0 text-[0.86rem] italic text-muted">
                     Belum ada catatan dari panitia. Cek lagi secara berkala untuk jadwal wawancara atau pengumuman seleksi.
                   </p>
+                )}
+                {forEvent && (
+                  <div className="flex flex-col items-center gap-3 border-t border-line pt-4 sm:flex-row sm:items-start sm:justify-between">
+                    <RegistrationQr code={sub.id} compact />
+                    <div className="flex max-w-[40ch] flex-col gap-2 text-center sm:text-left">
+                      <p className="m-0 text-[0.9rem] text-muted">Tunjukkan QR ini saat check-in di lokasi acara. Setelah hadir, e-sertifikat bisa diunduh di sini bila panitia menyediakannya.</p>
+                      <ButtonLink href={certificateUrl(sub.id)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigateTo(certificateUrl(sub.id)); }} size="sm" variant="secondary" icon={<Award size={15} aria-hidden="true" />}>Lihat e-sertifikat</ButtonLink>
+                    </div>
+                  </div>
                 )}
               </article>
             );

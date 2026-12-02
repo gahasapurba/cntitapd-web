@@ -68,7 +68,9 @@ async function newPage(theme, width, session) {
   let blocked = [];
   if (session) ({ blocked } = await useAdminSession(page, await buildFixtures({ formId: FORM, eventId: EVENT }), {
     // Lucky draw on, so the doorprize view (with the participant table) can be audited too.
-    overrideRow: (table, row) => (table === 'forms' && row.id === FORM ? { ...row, is_lucky_draw: true } : row)
+    overrideRow: (table, row) => (table === 'forms' && row.id === FORM ? { ...row, is_lucky_draw: true } : table === 'events' && row.id === EVENT ? { ...row, certificate_enabled: true } : row),
+    // Issued certificate for the certificate page (read RPC answered locally)
+    fakeRpc: { get_certificate: ({ p_registration_id }) => ({ data: [{ status: 'issued', registration_id: p_registration_id, participant_name: 'Peserta Uji 03', event_id: EVENT, event_title: 'Townhall IT APD', event_start: '2026-11-17T09:00', event_end: '2026-11-17T11:00', event_location: 'Auditorium Uji', checked_in_at: new Date().toISOString(), signer_name: 'Ketua Uji', signer_title: 'Culture Network Team' }] }) }
   }));
   return { page, errors, blocked };
 }
@@ -136,6 +138,13 @@ try {
       await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Tampilan"] button')].find(b => b.textContent.includes('Undian'))?.click());
       await page.waitForSelector('#draw-people-title', { timeout: 5000 }).catch(() => {});
       await audit(page, `event lucky draw + participants (${theme})`);
+      await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Tampilan"] button')].find(b => b.textContent.includes('Check-in'))?.click());
+      await page.waitForSelector('#checkin-title', { timeout: 5000 }).catch(() => {});
+      await audit(page, `event check-in (${theme})`);
+      await page.goto(`${BASE}/?sertifikat=sub-uji-03#sertifikat`, { waitUntil: 'networkidle2', timeout: 45000 });
+      await page.waitForSelector('#cert-verified', { timeout: 15000 }).catch(() => {});
+      await sleep(800);
+      await audit(page, `e-certificate (${theme})`);
       check(`no writes attempted (${theme})`, blocked.length === 0, JSON.stringify(blocked));
       check(`no page errors on admin pages (${theme})`, errors.length === 0, JSON.stringify(errors));
       await page.close();

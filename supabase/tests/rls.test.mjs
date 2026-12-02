@@ -243,5 +243,51 @@ await asRole('authenticated', DIV, async () => {
 });
 ok('4C-3: division admin change was recorded', Number((await db.query(`SELECT count(*) n FROM admin_activity_log WHERE actor_email = 'div@x.id'`)).rows[0].n) >= 1);
 
+// --- Fase 4C-4: check-in + e-certificate ---
+await db.exec(`RESET ROLE;
+  INSERT INTO public.forms (id, title, fields) VALUES ('form-legacy','Townhall (format lama)',
+    '[{"id":"f-nama","label":"Nama Lengkap","_isEventConnected":true,"_eventId":"evt-pub"},{"id":"f-nip","label":"Nomor Induk Pegawai (NIP)"}]');
+  INSERT INTO public.submissions (id, form_id, data, status) VALUES
+    ('sub-cert-1','form-legacy','{"f-nama":" Budi Santoso ","f-nip":"1990 0101 2020"}','Submitted'),
+    ('sub-cert-rej','form-legacy','{"f-nama":"Ditolak","f-nip":"777788889999"}','Rejected');
+  INSERT INTO public.event_rsvps (id, event_id, attendee_name) VALUES ('rsvp-cert-1','evt-pub','Tamu Rsvp');`);
+await asRole('anon', null, async () => {
+  await expectErr('4C-4: anon cannot check people in', `SELECT * FROM check_in_registration('evt-pub','sub-cert-1')`, /permission denied/);
+  const c = (await db.query(`SELECT status, event_title FROM get_certificate('sub-cert-1')`)).rows[0];
+  ok('4C-4: certificate is not issued while the event has certificates off', c?.status === 'not_enabled' && Boolean(c.event_title) && c.participant_name === undefined, JSON.stringify(c));
+  const none = (await db.query(`SELECT * FROM get_certificate('sub-tidak-ada-123')`)).rows.length;
+  ok('4C-4: unknown registration id returns nothing', none === 0);
+});
+await asRole('authenticated', DIV, async () => {
+  await expectErr('4C-4: admin of another division cannot check in', `SELECT * FROM check_in_registration('evt-pub','sub-cert-1')`, /NOT_AUTHORIZED/);
+});
+await asRole('authenticated', SUPER, async () => {
+  const q = async (code) => (await db.query(`SELECT * FROM check_in_registration('evt-pub', $1)`, [code])).rows[0];
+  const a = await q('199001012020');
+  ok('4C-4: check-in by NIP digits on a legacy-linked form', a.status === 'checked_in' && a.kind === 'submission' && a.registration_id === 'sub-cert-1', JSON.stringify(a));
+  const b = await q('SUB-CERT-1');
+  ok('4C-4: repeated check-in (by id, any case) reports "already"', b.status === 'already' && b.registration_id === 'sub-cert-1', JSON.stringify(b));
+  ok('4C-4: rejected registrations are not matched', (await q('777788889999')).status === 'not_found');
+  ok('4C-4: unknown code is not found', (await q('tidak-ada')).status === 'not_found');
+  const r = await q('rsvp-cert-1');
+  ok('4C-4: RSVP check-in by id', r.status === 'checked_in' && r.kind === 'rsvp', JSON.stringify(r));
+  await db.exec(`UPDATE events SET certificate_enabled = true, certificate_signer_name = 'Ketua CNT', certificate_signer_title = 'Ketua' WHERE id = 'evt-pub'`);
+});
+await asRole('anon', null, async () => {
+  const c = (await db.query(`SELECT status, participant_name, event_title, signer_name, checked_in_at FROM get_certificate('sub-cert-1')`)).rows[0];
+  ok('4C-4: certificate issued after check-in, with the trimmed name and signer', c.status === 'issued' && c.participant_name === 'Budi Santoso' && c.signer_name === 'Ketua CNT' && c.checked_in_at, JSON.stringify(c));
+  const r = (await db.query(`SELECT status, participant_name FROM get_certificate('rsvp-cert-1')`)).rows[0];
+  ok('4C-4: RSVP certificate uses the attendee name', r.status === 'issued' && r.participant_name === 'Tamu Rsvp', JSON.stringify(r));
+  const rej = (await db.query(`SELECT * FROM get_certificate('sub-cert-rej')`)).rows.length;
+  ok('4C-4: rejected registration gets no certificate', rej === 0);
+});
+await asRole('authenticated', SUPER, async () => {
+  await db.exec(`SELECT undo_check_in('evt-pub','sub-cert-1')`);
+});
+await asRole('anon', null, async () => {
+  const c = (await db.query(`SELECT status, participant_name FROM get_certificate('sub-cert-1')`)).rows[0];
+  ok('4C-4: after undo the certificate is withheld and no name is returned', c.status === 'not_checked_in' && c.participant_name === null, JSON.stringify(c));
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

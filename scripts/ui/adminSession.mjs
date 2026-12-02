@@ -41,7 +41,7 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
       else data[f.id] = i === 0 && f.type === 'text' ? `Peserta Uji ${n}` : (f.type === 'text' ? `Peserta Uji ${n}` : `Isian uji ${n}`);
     }
     const created = new Date(now - (count - i) * 3600_000).toISOString();
-    return { id: `sub-uji-${n}`, form_id: formId, data, files: {}, status: i % 5 === 0 ? 'Accepted' : 'Submitted', admin_notes: '', sort_order: i, created_at: created, updated_at: created, checked_in_at: null, checked_in_by: null };
+    return { id: `sub-uji-${n}`, form_id: formId, data, files: {}, status: i % 5 === 0 ? 'Accepted' : 'Submitted', admin_notes: '', sort_order: i, created_at: created, updated_at: created, checked_in_at: null, draw_excluded: false };
   });
   const eventRsvps = Array.from({ length: rsvps }, (_, i) => ({
     id: `rsvp-uji-${i + 1}`, event_id: eventId, department_id: departments[i % departments.length].id, attendee_name: `Tamu Uji ${i + 1}`,
@@ -66,7 +66,7 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
  * `fakeWrites` lists tables (or 'storage' for file uploads) whose writes get a local success answer
  * instead of being aborted, to test success paths. Such requests never leave the browser; `faked`
  * records them ({ method, path, table, body } or { method, path, bytes, type }).
- * `fakeRpc` maps a write RPC name to a function (body) => ({ data } | { error: 'CODE' }); the call is answered
+ * `fakeRpc` maps an RPC name (write or read) to a function (body) => ({ data } | { error: 'CODE' }); the call is answered
  * locally and recorded in `faked` as { rpc, body }.
  */
 export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites = [], fakeRpc = {} } = {}) {
@@ -114,7 +114,7 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
       return json(req, Array.isArray(body) ? body : [body], 201);
     }
     const rpcName = isRpc ? path.split('?')[0].replace('/rest/v1/rpc/', '') : '';
-    if (writeRpc && fakeRpc[rpcName]) {
+    if (isRpc && fakeRpc[rpcName]) {
       let body = {};
       try { body = JSON.parse(req.postData() || '{}'); } catch {}
       faked.push({ rpc: rpcName, body });

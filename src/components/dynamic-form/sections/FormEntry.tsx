@@ -4,6 +4,7 @@ import { getUnifiedFormQuota } from '../../../utils/quotaUtils';
 import { Button, Card, Chip, Eyebrow, Notice, cn, fieldClass } from '../../../ui';
 import { DEFAULT_FILE_ACCEPT, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../dynamicFormShared';
 import { useDynamicFormContext } from '../DynamicFormContext';
+import RegistrationQr from '../../shared/RegistrationQr';
 
 /** Instructions the committee wrote for after submitting (e.g. a WhatsApp group link). */
 function PostSubmissionNotes() {
@@ -86,7 +87,9 @@ function SubmittedView() {
           </div>
           <Notice tone="warning" title="Simpan ID ini" className="w-full max-w-[560px]">
             ID pendaftaran dipakai untuk memantau progres seleksi, verifikasi berkas, dan catatan panitia lewat <strong>Cek status pendaftaran</strong> di halaman ini.
+            {currentForm?.isEventConnected && <> Setelah acara, e-sertifikat (bila disediakan panitia) juga diambil dari sana.</>}
           </Notice>
+          {currentForm?.isEventConnected && lastSubmittedId && <RegistrationQr code={lastSubmittedId} />}
           <PostSubmissionNotes />
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="secondary" onClick={resetForm}>Kirim formulir lainnya</Button>

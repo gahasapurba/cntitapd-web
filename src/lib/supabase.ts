@@ -261,6 +261,9 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       row.is_public = Boolean(item.isPublic);
       row.category = catVal;
       row.peserta = pesertaVal;
+      row.certificate_enabled = Boolean(item.certificateEnabled);
+      row.certificate_signer_name = item.certificateSignerName || '';
+      row.certificate_signer_title = item.certificateSignerTitle || '';
       return row;
     },
     fromDb: (row: DbRow<'events'>) => ({
@@ -285,6 +288,9 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       description: row.description,
       totalRab: Number(row.total_rab || 0),
       status: row.status || 'Upcoming',
+      certificateEnabled: Boolean(row.certificate_enabled),
+      certificateSignerName: row.certificate_signer_name || '',
+      certificateSignerTitle: row.certificate_signer_title || '',
       createdAt: row.created_at || null,
       updatedAt: row.updated_at || row.created_at || null
     })
@@ -540,7 +546,9 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       data: row.data || {},
       files: row.files || {},
       drawExcluded: Boolean(row.draw_excluded),
-      drawExcludedAt: row.draw_excluded_at || null
+      drawExcludedAt: row.draw_excluded_at || null,
+      // Read-only here: written only by check_in_registration / undo_check_in (never by saveRow).
+      checkedInAt: row.checked_in_at || null
     })
   },
 
@@ -597,6 +605,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       squadUnit: row.department || row.department_id || row.squad_unit || '',
       attendanceMode: row.attendance_mode || 'Hadir Onsite',
       notes: row.notes || '',
+      checkedInAt: row.checked_in_at || null,
       submittedAt: row.created_at || row.submitted_at || '',
       createdAt: row.created_at || '',
       updatedAt: row.updated_at || row.created_at || null
@@ -1407,4 +1416,64 @@ export async function fetchActivityLog(offset = 0, limit = 500): Promise<Activit
     label: r.label || '',
     changedFields: Array.isArray(r.changed_fields) ? r.changed_fields : []
   }));
+}
+
+// ============================================================================
+// CHECK-IN & E-CERTIFICATES (Fase 4C-4)
+// ============================================================================
+export interface CheckInResult {
+  status: 'checked_in' | 'already' | 'not_found';
+  kind: 'submission' | 'rsvp' | null;
+  registrationId: string | null;
+  checkedInAt: string | null;
+}
+
+/** Marks attendance by registration id (QR) or search-index / NIP value. Admins of the event only. */
+export async function checkInRegistration(eventId: string, code: string): Promise<CheckInResult> {
+  const rows = await callRpc('check_in_registration', { p_event_id: eventId, p_code: code });
+  const row = (rows || [])[0];
+  return {
+    status: (row?.status as CheckInResult['status']) || 'not_found',
+    kind: (row?.kind as CheckInResult['kind']) || null,
+    registrationId: row?.registration_id || null,
+    checkedInAt: row?.checked_in_at || null
+  };
+}
+
+export function undoCheckIn(eventId: string, registrationId: string) {
+  return callRpc('undo_check_in', { p_event_id: eventId, p_registration_id: registrationId });
+}
+
+export interface CertificateInfo {
+  status: 'issued' | 'not_checked_in' | 'not_enabled';
+  registrationId: string;
+  participantName: string;
+  eventId: string;
+  eventTitle: string;
+  eventStart: string;
+  eventEnd: string;
+  eventLocation: string;
+  checkedInAt: string | null;
+  signerName: string;
+  signerTitle: string;
+}
+
+/** Public: the certificate for a registration id, or null when the id is unknown. */
+export async function fetchCertificate(registrationId: string): Promise<CertificateInfo | null> {
+  const rows = await callRpc('get_certificate', { p_registration_id: registrationId });
+  const r = (rows || [])[0];
+  if (!r) return null;
+  return {
+    status: r.status as CertificateInfo['status'],
+    registrationId: r.registration_id,
+    participantName: r.participant_name || '',
+    eventId: r.event_id,
+    eventTitle: r.event_title || '',
+    eventStart: r.event_start || '',
+    eventEnd: r.event_end || '',
+    eventLocation: r.event_location || '',
+    checkedInAt: r.checked_in_at || null,
+    signerName: r.signer_name || '',
+    signerTitle: r.signer_title || ''
+  };
 }

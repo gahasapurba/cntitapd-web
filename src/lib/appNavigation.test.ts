@@ -20,7 +20,8 @@ describe('URL scheme (shared links, QR posters and bookmarks keep working)', () 
     ['/#admin', { tab: 'admin', formId: null, eventId: null, galleryId: null }],
     ['/#program', { tab: 'event', formId: null, eventId: null, galleryId: null }],
     ['/#oprec', { tab: 'form', formId: null, eventId: null, galleryId: null }],
-    ['/#tidak-ada', { tab: 'home', formId: null, eventId: null, galleryId: null }]
+    ['/#tidak-ada', { tab: 'home', formId: null, eventId: null, galleryId: null }],
+    ['/?sertifikat=sub-abc#sertifikat', { tab: 'sertifikat', formId: null, eventId: null, galleryId: null, certificateId: 'sub-abc' }]
   ])('parses %s', (url, expected) => {
     expect(parseLocationRoute(loc(url))).toEqual(expected);
   });
@@ -35,6 +36,7 @@ describe('URL scheme (shared links, QR posters and bookmarks keep working)', () 
     expect(buildTabUrl({ tab: 'program' }, '/')).toBe('/#event');
     expect(buildTabUrl({ tab: 'oprec' }, '/')).toBe('/#form');
     expect(buildTabUrl({ tab: 'nope' }, '/')).toBe('/#home');
+    expect(buildTabUrl({ tab: 'sertifikat', certificateId: 'sub a' }, '/')).toBe('/?sertifikat=sub%20a#sertifikat');
   });
 });
 

@@ -8,6 +8,7 @@ import EventSummaryCard from './sections/EventSummaryCard';
 import ViewSwitcher from './sections/ViewSwitcher';
 import StatsView from './sections/StatsView';
 import LuckyDrawView from './sections/LuckyDrawView';
+import CheckInView from './checkin/CheckInView';
 import LatestWinnersModal from './sections/LatestWinnersModal';
 import ResetDrawModal from './sections/ResetDrawModal';
 import DeleteWinnerModal from './sections/DeleteWinnerModal';
@@ -42,6 +43,7 @@ export default function EventStatsPage(props: Record<string, any>) {
         <EventSummaryCard />
         <ViewSwitcher />
         <StatsView />
+        <CheckInView />
         <LuckyDrawView />
       </div>
       <LatestWinnersModal />

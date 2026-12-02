@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router';
  *   /#<tab>                     a public page (home, organisasi, event, ...)
  *   /?event=<id>#event          event detail      /?form=<id>#form       a form
  *   /?gallery=<id>#galeri       a gallery         /?stats=<id>#event-stats
+ *   /?sertifikat=<registration id>#sertifikat     an e-certificate (also its verification page)
  *   /admin  (or /#admin)        the admin portal
  */
 
@@ -23,7 +24,7 @@ export function isPageVisible(pageVisibility: Record<string, unknown>, id: strin
   if (id === 'aspirasi' && pageVisibility.aspirasi === undefined) return pageVisibility.kudos !== false;
   return pageVisibility[id] !== false;
 }
-export const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats'];
+export const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'sertifikat'];
 
 export interface LocationLike {
   pathname: string;
@@ -36,6 +37,8 @@ export interface AppRoute {
   formId: string | null;
   eventId: string | null;
   galleryId: string | null;
+  /** Registration id on /?sertifikat=… */
+  certificateId?: string | null;
 }
 
 function normalizePath(pathname: string): string {
@@ -54,6 +57,10 @@ export function parseLocationRoute({ pathname, search, hash }: LocationLike): Ap
 
   if (normalizePath(pathname) === '/admin' || hashTab === 'admin') {
     return { tab: 'admin', formId, eventId, galleryId };
+  }
+  const certificateParam = params.get('sertifikat');
+  if (certificateParam) {
+    return { tab: 'sertifikat', formId: null, eventId: null, galleryId: null, certificateId: certificateParam };
   }
   if (statsParam || hashTab === 'event-stats') {
     return { tab: 'event-stats', formId: null, eventId: statsParam || eventId, galleryId: null };
@@ -86,15 +93,20 @@ export interface TabTarget {
   formId?: string | null;
   eventId?: string | null;
   galleryId?: string | null;
+  certificateId?: string | null;
 }
 
+/** Link to a participant's e-certificate (and its public verification page). */
+export const certificateUrl = (registrationId: string) => `/?sertifikat=${encodeURIComponent(registrationId)}#sertifikat`;
+
 /** Builds the URL for a page, with the same precedence the old `setCurrentTab` used. */
-export function buildTabUrl({ tab, formId = null, eventId = null, galleryId = null }: TabTarget, currentPathname: string): string {
+export function buildTabUrl({ tab, formId = null, eventId = null, galleryId = null, certificateId = null }: TabTarget, currentPathname: string): string {
   let targetTab = tab;
   if (targetTab === 'program') targetTab = 'event';
   if (targetTab === 'oprec') targetTab = 'form';
   if (!VALID_TABS.includes(targetTab)) targetTab = 'home';
 
+  if (targetTab === 'sertifikat' && certificateId) return certificateUrl(certificateId);
   if (formId) return `/?form=${encodeURIComponent(formId)}#form`;
   if (targetTab === 'event-stats') return `/?stats=${encodeURIComponent(eventId || '')}#event-stats`;
   if (eventId) return `/?event=${encodeURIComponent(eventId)}#event`;

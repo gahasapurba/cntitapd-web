@@ -226,6 +226,8 @@ export function useProgram({
     if (!rsvpModalEvent || isSubmittingRsvp) return;
     setConfirmRsvpOpen(false);
     setIsSubmittingRsvp(true);
+    // RSVP id shown as the check-in QR after a successful send (true when no id came back)
+    let rsvpId = '';
     if (onAddEventRsvp) {
       try {
         const stored = await onAddEventRsvp({
@@ -236,6 +238,7 @@ export function useProgram({
           notes: rsvpNotes.trim()
         });
         setModalAttendees(prev => [stored, ...prev]);
+        rsvpId = stored?.id || '';
       } catch (err) {
         console.error(err);
         setIsSubmittingRsvp(false);
@@ -244,7 +247,7 @@ export function useProgram({
       }
     }
 
-    setRsvpSuccess(true);
+    setRsvpSuccess(rsvpId || true);
     setRsvpName('');
     setRsvpDepartmentId('');
     setRsvpNotes('');

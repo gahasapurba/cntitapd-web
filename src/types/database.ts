@@ -223,6 +223,7 @@ export type Database = {
         Row: {
           attendance_mode: string
           attendee_name: string
+          checked_in_at: string | null
           created_at: string | null
           department_id: string | null
           event_id: string
@@ -245,6 +246,7 @@ export type Database = {
         Update: {
           attendance_mode?: string
           attendee_name?: string
+          checked_in_at?: string | null
           created_at?: string | null
           department_id?: string | null
           event_id?: string
@@ -273,6 +275,9 @@ export type Database = {
       events: {
         Row: {
           category: string | null
+          certificate_enabled: boolean
+          certificate_signer_name: string
+          certificate_signer_title: string
           created_at: string | null
           description: string | null
           division_id: string | null
@@ -293,6 +298,9 @@ export type Database = {
         }
         Insert: {
           category?: string | null
+          certificate_enabled?: boolean
+          certificate_signer_name?: string
+          certificate_signer_title?: string
           created_at?: string | null
           description?: string | null
           division_id?: string | null
@@ -313,6 +321,9 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          certificate_enabled?: boolean
+          certificate_signer_name?: string
+          certificate_signer_title?: string
           created_at?: string | null
           description?: string | null
           division_id?: string | null
@@ -752,6 +763,7 @@ export type Database = {
       submissions: {
         Row: {
           admin_notes: string | null
+          checked_in_at: string | null
           created_at: string | null
           data: Json | null
           draw_excluded: boolean
@@ -764,6 +776,7 @@ export type Database = {
         }
         Insert: {
           admin_notes?: string | null
+          checked_in_at?: string | null
           created_at?: string | null
           data?: Json | null
           draw_excluded?: boolean
@@ -776,6 +789,7 @@ export type Database = {
         }
         Update: {
           admin_notes?: string | null
+          checked_in_at?: string | null
           created_at?: string | null
           data?: Json | null
           draw_excluded?: boolean
@@ -890,6 +904,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_in_registration: {
+        Args: { p_code: string; p_event_id: string }
+        Returns: { checked_in_at: string | null; kind: string | null; registration_id: string | null; status: string }[]
+      }
+      get_certificate: {
+        Args: { p_registration_id: string }
+        Returns: {
+          checked_in_at: string | null
+          event_end: string | null
+          event_id: string
+          event_location: string | null
+          event_start: string | null
+          event_title: string
+          participant_name: string | null
+          registration_id: string
+          signer_name: string | null
+          signer_title: string | null
+          status: string
+        }[]
+      }
+      undo_check_in: {
+        Args: { p_event_id: string; p_registration_id: string }
+        Returns: undefined
+      }
       assign_admin_role: {
         Args: {
           p_display_name?: string

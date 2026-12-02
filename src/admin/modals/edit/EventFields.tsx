@@ -115,6 +115,21 @@ export default function EventFields({ activeTenure, divisions, editingItem, setE
         <Switch checked={Boolean(it.isPublic)} onChange={(v: boolean) => set({ isPublic: v })} label="Tampilkan di situs publik"
           description="Jika mati, acara berstatus draf dan hanya terlihat di portal admin." />
       </div>
+      <fieldset className="m-0 flex flex-col gap-3 rounded-2xl border border-line p-4">
+        <legend className="px-1 text-[0.9rem] font-bold text-ink">E-sertifikat kehadiran</legend>
+        <Switch checked={Boolean(it.certificateEnabled)} onChange={(v: boolean) => set({ certificateEnabled: v })} label="Terbitkan e-sertifikat"
+          description="Peserta yang sudah check-in di lokasi bisa mengunduh sertifikat (PDF/PNG) dari Cek status pendaftaran. Sertifikat memuat QR verifikasi." />
+        {it.certificateEnabled && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AdminField id="edit-ev-cert-signer" label="Nama penanda tangan" hint="Kosongkan untuk memakai “Culture Network Team”">
+              <input {...fieldProps('edit-ev-cert-signer')} type="text" maxLength={80} value={it.certificateSignerName || ''} onChange={(ev) => set({ certificateSignerName: ev.target.value })} />
+            </AdminField>
+            <AdminField id="edit-ev-cert-title" label="Jabatan penanda tangan" hint="Mis. Ketua Culture Network Team">
+              <input {...fieldProps('edit-ev-cert-title')} type="text" maxLength={80} value={it.certificateSignerTitle || ''} onChange={(ev) => set({ certificateSignerTitle: ev.target.value })} />
+            </AdminField>
+          </div>
+        )}
+      </fieldset>
     </>
   );
 }

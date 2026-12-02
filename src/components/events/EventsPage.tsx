@@ -3,6 +3,8 @@ import {
   ExternalLink, EyeOff, LayoutGrid, Link2, Lock, MapPin, Send, Share2, Users
 } from 'lucide-react';
 import { useProgram } from './useProgram';
+import RegistrationQr from '../shared/RegistrationQr';
+import { certificateUrl } from '../../lib/appNavigation';
 import EventCalendarView from '../EventCalendarView';
 import { formatWibEventRange, isEventPassed, formatDeadlineWib, getDeadlineStatus } from '../../utils/dateUtils';
 import { getUnifiedEventAttendees } from '../../utils/quotaUtils';
@@ -400,6 +402,15 @@ export default function EventsPage(props: AppItem) {
                           <p role="status" className="m-0 flex items-start gap-2 rounded-xl bg-kolaboratif-tint p-3 text-[0.88rem] font-semibold text-kolaboratif-ink">
                             <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Kehadiran Anda tercatat.
                           </p>
+                        )}
+                        {typeof rsvpSuccess === 'string' && rsvpSuccess && (
+                          <div className="flex flex-col gap-2">
+                            <RegistrationQr code={rsvpSuccess} compact />
+                            <p className="m-0 text-center text-[0.84rem] text-muted">
+                              Simpan QR ini dan tunjukkan kepada panitia saat tiba di lokasi.
+                              {rsvpModalEvent?.certificateEnabled && <> Setelah check-in, e-sertifikat dapat dibuka di <a className="font-bold text-navy-ink underline" href={certificateUrl(rsvpSuccess)}>tautan sertifikat Anda</a>.</>}
+                            </p>
+                          </div>
                         )}
                         <form onSubmit={handleOpenConfirmRsvp} noValidate className="grid gap-3 sm:grid-cols-2">
                           <label className="flex flex-col gap-1.5 text-[0.86rem] font-semibold text-ink">

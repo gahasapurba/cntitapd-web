@@ -167,7 +167,8 @@ function Registrants({ s }: { s: R }) {
 export default function StatsView() {
   const s = useRegistrationStats() as R;
   const { activeView, isFormClosed, isLuckyDrawEnabled } = s;
-  if (isLuckyDrawEnabled && activeView !== 'stats') return null;
+  // Falls back to statistics if the draw view is open but the draw was switched off
+  if (activeView !== 'stats' && !(activeView === 'luckydraw' && !isLuckyDrawEnabled)) return null;
   return (
     <Container className="flex flex-col gap-6">
       <div className={cn('grid items-start gap-6', !isFormClosed && 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
