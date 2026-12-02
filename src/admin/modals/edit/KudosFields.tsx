@@ -1,54 +1,29 @@
-import React from 'react';
 import { AKHLAK_VALUES, DEFAULT_AKHLAK_VALUE } from '../../../utils/akhlak';
-import { useAdminPortal } from '../../AdminPortalContext';
+import { AdminField, fieldProps } from '../../AdminUi';
+import { patcher } from './editKit';
 
 export default function KudosFields({ editingItem, setEditingItem }: { editingItem: any; setEditingItem: any }) {
-
+  if (editingItem.type !== 'kudos') return null;
+  const set = patcher(editingItem, setEditingItem);
+  const it = editingItem.item;
   return (
     <>
-      {editingItem.type === 'kudos' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Nama Pengirim</label>
-                  <input
-                    type="text"
-                    value={editingItem.item.sender || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, sender: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Nama Penerima</label>
-                  <input
-                    type="text"
-                    value={editingItem.item.recipient || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, recipient: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Kategori Nilai Budaya</label>
-                  <select
-                    value={editingItem.item.category || DEFAULT_AKHLAK_VALUE}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, category: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  >
-                    {AKHLAK_VALUES.map(v => (
-                      <option key={v.value} value={v.value}>{v.value} ({v.description})</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Pesan Apresiasi</label>
-                  <textarea
-                    rows={4}
-                    value={editingItem.item.message || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, message: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem', resize: 'vertical' }}
-                  />
-                </div>
-              </div>
-            )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AdminField id="edit-kudos-sender" label="Pengirim">
+          <input {...fieldProps('edit-kudos-sender')} type="text" value={it.sender || ''} onChange={(e) => set({ sender: e.target.value })} />
+        </AdminField>
+        <AdminField id="edit-kudos-recipient" label="Penerima" required>
+          <input {...fieldProps('edit-kudos-recipient')} type="text" value={it.recipient || ''} onChange={(e) => set({ recipient: e.target.value })} />
+        </AdminField>
+      </div>
+      <AdminField id="edit-kudos-category" label="Nilai AKHLAK">
+        <select {...fieldProps('edit-kudos-category', null, 'cursor-pointer')} value={it.category || DEFAULT_AKHLAK_VALUE} onChange={(e) => set({ category: e.target.value })}>
+          {AKHLAK_VALUES.map((v) => <option key={v.value} value={v.value}>{v.value} ({v.description})</option>)}
+        </select>
+      </AdminField>
+      <AdminField id="edit-kudos-message" label="Pesan apresiasi" required>
+        <textarea {...fieldProps('edit-kudos-message', null, 'resize-y leading-relaxed')} rows={4} value={it.message || ''} onChange={(e) => set({ message: e.target.value })} />
+      </AdminField>
     </>
   );
 }

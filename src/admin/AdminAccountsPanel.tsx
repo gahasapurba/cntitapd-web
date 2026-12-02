@@ -1,23 +1,15 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ShieldCheck, Trash2, UserPlus, Loader2 } from 'lucide-react';
+import { ShieldCheck, Trash2 } from 'lucide-react';
 import { listAdminProfiles, assignAdminRole, revokeAdminRole, type AdminProfile, type AppItem } from '../lib/supabase';
 import { adminAccountSchema, type AdminAccountValues } from './validation/schemas';
+import { Button, Dialog, Notice } from '../ui';
+import { AdminEmpty, AdminField, AdminFormBox, AdminList, AdminListHeader, AdminPanel, AdminRow, RowAction, StatusChip, fieldProps } from './AdminUi';
 
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
   division_admin: 'Admin Divisi'
-};
-
-const inputStyle: CSSProperties = {
-  width: '100%',
-  padding: '10px 12px',
-  borderRadius: 'var(--radius-md)',
-  background: 'var(--input-bg)',
-  border: '1px solid var(--border-card)',
-  color: 'var(--text-main)',
-  fontSize: '0.88rem'
 };
 
 /**
@@ -35,6 +27,8 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
   const [isLoading, setIsLoading] = useState(true);
   // Server-side failure (validation messages come from the form below).
   const [error, setError] = useState('');
+  const [revoking, setRevoking] = useState<AdminProfile | null>(null);
+  const [isRevoking, setIsRevoking] = useState(false);
   const {
     register,
     handleSubmit,
@@ -48,7 +42,8 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
     reValidateMode: 'onSubmit'
   });
   const role = watch('role');
-  const validationError = errors.email?.message || errors.divisionId?.message || '';
+  const emailError = errors.email?.message || null;
+  const divisionError = errors.divisionId?.message || null;
 
   const loadAdmins = useCallback(async () => {
     setIsLoading(true);
@@ -83,115 +78,83 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
     () => setError('')
   );
 
-  const handleRevoke = async (admin: AdminProfile) => {
-    if (!window.confirm(`Cabut akses admin untuk ${admin.email}?`)) return;
+  const confirmRevoke = async () => {
+    const admin = revoking;
+    if (!admin) return;
+    setIsRevoking(true);
     try {
       await revokeAdminRole(admin.userId);
       showToast?.(`Akses admin ${admin.email} dicabut`);
+      setRevoking(null);
       await loadAdmins();
     } catch (err) {
       showToast?.((err as Error).message, 'error');
+    } finally {
+      setIsRevoking(false);
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div className="glass-panel" style={{ padding: '22px', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <UserPlus size={20} color="var(--mandiri-blue)" />
-          <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-main)' }}>Beri Akses Admin</h3>
-        </div>
-        <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-          Buat akun terlebih dahulu di Supabase → Authentication → Users, lalu masukkan email akun tersebut di sini.
-          Admin Divisi hanya dapat mengelola pengurus, acara, formulir, pendaftaran, dan galeri divisinya.
-        </p>
-        <form onSubmit={handleAssign} noValidate style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Email akun
-            <input type="email" {...register('email')} placeholder="nama@bankmandiri.co.id" style={inputStyle} autoComplete="off" />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Nama tampilan
-            <input type="text" {...register('displayName')} placeholder="Opsional" style={inputStyle} />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Peran
-            <select {...register('role')} style={inputStyle}>
+    <AdminPanel id="admin-accounts" title="Kelola admin"
+      description="Buat akun terlebih dahulu di Supabase → Authentication → Users, lalu berikan perannya di sini. Admin Divisi hanya dapat mengelola pengurus, acara, formulir, pendaftaran, dan galeri divisinya.">
+      <AdminFormBox title="Beri akses admin" onSubmit={handleAssign}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <AdminField id="admin-acc-email" label="Email akun" required error={emailError}>
+            <input {...fieldProps('admin-acc-email', emailError)} type="email" {...register('email')} placeholder="nama@bankmandiri.co.id" autoComplete="off" />
+          </AdminField>
+          <AdminField id="admin-acc-name" label="Nama tampilan" hint="Opsional">
+            <input {...fieldProps('admin-acc-name')} type="text" {...register('displayName')} autoComplete="off" />
+          </AdminField>
+          <AdminField id="admin-acc-role" label="Peran" required>
+            <select {...fieldProps('admin-acc-role', null, 'cursor-pointer')} {...register('role')}>
               <option value="division_admin">{ROLE_LABELS.division_admin}</option>
               <option value="super_admin">{ROLE_LABELS.super_admin}</option>
             </select>
-          </label>
+          </AdminField>
           {role === 'division_admin' && (
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Divisi
-              <select {...register('divisionId')} style={inputStyle}>
-                <option value="">Pilih divisi</option>
+            <AdminField id="admin-acc-division" label="Divisi" required error={divisionError}>
+              <select {...fieldProps('admin-acc-division', divisionError, 'cursor-pointer')} {...register('divisionId')}>
+                <option value="">Pilih divisi…</option>
                 {divisions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
-            </label>
+            </AdminField>
           )}
-          <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-            <button
-              type="submit"
-              disabled={isSaving}
-              style={{
-                width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                padding: '11px 16px', borderRadius: 'var(--radius-md)', border: 'none', cursor: isSaving ? 'wait' : 'pointer',
-                background: 'var(--mandiri-blue)', color: '#ffffff', fontWeight: 700, opacity: isSaving ? 0.7 : 1
-              }}
-            >
-              {isSaving ? <Loader2 size={16} className="spin" /> : <ShieldCheck size={16} />}
-              Simpan Akses
-            </button>
-          </div>
-        </form>
-        {(validationError || error) && <div role="alert" style={{ color: '#dc2626', fontSize: '0.84rem' }}>{validationError || error}</div>}
-      </div>
+        </div>
+        {error && <Notice tone="danger" title="Akses belum tersimpan"><span role="alert">{error}</span></Notice>}
+        <Button type="submit" variant="gold" className="self-end" loading={isSaving} icon={<ShieldCheck size={16} aria-hidden="true" />}>Simpan akses</Button>
+      </AdminFormBox>
 
-      <div className="glass-panel" style={{ padding: '22px', borderRadius: 'var(--radius-lg)' }}>
-        <h3 style={{ margin: '0 0 14px', fontSize: '1.05rem', color: 'var(--text-main)' }}>Daftar Admin ({admins.length})</h3>
-        {isLoading ? (
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>Memuat daftar admin...</div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div className="flex flex-col gap-4">
+        <AdminListHeader title={`Daftar admin (${admins.length})`} />
+        {isLoading ? <AdminEmpty>Memuat daftar admin…</AdminEmpty> : admins.length === 0 ? <AdminEmpty>Belum ada admin.</AdminEmpty> : (
+          <AdminList label="Daftar admin">
             {admins.map(admin => (
-              <div
-                key={admin.userId}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap',
-                  padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-card)', background: 'var(--bg-card)'
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.9rem' }}>
-                    {admin.displayName || admin.email}
-                    {admin.userId === currentUserId && <span style={{ color: 'var(--text-dim)', fontWeight: 500 }}> (Anda)</span>}
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    {admin.email} • {ROLE_LABELS[admin.role]}
-                    {admin.role === 'division_admin' && ` • ${divisionName(admin.divisionId)}`}
-                  </div>
+              <AdminRow key={admin.userId} actions={admin.userId !== currentUserId && (
+                <RowAction danger icon={<Trash2 size={14} aria-hidden="true" />} label={`Cabut akses ${admin.email}`} onClick={() => setRevoking(admin)}>Cabut akses</RowAction>
+              )}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="m-0 text-[1rem] font-extrabold leading-snug text-ink">{admin.displayName || admin.email}</h4>
+                  <StatusChip tone={admin.role === 'super_admin' ? 'gold' : 'navy'}>{ROLE_LABELS[admin.role] || admin.role}</StatusChip>
+                  {admin.userId === currentUserId && <StatusChip tone="neutral">Anda</StatusChip>}
                 </div>
-                {admin.userId !== currentUserId && (
-                  <button
-                    type="button"
-                    onClick={() => handleRevoke(admin)}
-                    aria-label={`Cabut akses ${admin.email}`}
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 12px',
-                      borderRadius: 'var(--radius-full)', border: '1px solid rgba(244, 63, 94, 0.35)',
-                      background: 'rgba(244, 63, 94, 0.1)', color: '#f43f5e', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer'
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Cabut Akses
-                  </button>
-                )}
-              </div>
+                <p className="m-0 mt-1 break-all text-[0.9rem] text-muted">
+                  {admin.email}{admin.role === 'division_admin' && ` · ${divisionName(admin.divisionId)}`}
+                </p>
+              </AdminRow>
             ))}
-          </div>
+          </AdminList>
         )}
       </div>
-    </div>
+
+      <Dialog open={Boolean(revoking)} onClose={() => !isRevoking && setRevoking(null)} role="alertdialog" size="sm"
+        title="Cabut akses admin?"
+        description={revoking ? <>Akun <strong>{revoking.email}</strong> tidak lagi bisa masuk ke portal admin. Akunnya sendiri tetap ada di Supabase dan aksesnya bisa diberikan lagi.</> : null}
+        footer={<>
+          <Button variant="secondary" onClick={() => setRevoking(null)} disabled={isRevoking} data-autofocus>Batal</Button>
+          <Button variant="danger" onClick={confirmRevoke} loading={isRevoking} icon={<Trash2 size={15} aria-hidden="true" />}>Cabut akses</Button>
+        </>}>
+        {null}
+      </Dialog>
+    </AdminPanel>
   );
 }

@@ -1,129 +1,47 @@
-import React from 'react';
-import { useAdminPortal } from '../../AdminPortalContext';
+import { AdminField, Switch, fieldProps } from '../../AdminUi';
+import { patcher } from './editKit';
 
 export default function DivisionFields({ activeTenure, divisions, editingItem, setEditingItem, tenures }: { activeTenure: any; divisions: any; editingItem: any; setEditingItem: any; tenures: any }) {
-
+  if (editingItem.type !== 'division') return null;
+  const set = patcher(editingItem, setEditingItem);
+  const it = editingItem.item;
+  const focusText = it.rawFocusAreas !== undefined ? it.rawFocusAreas : (Array.isArray(it.focusAreas) ? it.focusAreas.join(', ') : '');
   return (
     <>
-      {editingItem.type === 'division' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="mobile-two-col" style={{ gap: '10px' }}>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Nama Divisi</label>
-                    <input
-                      type="text"
-                      value={editingItem.item.name || ''}
-                      onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, name: e.target.value } })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Periode Kepengurusan</label>
-                    <select
-                      value={editingItem.item.tenureId || activeTenure?.id || ''}
-                      onChange={(e) => {
-                        const newTenure = e.target.value;
-                        const validDivs = divisions.filter((d: any) => d.tenureId === newTenure);
-                        const keepDiv = validDivs.some((d: any) => d.id === editingItem.item.divisionId);
-                        setEditingItem({
-                          ...editingItem,
-                          item: {
-                            ...editingItem.item,
-                            tenureId: newTenure,
-                            divisionId: keepDiv ? editingItem.item.divisionId : undefined
-                          }
-                        });
-                      }}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                    >
-                      {tenures.map((t: any) => (
-                        <option key={t.id} value={t.id}>{t.title || t.code} ({t.code})</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="mobile-two-col" style={{ gap: '10px' }}>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Status Rekrutmen Divisi (Publik)</label>
-                    <select
-                      value={Boolean(editingItem.item.isRecruiting) ? 'open' : 'closed'}
-                      onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, isRecruiting: e.target.value === 'open' } })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                    >
-                      <option value="open">● Membuka Rekrutmen (Rekrutmen Buka)</option>
-                      <option value="closed">○ Ditutup (Badge Hilang di Web)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Warna Identitas Divisi</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input
-                        type="color"
-                        value={editingItem.item.color || '#0284c7'}
-                        onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, color: e.target.value } })}
-                        style={{ width: '40px', height: '36px', border: 'none', background: 'transparent', cursor: 'pointer' }}
-                      />
-                      <input
-                        type="text"
-                        value={editingItem.item.color || '#0284c7'}
-                        onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, color: e.target.value } })}
-                        style={{ flex: 1, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.84rem' }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Motto Divisi</label>
-                  <input
-                    type="text"
-                    value={editingItem.item.motto || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, motto: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Deskripsi Peran</label>
-                  <textarea
-                    rows={3}
-                    value={editingItem.item.description || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, description: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Fokus Area (Pisahkan dengan koma)</label>
-                  <input
-                    type="text"
-                    value={editingItem.item.rawFocusAreas !== undefined ? editingItem.item.rawFocusAreas : (Array.isArray(editingItem.item.focusAreas) ? editingItem.item.focusAreas.join(', ') : '')}
-                    onChange={(e) => {
-                      const textVal = e.target.value;
-                      const parsed = textVal.split(',').map(s => s.trim()).filter(Boolean);
-                      setEditingItem({
-                        ...editingItem,
-                        item: {
-                          ...editingItem.item,
-                          rawFocusAreas: textVal,
-                          focusAreas: parsed
-                        }
-                      });
-                    }}
-                    placeholder="Contoh: Internal Engagement, Wellness, Learning"
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.84rem' }}
-                  />
-                  <div style={{ marginTop: '5px', fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                    {Array.isArray(editingItem.item.focusAreas) && editingItem.item.focusAreas.length > 0 ? (
-                      <span>Fokus aktif ({editingItem.item.focusAreas.length}): <strong style={{ color: 'var(--neon-cyan)' }}>{editingItem.item.focusAreas.join(' • ')}</strong></span>
-                    ) : (
-                      <span>Ketik fokus area dipisahkan koma (contoh: <code>Internal Engagement, Wellness, Learning</code>)</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AdminField id="edit-div-name" label="Nama divisi" required>
+          <input {...fieldProps('edit-div-name')} type="text" value={it.name || ''} onChange={(e) => set({ name: e.target.value })} />
+        </AdminField>
+        <AdminField id="edit-div-tenure" label="Periode kepengurusan">
+          <select {...fieldProps('edit-div-tenure', null, 'cursor-pointer')} value={it.tenureId || activeTenure?.id || ''}
+            onChange={(e) => {
+              const newTenure = e.target.value;
+              const keepDiv = divisions.filter((d: any) => d.tenureId === newTenure).some((d: any) => d.id === it.divisionId);
+              set({ tenureId: newTenure, divisionId: keepDiv ? it.divisionId : undefined });
+            }}>
+            {tenures.map((t: any) => <option key={t.id} value={t.id}>{t.title || t.code} ({t.code})</option>)}
+          </select>
+        </AdminField>
+        <AdminField id="edit-div-color" label="Warna identitas" hint="Format hex, mis. #0284C7">
+          <div className="flex items-center gap-2">
+            <input type="color" aria-label="Pilih warna" value={/^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '#0284c7'}
+              onChange={(e) => set({ color: e.target.value })} className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-line bg-surface p-1" />
+            <input {...fieldProps('edit-div-color')} type="text" value={it.color || '#0284c7'} onChange={(e) => set({ color: e.target.value })} />
+          </div>
+        </AdminField>
+        <AdminField id="edit-div-motto" label="Motto">
+          <input {...fieldProps('edit-div-motto')} type="text" value={it.motto || ''} onChange={(e) => set({ motto: e.target.value })} />
+        </AdminField>
+      </div>
+      <Switch checked={Boolean(it.isRecruiting)} onChange={(next) => set({ isRecruiting: next })} label="Rekrutmen dibuka"
+        description="Bila aktif, label rekrutmen tampil pada divisi ini di situs." />
+      <AdminField id="edit-div-desc" label="Deskripsi peran">
+        <textarea {...fieldProps('edit-div-desc', null, 'resize-y leading-relaxed')} rows={3} value={it.description || ''} onChange={(e) => set({ description: e.target.value })} />
+      </AdminField>
+      <AdminField id="edit-div-focus" label="Fokus area" hint={Array.isArray(it.focusAreas) && it.focusAreas.length > 0 ? `${it.focusAreas.length} fokus: ${it.focusAreas.join(' · ')}` : 'Pisahkan dengan koma'}>
+        <input {...fieldProps('edit-div-focus')} type="text" value={focusText} placeholder="Mis. Internal Engagement, Wellness, Learning"
+          onChange={(e) => set({ rawFocusAreas: e.target.value, focusAreas: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
+      </AdminField>
     </>
   );
 }

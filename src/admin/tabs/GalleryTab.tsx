@@ -7,14 +7,14 @@ import {
 } from '../AdminUi';
 
 const PER_PAGE = 8;
-const DATE_MODES = [
+export const DATE_MODES = [
   { id: 'date', label: 'Satu tanggal' },
   { id: 'dates', label: 'Beberapa tanggal' },
   { id: 'range', label: 'Rentang' },
   { id: 'month', label: 'Bulan' },
   { id: 'year', label: 'Tahun' }
 ];
-const bgUrl = (u: string) => ({ backgroundImage: `url("${String(u).replace(/"/g, '%22')}")` });
+export const bgUrl = (u: string) => ({ backgroundImage: `url("${String(u).replace(/"/g, '%22')}")` });
 
 export default function GalleryTab() {
   const {

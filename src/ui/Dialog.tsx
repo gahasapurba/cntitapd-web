@@ -9,23 +9,25 @@ interface DialogProps {
   title: ReactNode;
   /** Short line under the title. */
   description?: ReactNode;
+  /** Extra class on the backdrop, e.g. a print hook. */
+  overlayClassName?: string;
   /** Small label above the title. */
   eyebrow?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   /** alertdialog for confirmations. */
   role?: 'dialog' | 'alertdialog';
 }
 
-const widths = { sm: 'max-w-[460px]', md: 'max-w-[620px]', lg: 'max-w-[760px]' };
+const widths = { sm: 'max-w-[460px]', md: 'max-w-[620px]', lg: 'max-w-[760px]', xl: 'max-w-[980px]' };
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Open dialogs, innermost last: only the top one reacts to Escape and Tab.
 const stack: string[] = [];
 
 /** Modal dialog: portal, focus trap, Escape to close, focus returns to the opener. */
-export function Dialog({ open, onClose, title, description, eyebrow, children, footer, size = 'md', role = 'dialog' }: DialogProps) {
+export function Dialog({ open, onClose, title, description, eyebrow, children, footer, size = 'md', role = 'dialog', overlayClassName }: DialogProps) {
   const id = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -65,7 +67,7 @@ export function Dialog({ open, onClose, title, description, eyebrow, children, f
 
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-[rgba(6,12,24,0.6)] p-0 sm:items-center sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={cn('fixed inset-0 z-[1000] flex items-end justify-center bg-[rgba(6,12,24,0.6)] p-0 sm:items-center sm:p-6', overlayClassName)} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         ref={panelRef}
         role={role}

@@ -1,83 +1,34 @@
-import React from 'react';
-import { useAdminPortal } from '../../AdminPortalContext';
+import { AdminField, fieldProps } from '../../AdminUi';
+import { patcher } from './editKit';
 
 export default function TenureFields({ editingItem, setEditingItem }: { editingItem: any; setEditingItem: any }) {
-
+  if (editingItem.type !== 'tenure') return null;
+  const set = patcher(editingItem, setEditingItem);
+  const it = editingItem.item;
+  const misi = it.rawMisi !== undefined ? it.rawMisi : (Array.isArray(it.misi) ? it.misi.join('\n') : (it.misi || ''));
   return (
     <>
-      {editingItem.type === 'tenure' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="mobile-two-col" style={{ gap: '10px' }}>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Nama Kepengurusan <span style={{ color: '#f43f5e' }}>*</span></label>
-                    <input
-                      type="text"
-                      value={editingItem.item.title || ''}
-                      onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, title: e.target.value } })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Tagline Budaya</label>
-                    <input
-                      type="text"
-                      value={editingItem.item.themeTagline || ''}
-                      onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, themeTagline: e.target.value } })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                    />
-                  </div>
-                </div>
-                <div className="mobile-two-col" style={{ gap: '10px' }}>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Headline Hero</label>
-                    <input
-                      type="text"
-                      value={editingItem.item.heroHeadline || ''}
-                      onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, heroHeadline: e.target.value } })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Highlight Hero</label>
-                    <input
-                      type="text"
-                      value={editingItem.item.heroHighlight || ''}
-                      onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, heroHighlight: e.target.value } })}
-                      style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Visi CNT IT (Dinamis)</label>
-                  <textarea
-                    rows={3}
-                    value={editingItem.item.visi || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, visi: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem', resize: 'vertical' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Misi CNT IT (1 baris per misi)</label>
-                  <textarea
-                    rows={4}
-                    placeholder="Tulis poin misi (satu baris per misi)..."
-                    value={editingItem.item.rawMisi !== undefined ? editingItem.item.rawMisi : (Array.isArray(editingItem.item.misi) ? editingItem.item.misi.join('\n') : (editingItem.item.misi || ''))}
-                    onChange={(e) => {
-                      const textVal = e.target.value;
-                      setEditingItem({
-                        ...editingItem,
-                        item: {
-                          ...editingItem.item,
-                          rawMisi: textVal,
-                          misi: textVal.split('\n').map(s => s.trim()).filter(Boolean)
-                        }
-                      });
-                    }}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem', resize: 'vertical' }}
-                  />
-                </div>
-              </div>
-            )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AdminField id="edit-tenure-title" label="Nama periode" required>
+          <input {...fieldProps('edit-tenure-title')} type="text" value={it.title || ''} onChange={(e) => set({ title: e.target.value })} />
+        </AdminField>
+        <AdminField id="edit-tenure-tagline" label="Tagline budaya">
+          <input {...fieldProps('edit-tenure-tagline')} type="text" value={it.themeTagline || ''} onChange={(e) => set({ themeTagline: e.target.value })} />
+        </AdminField>
+        <AdminField id="edit-tenure-headline" label="Judul beranda">
+          <input {...fieldProps('edit-tenure-headline')} type="text" value={it.heroHeadline || ''} onChange={(e) => set({ heroHeadline: e.target.value })} />
+        </AdminField>
+        <AdminField id="edit-tenure-highlight" label="Sorotan judul">
+          <input {...fieldProps('edit-tenure-highlight')} type="text" value={it.heroHighlight || ''} onChange={(e) => set({ heroHighlight: e.target.value })} />
+        </AdminField>
+      </div>
+      <AdminField id="edit-tenure-visi" label="Visi">
+        <textarea {...fieldProps('edit-tenure-visi', null, 'resize-y leading-relaxed')} rows={3} value={it.visi || ''} onChange={(e) => set({ visi: e.target.value })} />
+      </AdminField>
+      <AdminField id="edit-tenure-misi" label="Misi" hint="Satu butir misi per baris">
+        <textarea {...fieldProps('edit-tenure-misi', null, 'resize-y leading-relaxed')} rows={4} value={misi} placeholder="Tulis poin misi, satu per baris"
+          onChange={(e) => set({ rawMisi: e.target.value, misi: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) })} />
+      </AdminField>
     </>
   );
 }

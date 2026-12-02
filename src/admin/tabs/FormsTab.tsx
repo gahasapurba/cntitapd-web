@@ -9,7 +9,7 @@ import {
   AdminEmpty, AdminField, AdminFormBox, AdminList, AdminListHeader, AdminPanel, AdminRow, AdminSearch, AdminSelect, RowAction, StatusChip, Switch, fieldProps
 } from '../AdminUi';
 
-const FORM_CATEGORIES = [
+export const FORM_CATEGORIES = [
   { value: 'Kegiatan & Event', label: 'Kegiatan & Event' },
   { value: 'Rekrutmen', label: 'Rekrutmen & Oprec' },
   { value: 'Turnamen & Olahraga', label: 'Turnamen & Olahraga' },

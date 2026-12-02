@@ -1,47 +1,25 @@
-import React from 'react';
-import { useAdminPortal } from '../../AdminPortalContext';
+import { AdminField, fieldProps } from '../../AdminUi';
+import { patcher } from './editKit';
+
+const CATEGORIES = ['Tentang CNT', 'Kegiatan & Event', 'Operasional & Sekben', 'Aspirasi & Usulan', 'Pendaftaran & Oprec', 'Umum'];
 
 export default function FaqFields({ editingItem, setEditingItem }: { editingItem: any; setEditingItem: any }) {
-
+  if (editingItem.type !== 'faq') return null;
+  const set = patcher(editingItem, setEditingItem);
+  const it = editingItem.item;
   return (
     <>
-      {editingItem.type === 'faq' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Kategori Topik</label>
-                  <select
-                    value={editingItem.item.category || 'Umum'}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, category: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  >
-                    <option value="Tentang CNT">Tentang CNT</option>
-                    <option value="Kegiatan & Event">Kegiatan & Event</option>
-                    <option value="Operasional & Sekben">Operasional & Sekben</option>
-                    <option value="Aspirasi & Usulan">Aspirasi & Usulan</option>
-                    <option value="Pendaftaran & Oprec">Pendaftaran & Oprec</option>
-                    <option value="Umum">Umum</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Pertanyaan (Question)</label>
-                  <input
-                    type="text"
-                    value={editingItem.item.question || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, question: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Jawaban Lengkap (Answer)</label>
-                  <textarea
-                    rows={4}
-                    value={editingItem.item.answer || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, item: { ...editingItem.item, answer: e.target.value } })}
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text-main)', fontSize: '0.86rem' }}
-                  />
-                </div>
-              </div>
-            )}
+      <AdminField id="edit-faq-category" label="Kategori">
+        <select {...fieldProps('edit-faq-category', null, 'cursor-pointer')} value={it.category || 'Umum'} onChange={(e) => set({ category: e.target.value })}>
+          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </AdminField>
+      <AdminField id="edit-faq-question" label="Pertanyaan" required>
+        <input {...fieldProps('edit-faq-question')} type="text" value={it.question || ''} onChange={(e) => set({ question: e.target.value })} />
+      </AdminField>
+      <AdminField id="edit-faq-answer" label="Jawaban" required>
+        <textarea {...fieldProps('edit-faq-answer', null, 'resize-y leading-relaxed')} rows={5} value={it.answer || ''} onChange={(e) => set({ answer: e.target.value })} />
+      </AdminField>
     </>
   );
 }

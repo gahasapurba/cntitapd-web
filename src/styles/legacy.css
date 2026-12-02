@@ -491,8 +491,8 @@ select option {
     display: none !important;
   }
 
-  /* When printing, hide all other AdminPortal content */
-  .admin-portal-wrapper > *:not(.executive-report-modal) {
+  /* When the LPJ report dialog is open, print only the dialog (it is portaled to <body>). */
+  body:has(.executive-report-modal) > *:not(.executive-report-modal) {
     display: none !important;
   }
 
@@ -508,11 +508,14 @@ select option {
     --mandiri-blue: #003d79 !important;
     --mandiri-gold: #b45309 !important;
     --neon-cyan: #0284c7 !important;
+    --bg-subtle: #f8fafc !important;
+    --gold-ink: #92400e !important;
   }
 
   body {
     background: #ffffff !important;
     color: #0f172a !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     -webkit-print-color-adjust: exact !important;
@@ -538,6 +541,24 @@ select option {
     height: auto !important;
     z-index: auto !important;
     overflow: visible !important;
+  }
+
+  .executive-report-modal > [role="dialog"],
+  .executive-report-modal > [role="dialog"] > div {
+    position: static !important;
+    display: block !important;
+    max-height: none !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .executive-report-modal button[aria-label="Tutup"] {
+    display: none !important;
   }
 
   .executive-report-container {
