@@ -41,7 +41,7 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
       else data[f.id] = i === 0 && f.type === 'text' ? `Peserta Uji ${n}` : (f.type === 'text' ? `Peserta Uji ${n}` : `Isian uji ${n}`);
     }
     const created = new Date(now - (count - i) * 3600_000).toISOString();
-    return { id: `sub-uji-${n}`, form_id: formId, data, files: {}, status: i % 5 === 0 ? 'Diterima' : 'Submitted', admin_notes: '', sort_order: i, created_at: created, updated_at: created, checked_in_at: null, checked_in_by: null };
+    return { id: `sub-uji-${n}`, form_id: formId, data, files: {}, status: i % 5 === 0 ? 'Accepted' : 'Submitted', admin_notes: '', sort_order: i, created_at: created, updated_at: created, checked_in_at: null, checked_in_by: null };
   });
   const eventRsvps = Array.from({ length: rsvps }, (_, i) => ({
     id: `rsvp-uji-${i + 1}`, event_id: eventId, department_id: departments[i % departments.length].id, attendee_name: `Tamu Uji ${i + 1}`,

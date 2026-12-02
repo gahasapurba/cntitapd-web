@@ -104,6 +104,7 @@ import { DIVISION_ADMIN_TABS, SYNC_BADGE, formatWaPhone } from '../admin/adminSh
 import AdminHeaderBar from './../admin/AdminHeaderBar';
 import AdminSummaryBar from './../admin/AdminSummaryBar';
 import AdminTabNavigation from './../admin/AdminTabNavigation';
+import AdminToast from './../admin/AdminToast';
 import VisibilityTab from './../admin/tabs/VisibilityTab';
 import MembersTab from './../admin/tabs/MembersTab';
 import RolesTab from './../admin/tabs/RolesTab';
@@ -1551,91 +1552,29 @@ export default function AdminPortal({
   // IF NOT AUTHENTICATED: SHOW LOGIN FORM
   if (!isAuthenticated) {
     return (
-      <div style={{ maxWidth: '440px', margin: '40px auto 80px auto', padding: '0 16px', position: 'relative' }}>
-        {/* Floating Toast Notification Banner */}
-        {toast && (
-          <div
-            style={{
-              position: 'fixed',
-              bottom: '24px',
-              right: '24px',
-              zIndex: 1000000,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '13px 20px',
-              borderRadius: 'var(--radius-full)',
-              background: toast.type === 'error' ? 'rgba(244, 63, 94, 0.96)' : 'rgba(16, 185, 129, 0.96)',
-              color: '#ffffff',
-              fontWeight: 800,
-              fontSize: '0.86rem',
-              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
-              border: '1px solid rgba(255,255,255,0.25)',
-              backdropFilter: 'blur(12px)'
-            }}
-          >
-            {toast.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
-            <span>{toast.message}</span>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', padding: '2px' }}
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
-        <button
-          onClick={onBack}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-muted)',
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            marginBottom: '20px'
-          }}
-        >
-          <ArrowLeft size={16} />
-          <span>Kembali ke Beranda Utama</span>
+      <div className="mx-auto flex w-full max-w-[460px] flex-col gap-4 px-4 pb-20 pt-10">
+        <AdminToast toast={toast} onClose={() => setToast(null)} />
+        <button type="button" onClick={onBack}
+          className="inline-flex min-h-9 cursor-pointer items-center gap-2 self-start rounded-xl border-0 bg-transparent px-2 text-[0.86rem] font-bold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-navy">
+          <ArrowLeft size={16} aria-hidden="true" /> Kembali ke situs
         </button>
-
-        <div className="glass-panel" style={{ padding: '36px 32px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <div style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '50%',
-              background: 'rgba(255, 184, 0, 0.15)',
-              border: '1px solid var(--mandiri-gold)',
-              color: 'var(--mandiri-gold)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px auto'
-            }}>
-              <Lock size={24} />
-            </div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)' }}>
-              Portal Pengurus CNT IT APD
-            </h2>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-              Masuk untuk mengelola galeri, event, divisi, form, dll.
-            </p>
+        <section aria-labelledby="admin-login-title" className="overflow-hidden rounded-[24px] border border-line bg-surface">
+          <div className="flex flex-col items-center gap-2 bg-hero px-6 py-7 text-center text-hero-ink">
+            <span className="grid size-12 place-items-center rounded-2xl bg-hero-tile"><Lock size={22} aria-hidden="true" /></span>
+            <h1 id="admin-login-title" className="m-0 text-[1.45rem] font-extrabold">Masuk admin portal</h1>
+            <p className="m-0 text-[0.9rem] text-hero-muted">Khusus pengurus Culture Network Team untuk mengelola acara, formulir, galeri, dan konten.</p>
           </div>
-
-          <AdminLoginForm onLogin={handleLogin} showToast={showToast} />
-        </div>
+          <div className="p-6 sm:p-7">
+            <AdminLoginForm onLogin={handleLogin} showToast={showToast} />
+          </div>
+        </section>
       </div>
     );
   }
 
   // IF AUTHENTICATED: SHOW ADMIN DASHBOARD
   const adminPortalContextValue = {
+    adminProfile,
     faqCategory,
     setFaqCategory,
     activeTab,
@@ -2042,49 +1981,16 @@ export default function AdminPortal({
 
   return (
     <AdminPortalContext.Provider value={adminPortalContextValue}>
-    <div className="admin-portal-wrapper" style={{ maxWidth: '1000px', margin: '0 auto 80px auto', paddingTop: '36px', display: 'flex', flexDirection: 'column', gap: '28px', position: 'relative' }}>
+    <div className="admin-portal-wrapper relative mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-4 pb-20 pt-6 sm:px-6">
       {/* Floating Toast Notification Banner */}
-      {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            right: '24px',
-            zIndex: 1000000,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            padding: '13px 20px',
-            borderRadius: 'var(--radius-full)',
-            background: toast.type === 'error' ? 'rgba(244, 63, 94, 0.96)' : 'rgba(16, 185, 129, 0.96)',
-            color: '#ffffff',
-            fontWeight: 800,
-            fontSize: '0.86rem',
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
-            border: '1px solid rgba(255,255,255,0.25)',
-            backdropFilter: 'blur(12px)'
-          }}
-        >
-          {toast.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', padding: '2px' }}
-          >
-            <X size={15} />
-          </button>
-        </div>
-      )}
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Admin Top Bar */}
+      {/* Admin top bar and summary, then sidebar | tab content */}
       <AdminHeaderBar />
-
-      {/* Executive Summary Analytics Bar */}
       <AdminSummaryBar />
-
-      {/* Tabs */}
+      <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
       <AdminTabNavigation />
+      <div className="flex min-w-0 flex-col gap-6">
 
       {activeTab === 'admins' && isSuperAdmin && (
         <AdminAccountsPanel divisions={divisions} currentUserId={adminProfile?.userId} showToast={showToast} />
@@ -2128,6 +2034,9 @@ export default function AdminPortal({
 
       {/* TAB CONTENT: PUSAT PANDUAN & TANYA JAWAB (FAQ) */}
       <FaqsTab />
+
+      </div>
+      </div>
 
       {/* EDIT MODAL DIALOG */}
       <EditItemModal />

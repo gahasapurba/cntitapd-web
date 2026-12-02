@@ -131,7 +131,7 @@ const DEFAULT_PAGE_VISIBILITY = {
 };
 
 // Pages already redesigned in Fase 3 set their own width (Container) instead of the legacy .container.
-const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri', 'kudos', 'aspirasi', 'assets', 'event-stats']);
+const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri', 'kudos', 'aspirasi', 'assets', 'event-stats', 'admin']);
 
 // Helper to consistently sort tenures descending by year (e.g. 2028 -> 2027 -> 2026)
 const sortTenuresDesc = (list = []) => {

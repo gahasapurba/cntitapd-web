@@ -1,0 +1,78 @@
+// Admin Portal shell checks with a fake super-admin session (read-only: writes are aborted).
+// Grows with each redesign stage of the admin tabs.
+//   node scripts/ui/ui-admin.mjs
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { buildFixtures, useAdminSession } from './adminSession.mjs';
+const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
+const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const require = createRequire(REPO + '/');
+const puppeteer = require('puppeteer-core');
+const PORT = 5192;
+
+const results = [];
+const check = (name, ok, info = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} ${info}`); };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+await new Promise(r => vite.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+
+async function openAdmin(width) {
+  const fixtures = await buildFixtures({ formId: 'form-1794929428146', eventId: 'evt-1794928132198' });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewport({ width, height: 900 });
+  const { blocked } = await useAdminSession(page, fixtures);
+  await page.goto(`http://localhost:${PORT}/admin`, { waitUntil: 'networkidle2', timeout: 45000 });
+  await page.waitForSelector('[data-admin-tab], [data-admin-menu-toggle]', { timeout: 20000 }).catch(() => {});
+  return { page, errors, blocked };
+}
+
+try {
+  const { page, errors, blocked } = await openAdmin(1440);
+  const header = await page.evaluate(() => document.querySelector('main header')?.innerText || '');
+  check('header shows the portal title and the signed-in account', /Admin portal/.test(header) && /Admin Uji/.test(header) && /Super admin/.test(header), JSON.stringify(header.slice(0, 120)));
+  const groups = await page.evaluate(() => [...document.querySelectorAll('aside nav[aria-label="Menu admin"] > div > p')].map(p => p.textContent));
+  check('sidebar groups the tabs', JSON.stringify(groups) === JSON.stringify(['Organisasi', 'Acara & formulir', 'Konten', 'Sistem']), JSON.stringify(groups));
+  const tabCount = await page.evaluate(() => document.querySelectorAll('aside [data-admin-tab]').length);
+  check('super admin sees all 14 tabs', tabCount === 14, `(${tabCount})`);
+  const summary = await page.evaluate(() => document.querySelectorAll('section[aria-label="Ringkasan"] > div').length);
+  check('summary shows 5 tiles', summary === 5, `(${summary})`);
+
+  await page.click('aside [data-admin-tab="faqs"]');
+  await sleep(500);
+  const afterSwitch = await page.evaluate(() => ({
+    current: document.querySelector('aside [aria-current="page"]')?.getAttribute('data-admin-tab'),
+    text: document.querySelector('.admin-portal-wrapper')?.innerText || ''
+  }));
+  check('choosing a tab marks it current and shows its content', afterSwitch.current === 'faqs' && /FAQ|Tanya Jawab/i.test(afterSwitch.text), afterSwitch.current);
+  check('no write request was attempted', blocked.length === 0, JSON.stringify(blocked));
+  check('no page errors (desktop)', errors.length === 0, JSON.stringify(errors));
+  await page.close();
+
+  const m = await openAdmin(440);
+  check('phone: sidebar is replaced by a menu button', await m.page.evaluate(() => {
+    const aside = document.querySelector('aside');
+    return Boolean(document.querySelector('[data-admin-menu-toggle]')) && (!aside || getComputedStyle(aside).display === 'none');
+  }));
+  await m.page.click('[data-admin-menu-toggle]');
+  await m.page.waitForSelector('[role=dialog] [data-admin-tab]', { timeout: 5000 }).catch(() => {});
+  const inMenu = await m.page.evaluate(() => document.querySelectorAll('[role=dialog] [data-admin-tab]').length);
+  check('phone: menu opens with every tab', inMenu === 14, `(${inMenu})`);
+  await m.page.click('[role=dialog] [data-admin-tab="gallery"]');
+  await sleep(500);
+  const picked = await m.page.evaluate(() => ({ open: Boolean(document.querySelector('[role=dialog]')), label: document.querySelector('[data-admin-menu-toggle]')?.innerText }));
+  check('phone: picking a tab closes the menu and updates the button', !picked.open && /Galeri/.test(picked.label || ''), JSON.stringify(picked));
+  const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check('phone: no horizontal scroll', overflow <= 0, `(${overflow}px)`);
+  check('no page errors (phone)', m.errors.length === 0, JSON.stringify(m.errors));
+} finally {
+  await browser.close();
+  try { process.kill(-vite.pid, 'SIGTERM'); } catch { vite.kill('SIGTERM'); }
+}
+const failed = results.filter(r => !r).length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

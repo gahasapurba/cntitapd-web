@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Eye, EyeOff, KeyRound, Loader2 } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { Button, fieldClass } from '../ui';
 import { loginSchema, type LoginValues } from './validation/schemas';
 
 interface AdminLoginFormProps {
@@ -10,14 +11,9 @@ interface AdminLoginFormProps {
   showToast: (message: string, type?: string) => void;
 }
 
-function FieldError({ message }: { message?: string }) {
+function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#f43f5e', fontSize: '0.75rem', marginTop: '5px', fontWeight: 600 }}>
-      <AlertCircle size={13} />
-      <span>{message}</span>
-    </div>
-  );
+  return <p id={id} className="m-0 mt-1.5 flex items-center gap-1.5 text-[0.84rem] font-semibold text-loyal-ink"><AlertCircle size={14} aria-hidden="true" />{message}</p>;
 }
 
 /**
@@ -27,13 +23,7 @@ function FieldError({ message }: { message?: string }) {
 export default function AdminLoginForm({ onLogin, showToast }: AdminLoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const {
-    register,
-    handleSubmit,
-    clearErrors,
-    resetField,
-    formState: { errors, isSubmitting }
-  } = useForm<LoginValues>({
+  const { register, handleSubmit, clearErrors, resetField, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { loginEmail: '', loginPassword: '' },
     mode: 'onSubmit',
@@ -47,134 +37,36 @@ export default function AdminLoginForm({ onLogin, showToast }: AdminLoginFormPro
       resetField('loginPassword');
       showToast('Berhasil masuk! Selamat datang di Admin Portal', 'success');
     } catch (err) {
-      const message = (err as Error)?.message || 'Gagal memverifikasi kredensial';
-      setLoginError(message);
-      showToast(message, 'error');
+      setLoginError((err as Error)?.message || 'Gagal memverifikasi kredensial');
     }
   });
 
   return (
-    <>
-      {loginError && (
-        <div style={{
-          background: 'rgba(244, 63, 94, 0.15)',
-          border: '1px solid #f43f5e',
-          color: '#f43f5e',
-          padding: '10px 14px',
-          borderRadius: 'var(--radius-sm)',
-          fontSize: '0.82rem',
-          marginBottom: '16px',
-          textAlign: 'center'
-        }}>
-          {loginError}
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      {loginError && <p role="alert" className="m-0 rounded-xl bg-loyal-tint px-4 py-3 text-[0.9rem] font-semibold text-loyal-ink">{loginError}</p>}
+      <div>
+        <label htmlFor="admin-email" className="mb-2 block text-[0.9rem] font-bold text-ink">Email Admin <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+        <input id="admin-email" type="email" autoComplete="username" placeholder="nama@bankmandiri.co.id" disabled={isSubmitting}
+          aria-invalid={Boolean(errors.loginEmail) || undefined} aria-describedby={errors.loginEmail ? 'admin-email-err' : undefined}
+          className={fieldClass(Boolean(errors.loginEmail))} {...register('loginEmail', { onChange: () => clearErrors('loginEmail') })} />
+        <FieldError id="admin-email-err" message={errors.loginEmail?.message} />
+      </div>
+      <div>
+        <label htmlFor="admin-password" className="mb-2 block text-[0.9rem] font-bold text-ink">Password <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+        <div className="relative">
+          <input id="admin-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Masukkan password" disabled={isSubmitting}
+            aria-invalid={Boolean(errors.loginPassword) || undefined} aria-describedby={errors.loginPassword ? 'admin-password-err' : undefined}
+            className={fieldClass(Boolean(errors.loginPassword), 'pr-12')} {...register('loginPassword', { onChange: () => clearErrors('loginPassword') })} />
+          <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'} aria-pressed={showPassword}
+            className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-navy">
+            {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
         </div>
-      )}
-
-      <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div>
-          <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-            Email Admin <span style={{ color: '#f43f5e' }}>*</span>
-          </label>
-          <input
-            type="email"
-            autoComplete="username"
-            placeholder="nama@bankmandiri.co.id"
-            disabled={isSubmitting}
-            {...register('loginEmail', { onChange: () => clearErrors('loginEmail') })}
-            style={{
-              width: '100%',
-              padding: '11px 14px',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--input-bg)',
-              border: `1.5px solid ${errors.loginEmail ? '#f43f5e' : 'var(--border-card)'}`,
-              color: 'var(--text-main)',
-              outline: 'none',
-              fontSize: '0.9rem',
-              opacity: isSubmitting ? 0.7 : 1
-            }}
-          />
-          <FieldError message={errors.loginEmail?.message} />
-        </div>
-
-        <div>
-          <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-            Password <span style={{ color: '#f43f5e' }}>*</span>
-          </label>
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              placeholder="Masukkan Password"
-              disabled={isSubmitting}
-              {...register('loginPassword', { onChange: () => clearErrors('loginPassword') })}
-              style={{
-                width: '100%',
-                padding: '11px 44px 11px 14px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--input-bg)',
-                border: `1.5px solid ${errors.loginPassword ? '#f43f5e' : 'var(--border-card)'}`,
-                color: 'var(--text-main)',
-                outline: 'none',
-                fontSize: '0.9rem',
-                opacity: isSubmitting ? 0.7 : 1
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              style={{
-                position: 'absolute',
-                right: '12px',
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '4px'
-              }}
-              title={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-          <FieldError message={errors.loginPassword?.message} />
-        </div>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            background: isSubmitting ? 'rgba(255, 184, 0, 0.75)' : 'var(--mandiri-gold)',
-            color: '#040914',
-            padding: '13px',
-            borderRadius: 'var(--radius-full)',
-            fontWeight: 800,
-            fontSize: '0.95rem',
-            border: 'none',
-            cursor: isSubmitting ? 'not-allowed' : 'pointer',
-            marginTop: '8px',
-            transition: 'all 0.2s ease',
-            opacity: isSubmitting ? 0.85 : 1
-          }}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 size={18} className="spin" />
-              <span>Memverifikasi Kredensial...</span>
-            </>
-          ) : (
-            <>
-              <KeyRound size={17} />
-              <span>Masuk ke Dashboard</span>
-            </>
-          )}
-        </button>
-      </form>
-    </>
+        <FieldError id="admin-password-err" message={errors.loginPassword?.message} />
+      </div>
+      <Button type="submit" variant="primary" size="lg" className="mt-1 w-full" loading={isSubmitting} icon={<KeyRound size={17} aria-hidden="true" />}>
+        {isSubmitting ? 'Memverifikasi…' : 'Masuk'}
+      </Button>
+    </form>
   );
 }

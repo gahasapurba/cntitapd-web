@@ -13,6 +13,8 @@ node scripts/ui/ui-kudos-aspirasi.mjs [folder] # 24 cek Kudos & Aspirasi (valida
 node scripts/ui/ui-assets.mjs                # 10 cek Aset (evolusi logo, tautan unduh + berkas lewat /storage-proxy benar-benar terambil, cari, ponsel); hanya baca
 node scripts/ui/ui-stats.mjs [folder]        # 19 cek Statistik & undian dengan SESI ADMIN TIRUAN (adminSession.mjs): hero, grafik terurut, sort/cari/halaman tabel, undian sungguhan (simpan lucky_draws dicegat & diblokir), ponsel
 node scripts/ui/look-stats.mjs <folder> [light|dark] [lebar]   # screenshot statistik + undian (sesi admin tiruan)
+node scripts/ui/ui-admin.mjs                 # 12 cek kerangka Admin portal (sesi admin tiruan): header & akun, sidebar berkelompok, pindah tab, menu ponsel; bertambah per tahap
+node scripts/ui/look-admin.mjs <folder> <light|dark> <lebar> [awalan-label-tab ... | all]   # screenshot Admin portal
 node scripts/ui/look.mjs <folder> "nama|/#event|light|1440" "nama-hp|/#event|dark|390"   # screenshot
 node scripts/ui/look-events.mjs <folder>   # screenshot + uji dialog halaman Acara
 ```

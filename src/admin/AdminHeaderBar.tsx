@@ -1,270 +1,100 @@
-import React from 'react';
-import { ArrowLeft, ClipboardList, Download, Globe, LogOut, RefreshCw, Upload } from 'lucide-react';
-import { SYNC_BADGE } from './adminShared';
+import type { ChangeEvent } from 'react';
+import { ArrowLeft, ClipboardList, Cloud, Download, LogOut, RefreshCw, Upload } from 'lucide-react';
+import { Button, Chip, cn } from '../ui';
 import { useAdminPortal } from './AdminPortalContext';
 
+const SYNC_UI: Record<string, { label: string; tone: 'success' | 'gold' | 'danger' }> = {
+  syncing: { label: 'Menyinkronkan…', tone: 'gold' },
+  synced: { label: 'Tersinkron', tone: 'success' },
+  error: { label: 'Sebagian data gagal dimuat', tone: 'danger' }
+};
+
+/** Title, signed-in account, sync state and portal actions (report, backup, restore, refresh, sign out). */
 export default function AdminHeaderBar() {
   const {
-    activeTenure,
-    announcementBar,
-    aspirasiList,
-    brandAssets,
-    divisions,
-    eventRsvps,
-    events,
-    faqs,
-    forms,
-    galleries,
-    kudosList,
-    luckyDraws,
-    members,
-    onAdminLogout,
-    onBack,
-    onResetDefault,
-    onRestoreBackup,
-    pageVisibility,
-    roleQuotas,
-    setDeleteConfirm,
-    setShowExecutiveReportModal,
-    showToast,
-    submissions,
-    syncStatus,
-    tenureRoles,
-    tenures
+    activeTenure, adminProfile, announcementBar, aspirasiList, brandAssets, divisions, eventRsvps, events, faqs, forms, galleries, isSuperAdmin,
+    kudosList, luckyDraws, members, onAdminLogout, onBack, onResetDefault, onRestoreBackup, pageVisibility, roleQuotas, setDeleteConfirm,
+    setShowExecutiveReportModal, showToast, submissions, syncStatus, tenureRoles, tenures
   } = useAdminPortal();
+  const sync = SYNC_UI[syncStatus] || SYNC_UI.synced;
+  const divisionName = adminProfile?.divisionId ? divisions.find((d: any) => d.id === adminProfile.divisionId)?.name : null;
+
+  const downloadBackup = () => {
+    const snapshot = {
+      meta: { app: 'CNT IT APD Portal', exportedAt: new Date().toISOString(), activeTenureId: activeTenure?.id || '' },
+      tenures, divisions, members, events, galleries, kudosList, aspirasiList, forms, submissions, brandAssets, eventRsvps, luckyDraws,
+      tenureRoles, roleQuotas, faqs, pageVisibility, announcementBar
+    };
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Backup_CNT_IT_APD_${new Date().toISOString().slice(0, 10)}.json`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('Snapshot Backup Penuh (.json) seluruh 13 tabel berhasil diunduh!');
+  };
+
+  const restoreFromFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const parsed = JSON.parse(String(evt.target?.result || '{}'));
+        if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.members) && !Array.isArray(parsed.events))) {
+          showToast('Format file Backup (.json) tidak valid', 'error');
+          return;
+        }
+        await onRestoreBackup(parsed);
+        showToast('Seluruh data berhasil dipulihkan dari file Backup & disinkronkan ke Cloud!');
+      } catch (err: any) {
+        showToast('Gagal membaca file Backup (.json)', 'error');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   return (
-    <>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '16px'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-          <button
-            onClick={onBack}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '0.88rem'
-            }}
-          >
-            <ArrowLeft size={16} />
-            <span>Kembali ke Web</span>
-          </button>
-          <div style={{ height: '20px', width: '1px', background: 'var(--border-card)' }} />
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
-            Admin Dashboard CNT IT APD
-          </h2>
-          {/* Cloud Sync Badge */}
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '4px 12px',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '0.73rem',
-              fontWeight: 800,
-              background: SYNC_BADGE[syncStatus].background,
-              border: `1px solid ${SYNC_BADGE[syncStatus].color}`,
-              color: SYNC_BADGE[syncStatus].color
-            }}
-            title="Seluruh perubahan otomatis disimpan di Cloud Database agar tersinkronisasi di semua perangkat"
-          >
-            <Globe size={13} />
-            <span>{SYNC_BADGE[syncStatus].label}</span>
-          </span>
+    <header className="flex flex-col gap-4 rounded-[20px] border border-line bg-surface p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-col gap-2">
+        <Button variant="ghost" size="sm" className="self-start px-2" onClick={onBack} icon={<ArrowLeft size={16} aria-hidden="true" />}>Kembali ke situs</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="m-0 text-[1.55rem] font-extrabold tracking-[-0.01em] text-ink">Admin portal</h1>
+          <Chip tone={sync.tone} title="Perubahan otomatis tersimpan di database sehingga sama di semua perangkat"><Cloud size={13} aria-hidden="true" />{sync.label}</Chip>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => setShowExecutiveReportModal(true)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(16, 185, 129, 0.14)',
-              color: '#10b981',
-              border: '1px solid rgba(16, 185, 129, 0.4)',
-              padding: '7px 14px',
-              borderRadius: 'var(--radius-full)',
-              fontWeight: 800,
-              fontSize: '0.78rem',
-              cursor: 'pointer'
-            }}
-            title="Buka & Cetak Laporan Eksekutif / LPJ Periode Kepengurusan"
-          >
-            <ClipboardList size={14} />
-            <span>📄 Laporan Eksekutif / LPJ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              const snapshot = {
-                meta: {
-                  app: 'CNT IT APD Portal',
-                  exportedAt: new Date().toISOString(),
-                  activeTenureId: activeTenure?.id || ''
-                },
-                tenures,
-                divisions,
-                members,
-                events,
-                galleries,
-                kudosList,
-                aspirasiList,
-                forms,
-                submissions,
-                brandAssets,
-                eventRsvps,
-                luckyDraws,
-                tenureRoles,
-                roleQuotas,
-                faqs,
-                pageVisibility,
-                announcementBar
-              };
-              const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8;' });
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = url;
-              link.setAttribute('download', `Backup_CNT_IT_APD_${new Date().toISOString().slice(0, 10)}.json`);
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-              URL.revokeObjectURL(url);
-              showToast('Snapshot Backup Penuh (.json) seluruh 13 tabel berhasil diunduh!');
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(168, 85, 247, 0.14)',
-              color: '#c084fc',
-              border: '1px solid rgba(168, 85, 247, 0.4)',
-              padding: '7px 13px',
-              borderRadius: 'var(--radius-full)',
-              fontWeight: 700,
-              fontSize: '0.78rem',
-              cursor: 'pointer'
-            }}
-            title="Unduh Backup Penuh (.json) seluruh data 13 tabel database CNT IT APD"
-          >
-            <Download size={13} />
-            <span>💾 Backup (.json)</span>
-          </button>
-
-          {onRestoreBackup && (
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(14, 165, 233, 0.12)',
-                color: '#38bdf8',
-                border: '1px solid rgba(14, 165, 233, 0.35)',
-                padding: '7px 13px',
-                borderRadius: 'var(--radius-full)',
-                fontWeight: 700,
-                fontSize: '0.78rem',
-                cursor: 'pointer'
-              }}
-              title="Pulihkan (Restore) seluruh data dari file Backup (.json)"
-            >
-              <Upload size={13} />
-              <span>📂 Restore (.json)</span>
-              <input
-                type="file"
-                accept=".json,application/json"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = async (evt) => {
-                    try {
-                      const parsed = JSON.parse(String(evt.target?.result || '{}'));
-                      if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.members) && !Array.isArray(parsed.events))) {
-                        showToast('Format file Backup (.json) tidak valid', 'error');
-                        return;
-                      }
-                      await onRestoreBackup(parsed);
-                      showToast('Seluruh data berhasil dipulihkan dari file Backup & disinkronkan ke Cloud!');
-                    } catch (err: any) {
-                      showToast('Gagal membaca file Backup (.json)', 'error');
-                    }
-                  };
-                  reader.readAsText(file);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-          )}
-
-          {onResetDefault && (
-            <button
-              type="button"
-              onClick={() => setDeleteConfirm({ type: 'reset_all', id: 'reset', name: 'Sync Data' })}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(56, 189, 248, 0.14)',
-                color: 'var(--neon-cyan)',
-                border: '1px solid rgba(56, 189, 248, 0.45)',
-                padding: '7px 13px',
-                borderRadius: 'var(--radius-full)',
-                fontWeight: 700,
-                fontSize: '0.78rem',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                boxShadow: '0 0 12px rgba(56, 189, 248, 0.12)'
-              }}
-              title="Clear cache lokal dan reload data terbaru dari database"
-            >
-              <RefreshCw size={13} />
-              <span>Sync Data</span>
-            </button>
-          )}
-
-          <button
-            onClick={async () => {
-              try {
-                await onAdminLogout();
-              } catch (err: any) {
-                showToast(err.message || 'Gagal keluar dari sesi admin', 'error');
-              }
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(244, 63, 94, 0.15)',
-              color: '#f43f5e',
-              border: '1px solid rgba(244, 63, 94, 0.3)',
-              padding: '7px 14px',
-              borderRadius: 'var(--radius-full)',
-              fontWeight: 700,
-              fontSize: '0.8rem',
-              cursor: 'pointer'
-            }}
-          >
-            <LogOut size={14} />
-            <span>Logout Admin</span>
-          </button>
-        </div>
+        {adminProfile && (
+          <p className="m-0 text-[0.88rem] text-muted">
+            Masuk sebagai <strong className="text-ink">{adminProfile.displayName || adminProfile.email}</strong>
+            {' · '}{isSuperAdmin ? 'Super admin' : `Admin divisi${divisionName ? ` ${divisionName}` : ''}`}
+          </p>
+        )}
       </div>
-    </>
+      <div className="flex flex-wrap gap-2 lg:justify-end">
+        <Button size="sm" variant="gold" onClick={() => setShowExecutiveReportModal(true)} icon={<ClipboardList size={15} aria-hidden="true" />}
+          title="Buka dan cetak laporan eksekutif / LPJ periode kepengurusan">Laporan LPJ</Button>
+        <Button size="sm" variant="secondary" onClick={downloadBackup} icon={<Download size={15} aria-hidden="true" />}
+          title="Unduh backup penuh (.json) seluruh data">Backup</Button>
+        {onRestoreBackup && (
+          <label title="Pulihkan seluruh data dari file backup (.json)"
+            className={cn('inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-[0.82rem] font-bold text-ink hover:border-line-strong',
+              'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy')}>
+            <Upload size={15} aria-hidden="true" /> Pulihkan
+            <input type="file" accept=".json,application/json" className="sr-only" onChange={restoreFromFile} />
+          </label>
+        )}
+        {onResetDefault && (
+          <Button size="sm" variant="secondary" onClick={() => setDeleteConfirm({ type: 'reset_all', id: 'reset', name: 'Sync Data' })}
+            icon={<RefreshCw size={15} aria-hidden="true" />} title="Muat ulang data terbaru dari database">Sinkron ulang</Button>
+        )}
+        <Button size="sm" variant="ghost" icon={<LogOut size={15} aria-hidden="true" />}
+          onClick={async () => { try { await onAdminLogout(); } catch (err: any) { showToast(err.message || 'Gagal keluar dari sesi admin', 'error'); } }}>
+          Keluar
+        </Button>
+      </div>
+    </header>
   );
 }

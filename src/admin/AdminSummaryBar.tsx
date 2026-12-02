@@ -1,4 +1,3 @@
-import React from 'react';
 import { findMatchingRole, getTenureRoles } from '../utils/memberQuotaUtils';
 import { useAdminPortal } from './AdminPortalContext';
 
@@ -9,7 +8,6 @@ export default function AdminSummaryBar() {
     divisions,
     events,
     forms,
-    isDark,
     kudosList,
     members,
     roleQuotas,
@@ -82,95 +80,30 @@ export default function AdminSummaryBar() {
           });
         }
 
+        const tiles = [
+          { label: `Pengurus (${tenureLabel})`, value: String(scopedMembers.length), unit: 'orang', accent: 'border-t-harmonis',
+            detail: roleCounts.length > 0 ? roleCounts.map((rc) => `${rc.count} ${rc.name}`).join(' · ') : 'Belum ada role di periode ini' },
+          { label: `Realisasi acara (${tenureLabel})`, value: `${completedEvents}/${scopedEvents.length}`, unit: `${eventPercent}%`, accent: 'border-t-kolaboratif',
+            detail: `${scopedEvents.length - completedEvents} acara mendatang / berjalan` },
+          { label: `Total RAB (${tenureLabel})`, value: `Rp ${(totalRab / 1000000).toFixed(1)} jt`, unit: '', accent: 'border-t-amanah',
+            detail: `Akumulasi ${scopedEvents.length} acara periode ${tenureLabel}` },
+          { label: `Data respon (${tenureLabel})`, value: String(scopedSubs.length), unit: 'respon', accent: 'border-t-adaptif',
+            detail: `${acceptedSubs} diterima · ${pendingSubs} perlu ditinjau` },
+          { label: 'Kudos & aspirasi', value: `${kudosList.length} · ${aspirasiList.length}`, unit: 'kudos · ide', accent: 'border-t-loyal',
+            detail: `Terbanyak: ${topKudosRecipient}` }
+        ];
         return (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '12px'
-          }}>
-            <div className="glass-panel" style={{ padding: '14px 16px', borderLeft: '4px solid var(--mandiri-gold)' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Personel ({tenureLabel})
+          <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            {tiles.map((t, i) => (
+              <div key={t.label} className={`flex min-w-0 flex-col gap-1 rounded-[20px] border border-line border-t-4 bg-surface p-4 ${t.accent} ${i === 0 ? 'col-span-2 md:col-span-1' : ''}`}>
+                <p className="m-0 text-[0.74rem] font-bold uppercase tracking-[0.06em] text-muted">{t.label}</p>
+                <p className="m-0 text-[1.45rem] font-extrabold leading-tight tabular-nums text-ink">
+                  {t.value}{t.unit && <span className="ml-1 text-[0.82rem] font-semibold text-muted">{t.unit}</span>}
+                </p>
+                <p className="m-0 line-clamp-3 text-[0.8rem] leading-snug text-muted" title={t.detail}>{t.detail}</p>
               </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--text-main)', margin: '2px 0' }}>
-                {scopedMembers.length} <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>Orang</span>
-              </div>
-              <div
-                style={{
-                  fontSize: '0.72rem',
-                  color: 'var(--text-muted)',
-                  lineHeight: 1.45,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '2px 6px',
-                  alignItems: 'center'
-                }}
-              >
-                {roleCounts.length > 0 ? (
-                  roleCounts.map((rc, idx) => (
-                    <span key={idx} style={{ display: 'inline-flex', alignItems: 'center' }}>
-                      <span>
-                        <strong style={{ color: isDark ? '#f8fafc' : '#1e293b' }}>{rc.count}</strong> {rc.name}
-                      </span>
-                      {idx < roleCounts.length - 1 && (
-                        <span style={{ margin: '0 4px', opacity: 0.5 }}>•</span>
-                      )}
-                    </span>
-                  ))
-                ) : (
-                  <span>Belum ada role di periode ini</span>
-                )}
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '14px 16px', borderLeft: '4px solid #10b981' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Realisasi Event ({tenureLabel})
-              </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--text-main)', margin: '2px 0' }}>
-                {completedEvents}/{scopedEvents.length} <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#10b981' }}>({eventPercent}%)</span>
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                {scopedEvents.length - completedEvents} Agenda Upcoming / Berjalan
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '14px 16px', borderLeft: '4px solid var(--neon-cyan)' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Total RAB ({tenureLabel})
-              </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--text-main)', margin: '2px 0' }}>
-                Rp {(totalRab / 1000000).toFixed(1)} Jt
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                Akumulasi {scopedEvents.length} Event Periode {tenureLabel}
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '14px 16px', borderLeft: '4px solid #a855f7' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Data Respon ({tenureLabel})
-              </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--text-main)', margin: '2px 0' }}>
-                {scopedSubs.length} <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>Respon</span>
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                <strong style={{ color: '#10b981' }}>{acceptedSubs} Diterima</strong> • {pendingSubs} Perlu Review
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '14px 16px', borderLeft: '4px solid #f43f5e' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Apresiasi & Aspirasi
-              </div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--text-main)', margin: '2px 0' }}>
-                {kudosList.length} <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>Kudos</span> • {aspirasiList.length} <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>Ide</span>
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                Top: {topKudosRecipient}
-              </div>
-            </div>
-          </div>
+            ))}
+          </section>
         );
       })()}
     </>
