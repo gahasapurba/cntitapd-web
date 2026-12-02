@@ -11,7 +11,8 @@ node scripts/ui/ui-organization.mjs [folder] # 15 cek Organisasi (bagan, profil,
 node scripts/ui/ui-gallery.mjs [folder]      # 16 cek Galeri (penampil, thumbnail, lightbox keyboard/fokus, pilih album + URL, deep link, album tak ada, sampul lazy di ponsel); hanya baca
 node scripts/ui/ui-kudos-aspirasi.mjs [folder] # 24 cek Kudos & Aspirasi (validasi, pemilih nilai, filter batang, unduh kartu PNG, tile status, Beranda→Aspirasi, ponsel); like tidak diklik, konfirmasi tidak disetujui
 node scripts/ui/ui-assets.mjs                # 10 cek Aset (evolusi logo, tautan unduh + berkas lewat /storage-proxy benar-benar terambil, cari, ponsel); hanya baca
-node scripts/ui/ui-stats.mjs [folder]        # 19 cek Statistik & undian dengan SESI ADMIN TIRUAN (adminSession.mjs): hero, grafik terurut, sort/cari/halaman tabel, undian sungguhan (simpan lucky_draws dicegat & diblokir), ponsel
+node scripts/ui/ui-stats.mjs [folder]        # 24 cek Statistik & undian dengan SESI ADMIN TIRUAN (adminSession.mjs): hero, grafik terurut, sort/cari/halaman tabel, undian sungguhan — simpan gagal (diblokir: peringatan + coba lagi) dan simpan sukses (dijawab lokal lewat fakeWrites), ponsel
+node scripts/ui/ui-upload.mjs                # 8 cek unggah foto: galeri dikompres + thumbnail (__t), foto profil diperkecil; storage & tabel dijawab lokal (fakeWrites)
 node scripts/ui/look-stats.mjs <folder> [light|dark] [lebar]   # screenshot statistik + undian (sesi admin tiruan)
 node scripts/ui/ui-admin.mjs                 # 94 cek Admin portal (sesi admin tiruan): kerangka, konten (B), organisasi (C), acara & galeri (D), formulir & data pendaftaran (E), dialog edit/hapus/LPJ/kelola admin (F): label, validasi tanpa tulis, opsi bersyarat, filter, mode cetak
 node scripts/ui/ui-axe.mjs [--only public|admin] [--verbose]   # 108 audit axe WCAG 2.2 A/AA: halaman publik, tab & dialog admin, statistik; terang/gelap, desktop/ponsel

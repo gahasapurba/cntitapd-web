@@ -51,11 +51,16 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
 }
 
 /**
- * Turns `page` into a signed-in super admin. Returns { blocked } (write requests that were aborted).
+ * Turns `page` into a signed-in super admin. Returns { blocked, faked }: write requests that were aborted,
+ * and writes answered locally as successful.
  * `overrideRow(table, row)` may adjust public rows in memory (e.g. enable lucky draw on a form).
+ * `fakeWrites` lists tables (or 'storage' for file uploads) whose writes get a local success answer
+ * instead of being aborted, to test success paths. Such requests never leave the browser; `faked`
+ * records them ({ method, path, table, body } or { method, path, bytes, type }).
  */
-export async function useAdminSession(page, fixtures, { overrideRow } = {}) {
+export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites = [] } = {}) {
   const blocked = [];
+  const faked = [];
   const session = {
     access_token: 'fake-admin-token', token_type: 'bearer', expires_in: 3600 * 24,
     expires_at: Math.floor(Date.now() / 1000) + 3600 * 24, refresh_token: 'fake-refresh', user: FAKE_USER
@@ -79,8 +84,24 @@ export async function useAdminSession(page, fixtures, { overrideRow } = {}) {
     const isRead = req.method() === 'GET' || req.method() === 'HEAD';
     const isRpc = path.startsWith('/rest/v1/rpc/');
     const writeRpc = isRpc && /submit_|like_|pray_|check_in|undo_check|assign_|revoke_|delete_|reset_|draw/.test(path);
-    if (path.startsWith('/storage/v1/object') && !isRead) { blocked.push(`${req.method()} ${path}`); return req.abort(); }
+    if (path.startsWith('/storage/v1/object') && !isRead) {
+      if (fakeWrites.includes('storage')) {
+        const body = req.hasPostData() ? (await req.fetchPostData()) || '' : '';
+        // supabase-js sends files as multipart: the file's own type is in the part header.
+        const partType = (body.slice(0, 600).match(/Content-Type: ([^\r\n]+)/i) || [])[1] || req.headers()['content-type'] || '';
+        faked.push({ method: req.method(), path: path.split('?')[0], bytes: Buffer.byteLength(body, 'latin1'), partType });
+        const key = path.replace(/^\/storage\/v1\/object\//, '');
+        return json(req, { Key: key, Id: 'fake-' + faked.length });
+      }
+      blocked.push(`${req.method()} ${path}`); return req.abort();
+    }
     if (path.startsWith('/storage/v1/')) return req.continue(); // public files (binary): load as-is
+    if (!isRead && !isRpc && fakeWrites.includes(table)) {
+      let body = [];
+      try { body = JSON.parse(req.postData() || '[]'); } catch {}
+      faked.push({ method: req.method(), path: path.split('?')[0], table, body });
+      return json(req, Array.isArray(body) ? body : [body], 201);
+    }
     if ((!isRead && !isRpc) || writeRpc) { blocked.push(`${req.method()} ${path.split('?')[0]}`); return req.abort(); }
     if (table === 'admin_profiles') {
       return json(req, [{ user_id: FAKE_USER.id, email: FAKE_USER.email, display_name: 'Admin Uji', role: 'super_admin', division_id: null, created_at: new Date().toISOString() }]);
@@ -100,5 +121,5 @@ export async function useAdminSession(page, fixtures, { overrideRow } = {}) {
       return req.continue();
     }
   });
-  return { blocked };
+  return { blocked, faked };
 }

@@ -22,18 +22,19 @@ const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cw
 await new Promise(r => vite.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
 
-async function openStats(width) {
+async function openStats(width, fakeWrites = []) {
   const fixtures = await buildFixtures({ formId: FORM, eventId: EVENT });
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewport({ width, height: 900 });
-  const { blocked } = await useAdminSession(page, fixtures, {
+  const { blocked, faked } = await useAdminSession(page, fixtures, {
+    fakeWrites,
     overrideRow: (table, row) => (table === 'forms' && row.id === FORM ? { ...row, is_lucky_draw: true } : row)
   });
   await page.goto(`http://localhost:${PORT}/?stats=${EVENT}`, { waitUntil: 'networkidle2', timeout: 45000 });
   await page.waitForSelector('#stats-title', { timeout: 20000 }).catch(() => {});
-  return { page, errors, blocked, fixtures };
+  return { page, errors, blocked, faked, fixtures };
 }
 const rows = (page) => page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="registrants-title"] tbody tr')].map(r => r.cells[1]?.textContent.trim()));
 
@@ -81,18 +82,39 @@ try {
   await sleep(800);
   const rolling = await page.evaluate(() => document.querySelector('section[aria-labelledby="draw-title"] [aria-live="polite"]')?.innerText || '');
   check('draw starts rolling with a countdown', /Mengacak/.test(rolling), JSON.stringify(rolling.slice(0, 60)));
-  for (let i = 0; i < 30 && !(await page.$('[role=dialog]')); i++) await sleep(500);
-  const dlg = await page.evaluate(() => document.querySelector('[role=dialog]')?.innerText || '');
-  check('winner dialog lists the winner with their answers', /Selamat kepada pemenang/i.test(dlg) && /Peserta Uji \d\d/.test(dlg), JSON.stringify(dlg.slice(0, 120)));
-  if (out) await page.screenshot({ path: `${out}/draw-winner.png` });
+  for (let i = 0; i < 30 && !(await page.$('[role=dialog], [role=alertdialog]')); i++) await sleep(500);
+  await sleep(500);
+  const dlg = await page.evaluate(() => document.querySelector('[role=alertdialog]')?.innerText || '');
+  check('failed save: winner dialog warns instead of congratulating', /belum tersimpan/i.test(dlg) && !/Selamat kepada pemenang/i.test(dlg) && /Peserta Uji \d\d/.test(dlg), JSON.stringify(dlg.slice(0, 160)));
+  if (out) await page.screenshot({ path: `${out}/draw-failed.png` });
   const attempted = blocked.slice(before);
   check('saving the winner was attempted only on lucky_draws, and aborted', attempted.length > 0 && attempted.every(b => /lucky_draws/.test(b)), JSON.stringify(attempted));
-  await page.keyboard.press('Escape');
+  const n1 = blocked.length;
+  await page.evaluate(() => [...document.querySelectorAll('[role=alertdialog] button')].find(b => b.textContent.includes('Coba simpan lagi'))?.click());
+  await sleep(1500);
+  check('failed save: "Coba simpan lagi" retries the save', blocked.length > n1 && blocked.slice(n1).every(b => /lucky_draws/.test(b)), JSON.stringify(blocked.slice(n1)));
+  await page.evaluate(() => [...document.querySelectorAll('[role=alertdialog] button')].find(b => b.textContent.includes('Tutup tanpa menyimpan'))?.click());
   await sleep(300);
-  check('Escape closes the winner dialog', !(await page.$('[role=dialog]')));
+  check('failed save: "Tutup tanpa menyimpan" closes the dialog', !(await page.$('[role=dialog], [role=alertdialog]')));
   check('no other write request was attempted', blocked.slice(0, before).length === 0, JSON.stringify(blocked.slice(0, before)));
   check('no page errors (desktop)', errors.length === 0, JSON.stringify(errors));
   await page.close();
+
+  const ok = await openStats(1440, ['lucky_draws']);
+  await ok.page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Tampilan"] button')].find(b => b.textContent.includes('Undian'))?.click());
+  await ok.page.waitForSelector('#draw-title', { timeout: 5000 }).catch(() => {});
+  await ok.page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="draw-title"] button')].find(b => /Undi \d+ pemenang/.test(b.textContent))?.click());
+  for (let i = 0; i < 30 && !(await ok.page.$('[role=dialog]')); i++) await sleep(500);
+  await sleep(800);
+  const okDlg = await ok.page.evaluate(() => ({ text: document.querySelector('[role=dialog]')?.innerText || '', buttons: [...document.querySelectorAll('[role=dialog] button')].map(b => b.textContent.trim()) }));
+  check('saved: dialog congratulates and offers Tutup', /Selamat kepada pemenang/i.test(okDlg.text) && okDlg.buttons.includes('Tutup') && !/belum tersimpan/i.test(okDlg.text), JSON.stringify(okDlg.buttons));
+  check('saved: the write was answered locally (nothing reached the server)', ok.faked.length > 0 && ok.faked.every(f => f.table === 'lucky_draws') && ok.blocked.length === 0, JSON.stringify({ faked: ok.faked, blocked: ok.blocked }));
+  if (out) await ok.page.screenshot({ path: `${out}/draw-saved.png` });
+  await ok.page.keyboard.press('Escape');
+  await sleep(300);
+  check('saved: Escape closes the winner dialog', !(await ok.page.$('[role=dialog]')));
+  check('no page errors (saved path)', ok.errors.length === 0, JSON.stringify(ok.errors));
+  await ok.page.close();
 
   const m = await openStats(440);
   const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
