@@ -47,6 +47,8 @@ Terbagi ke dalam 4 divisi budaya utama dengan status progres (*Upcoming*, *In Pr
   - 🌐 **Kolaboratif**
 - Filter kategori pilar dan timestamp pesan secara real-time.
 - **AKHLAK Champion bulanan** (penerima kudos terbanyak bulan berjalan, zona WIB) beserta riwayat 6 bulan, plus juara sepanjang masa.
+- **Moderasi & rate limit**: mode "tinjau sebelum tayang", aksi setujui/sembunyikan, dan batas pengiriman di server (tanpa menyimpan IP mentah).
+- **Pulse survey (eNPS)** anonim di halaman Aspirasi; hasil per departemen disamarkan bila kurang dari 5 jawaban.
 
 ### 6. 📝 Open Recruitment Portal
 - Formulir pendaftaran calon anggota CNT baru per divisi minat.
@@ -58,6 +60,11 @@ Terbagi ke dalam 4 divisi budaya utama dengan status progres (*Upcoming*, *In Pr
 - Manajemen data real-time: edit visi/misi periode, kelola anggota divisi, buat program kerja baru, kelola galeri & tautan dokumentasi, serta export rekap data recruitment / kudos ke PDF.
 - **Ganti password** sendiri dari header portal (wajib password lama; minimal 10 karakter, huruf + angka).
 - **Dasbor dampak program** per periode: acara selesai, total peserta, departemen terjangkau, RAB per peserta, partisipasi per departemen, rincian per acara, dan unduhan CSV.
+- **Check-in QR di lokasi acara**: peserta menunjukkan QR pendaftaran/RSVP, panitia memindai dengan kamera atau mengetik ID/NIP; progres kehadiran langsung, batal check-in, dan CSV.
+- **E-sertifikat kehadiran** (`?sertifikat=<id>`): terbit otomatis setelah check-in bila diaktifkan per acara; unduh PDF/PNG dengan QR verifikasi keaslian.
+- **Undian doorprize** dengan pengecualian peserta (mis. panitia) sehingga jumlah yang bisa diundi langsung berkurang.
+- **Dasbor pulse survey (eNPS)**: kelola survei, skor eNPS, sebaran 0–10, per departemen, tren, komentar, CSV.
+- **Log aktivitas admin** (super admin): siapa mengubah apa dan kapan, dicatat otomatis oleh database dan tidak bisa diubah.
 
 ### 8. 🌓 Theme Switcher (Default: Light Mode)
 - Desain antarmuka modern bernuansa *Financial Tech & Enterprise Mandiri*.
