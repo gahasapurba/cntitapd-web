@@ -69,7 +69,7 @@ function AssetCard({ item }: { item: Asset }) {
         <div className="mt-auto pt-2">
           {href ? (
             <ButtonLink variant="gold" className="w-full" href={href} download={getAssetFilename(item)} target="_blank" rel="noopener noreferrer"
-              icon={<Download size={16} aria-hidden="true" />} aria-label={`Unduh atau buka ${item.title}`}>
+              icon={<Download size={16} aria-hidden="true" />} aria-label={`Unduh / buka ${item.title}`}>
               Unduh / buka
             </ButtonLink>
           ) : (

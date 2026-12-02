@@ -274,7 +274,7 @@ function FormList() {
                   <RowAction icon={f.isOpen ? <Lock size={14} aria-hidden="true" /> : <LockOpen size={14} aria-hidden="true" />}
                     label={`${f.isOpen ? 'Tutup' : 'Buka'} formulir: ${f.title}`}
                     onClick={() => onUpdateForm({ ...f, isOpen: !f.isOpen })}>{f.isOpen ? 'Tutup' : 'Buka'}</RowAction>
-                  <RowAction icon={<Megaphone size={14} aria-hidden="true" />} label={`${f.showAnnouncement ? 'Sembunyikan' : 'Tampilkan'} pengumuman: ${f.title}`}
+                  <RowAction icon={<Megaphone size={14} aria-hidden="true" />} label={`${f.showAnnouncement ? 'Sembunyikan pengumuman' : 'Umumkan hasil seleksi'}: ${f.title}`}
                     onClick={() => {
                       const nextShow = !f.showAnnouncement;
                       onUpdateForm({ ...f, showAnnouncement: nextShow });

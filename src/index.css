@@ -31,6 +31,7 @@
   --color-muted: var(--text-muted);
   --color-dim: var(--text-dim);
   --color-navy: var(--mandiri-blue);
+  --color-navy-ink: var(--navy-ink);
   --color-hero: var(--hero-bg);
   --color-hero-ink: var(--hero-text);
   --color-hero-muted: var(--hero-muted);

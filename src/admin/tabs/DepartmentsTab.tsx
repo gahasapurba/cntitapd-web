@@ -90,7 +90,7 @@ export default function DepartmentsTab() {
                   <RowAction onClick={() => setEditingItem({ type: 'department', item: { ...d } })} icon={<Edit2 size={14} aria-hidden="true" />}
                     label={`Edit departemen: ${d.name}`}>Edit</RowAction>
                   <RowAction danger icon={<Trash2 size={14} aria-hidden="true" />}
-                    label={safe ? `Hapus departemen: ${d.name}` : `Tidak dapat menghapus ${d.name}: masih dipakai ${count} RSVP`}
+                    label={safe ? `Hapus departemen: ${d.name}` : `Hapus departemen: ${d.name} (tidak bisa, masih dipakai ${count} RSVP)`}
                     onClick={() => {
                       if (!safe) {
                         showToast(`Departemen "${d.name}" tidak dapat dihapus karena masih digunakan oleh ${count} data RSVP. Hapus data RSVP terkait terlebih dahulu.`, 'error');

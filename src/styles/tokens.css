@@ -43,7 +43,8 @@
   --text-muted: #4a5870;            /* 6.9:1 */
   --text-dim: #5b677d;              /* 5.2:1 */
 
-  --mandiri-blue: #0a3e80;          /* white text 10.6:1; as text 9.7:1 */
+  --mandiri-blue: #0a3e80;
+  --navy-ink: #0a3e80;               /* navy as text/icon */          /* white text 10.6:1; as text 9.7:1 */
   --hero-bg: #0a3e80;
   --hero-text: #ffffff;
   --hero-muted: #d3def0;            /* 8.4:1 on hero */
@@ -97,6 +98,7 @@
   --text-dim: #8c99af;              /* 6.0:1 */
 
   --mandiri-blue: #2f6fd6;          /* white text 4.7:1 */
+  --navy-ink: #86b0f2;              /* navy as text on dark surfaces, 6.7:1+ */
   --hero-bg: #12315f;
   --hero-text: #ffffff;
   --hero-muted: #c6d3e8;

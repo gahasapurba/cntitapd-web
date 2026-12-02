@@ -172,7 +172,7 @@ export default function HomePage({
               {upcomingEvents.length === 0 && featuredEvent && (
                 <p className="m-0 border-t border-line pt-4 text-[0.9rem] text-muted">Belum ada acara mendatang. Pantau kalender untuk agenda berikutnya.</p>
               )}
-              <button type="button" onClick={() => go('event')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy underline">Buka kalender →</button>
+              <button type="button" onClick={() => go('event')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy-ink underline">Buka kalender →</button>
             </Card>
           )}
 
@@ -201,7 +201,7 @@ export default function HomePage({
                 {openForms.slice(0, 3).map((f) => (
                   <li key={f.id}>
                     <button type="button" onClick={() => go('form', f.id)} className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-line bg-subtle p-3 text-left">
-                      <ClipboardList size={18} className="mt-0.5 shrink-0 text-navy" aria-hidden="true" />
+                      <ClipboardList size={18} className="mt-0.5 shrink-0 text-navy-ink" aria-hidden="true" />
                       <span>
                         <span className="block text-[0.95rem] font-bold text-ink">{f.title}</span>
                         {f.deadline && <span className="block text-[0.82rem] text-muted">Tenggat {formatDeadlineWib(f.deadline)}</span>}
@@ -210,7 +210,7 @@ export default function HomePage({
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => go('form')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy underline">Semua formulir →</button>
+              <button type="button" onClick={() => go('form')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy-ink underline">Semua formulir →</button>
             </Card>
           ) : visible('aspirasi') && (
             <Card as="section" aria-labelledby="home-aspirasi" className="flex flex-col gap-3">
@@ -227,7 +227,7 @@ export default function HomePage({
                 <p className="m-0 text-[1rem] font-bold text-ink">Belum ada aspirasi publik.</p>
               )}
               <p className="m-0 text-[0.9rem] leading-relaxed text-muted">Punya ide kegiatan untuk insan IT APD? Sampaikan langsung ke pengurus.</p>
-              <button type="button" onClick={() => go('aspirasi')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy underline">Sampaikan ide →</button>
+              <button type="button" onClick={() => go('aspirasi')} className="mt-auto cursor-pointer self-start border-0 bg-transparent p-0 text-[0.9rem] font-bold text-navy-ink underline">Sampaikan ide →</button>
             </Card>
           )}
         </div>
@@ -263,7 +263,7 @@ export default function HomePage({
         <Container className="flex flex-col gap-6">
           <SectionHeader
             title="Pimpinan kepengurusan"
-            action={<button type="button" onClick={() => go('organisasi')} className="cursor-pointer border-0 bg-transparent p-0 text-[0.92rem] font-bold text-navy underline">Struktur organisasi →</button>}
+            action={<button type="button" onClick={() => go('organisasi')} className="cursor-pointer border-0 bg-transparent p-0 text-[0.92rem] font-bold text-navy-ink underline">Struktur organisasi →</button>}
           />
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {leaders.map((p) => (
@@ -286,7 +286,7 @@ export default function HomePage({
         <Container className="flex flex-col gap-6">
           <SectionHeader
             title={activeDivisions.length === 4 ? 'Empat divisi, satu semangat.' : 'Divisi Culture Network Team'}
-            action={visible('organisasi') ? <button type="button" onClick={() => go('organisasi')} className="cursor-pointer border-0 bg-transparent p-0 text-[0.92rem] font-bold text-navy underline">Lihat semua pengurus →</button> : undefined}
+            action={visible('organisasi') ? <button type="button" onClick={() => go('organisasi')} className="cursor-pointer border-0 bg-transparent p-0 text-[0.92rem] font-bold text-navy-ink underline">Lihat semua pengurus →</button> : undefined}
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {activeDivisions.map((div, i) => {
@@ -329,17 +329,17 @@ export default function HomePage({
         <div className="grid gap-4 sm:grid-cols-3">
           {visible('event') && (
             <button type="button" onClick={() => go('event')} className="flex cursor-pointer items-center gap-3 rounded-[20px] border border-line bg-surface p-5 text-left hover:border-line-strong">
-              <CalendarDays size={22} className="text-navy" aria-hidden="true" /><span className="font-bold text-ink">Kalender acara</span>
+              <CalendarDays size={22} className="text-navy-ink" aria-hidden="true" /><span className="font-bold text-ink">Kalender acara</span>
             </button>
           )}
           {visible('faq') && (
             <button type="button" onClick={() => go('faq')} className="flex cursor-pointer items-center gap-3 rounded-[20px] border border-line bg-surface p-5 text-left hover:border-line-strong">
-              <Lightbulb size={22} className="text-navy" aria-hidden="true" /><span className="font-bold text-ink">Pertanyaan umum (FAQ)</span>
+              <Lightbulb size={22} className="text-navy-ink" aria-hidden="true" /><span className="font-bold text-ink">Pertanyaan umum (FAQ)</span>
             </button>
           )}
           {visible('organisasi') && (
             <button type="button" onClick={() => go('organisasi')} className="flex cursor-pointer items-center gap-3 rounded-[20px] border border-line bg-surface p-5 text-left hover:border-line-strong">
-              <Users size={22} className="text-navy" aria-hidden="true" /><span className="font-bold text-ink">Struktur organisasi</span>
+              <Users size={22} className="text-navy-ink" aria-hidden="true" /><span className="font-bold text-ink">Struktur organisasi</span>
             </button>
           )}
         </div>

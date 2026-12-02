@@ -266,7 +266,7 @@ function EventsPanel() {
                       </span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <button type="button" className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[0.84rem] font-bold text-navy hover:underline"
+                      <button type="button" className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[0.84rem] font-bold text-navy-ink hover:underline"
                         onClick={() => {
                           setRsvpEventFilter(evt.id);
                           setAdminRsvpPage(1);
@@ -372,7 +372,7 @@ function RsvpPanel() {
                   <RowAction danger icon={<Trash2 size={14} aria-hidden="true" />} label={`Hapus RSVP: ${rsvp.attendeeName}`}
                     onClick={() => setDeleteConfirm({ type: 'event_rsvp', id: rsvp.id, name: `Data RSVP "${rsvp.attendeeName}" (${dept})` })}>Hapus</RowAction>
                 )}>
-                  <p className="m-0 truncate text-[0.8rem] font-bold text-navy">{eventTitleOf(rsvp)}</p>
+                  <p className="m-0 truncate text-[0.8rem] font-bold text-navy-ink">{eventTitleOf(rsvp)}</p>
                   <h4 className="m-0 mt-0.5 text-[0.96rem] font-extrabold text-ink">{rsvp.attendeeName} <span className="font-semibold text-muted">· {dept}</span></h4>
                   <p className="m-0 mt-1 text-[0.84rem] text-muted">
                     {[rsvp.attendanceMode, rsvp.notes ? `“${rsvp.notes}”` : '', formatWibTimestamp(rsvp.submittedAt || rsvp.createdAt).exact || rsvp.submittedAt].filter(Boolean).join(' · ')}

@@ -122,16 +122,18 @@ export default function SiteHeader({
   return (
     <header className="sticky top-0 z-50 w-full border-b border-line bg-surface">
       <div className="mx-auto flex h-[68px] w-full max-w-[1440px] items-center gap-4 px-4 sm:px-6">
-        <button type="button" onClick={goHome} className="flex shrink-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0" aria-label="Culture Network Team, ke Beranda">
+        <button type="button" onClick={goHome} className="flex shrink-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0">
           <img
             src={isDark ? '/assets/apd-logo-white.png' : '/assets/CNT_IT_APD_LOGO_SUITE/main-apd-delivery-horizontal-logo.png'}
             alt=""
             className="h-8 w-auto"
           />
+          <span className="sr-only sm:hidden">Culture Network Team</span>
           <span className="hidden border-l border-line pl-3 text-left text-[0.86rem] font-extrabold leading-tight text-ink sm:block">
-            Culture Network Team
+            Culture Network Team{' '}
             <span className="block text-[0.72rem] font-medium text-muted">Group IT Application Delivery</span>
           </span>
+          <span className="sr-only">, ke Beranda</span>
         </button>
 
         <nav aria-label="Menu utama" className="hidden flex-1 items-center gap-1 lg:flex">
@@ -162,11 +164,11 @@ export default function SiteHeader({
               type="button"
               onClick={onOpenQuickSearch}
               className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-subtle px-3 text-[0.88rem] text-muted"
-              aria-label="Cari di situs (Ctrl+K)"
+              aria-keyshortcuts="Control+K Meta+K"
             >
               <Search size={16} aria-hidden="true" />
-              <span className="hidden xl:inline">Cari…</span>
-              <kbd className="hidden rounded-md border border-line px-1.5 text-[0.72rem] font-semibold xl:inline">⌘K</kbd>
+              <span className="sr-only xl:not-sr-only">Cari</span><span className="sr-only"> di situs</span>
+              <kbd aria-hidden="true" className="hidden rounded-md border border-line px-1.5 text-[0.72rem] font-semibold xl:inline">⌘K</kbd>
             </button>
           )}
           <button

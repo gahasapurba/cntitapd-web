@@ -223,8 +223,8 @@ export default function EventsPage(props: AppItem) {
                           {evt.description && <p className="m-0 line-clamp-3 text-[0.94rem] leading-relaxed text-muted">{evt.description}</p>}
                         </div>
                         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[0.9rem] text-muted">
-                          {evt.location && <li className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-navy" aria-hidden="true" />{evt.location}</li>}
-                          {(evt.peserta || evt.kpi) && <li className="flex items-start gap-2"><Users size={16} className="mt-0.5 shrink-0 text-navy" aria-hidden="true" />Peserta: {evt.peserta || evt.kpi}</li>}
+                          {evt.location && <li className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-navy-ink" aria-hidden="true" />{evt.location}</li>}
+                          {(evt.peserta || evt.kpi) && <li className="flex items-start gap-2"><Users size={16} className="mt-0.5 shrink-0 text-navy-ink" aria-hidden="true" />Peserta: {evt.peserta || evt.kpi}</li>}
                           {att.isLimited && att.maxQuota > 0 ? (
                             <li className={cn('flex items-start gap-2 font-semibold', att.isFull ? 'text-danger' : 'text-gold-ink')}>
                               <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Kuota {att.count}/{att.maxQuota} · {att.isFull ? 'penuh' : `sisa ${Math.max(0, att.maxQuota - att.count)}`}

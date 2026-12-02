@@ -218,7 +218,7 @@ export default function MembersTab() {
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                   {m.whatsapp ? (
                     <a href={`https://wa.me/${formatWaPhone(m.whatsapp)}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${m.name}`}
-                      className="inline-flex items-center gap-1.5 text-[0.84rem] font-bold text-navy no-underline hover:underline">
+                      className="inline-flex items-center gap-1.5 text-[0.84rem] font-bold text-navy-ink no-underline hover:underline">
                       <MessageCircle size={14} aria-hidden="true" /> WhatsApp
                     </a>
                   ) : <span className="text-[0.82rem] text-dim">Tanpa WhatsApp</span>}

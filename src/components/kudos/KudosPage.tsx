@@ -162,9 +162,9 @@ function KudosCard({ item, k }: { item: K; k: K }) {
             {downloadingKudosId === item.id ? 'Menyiapkan…' : 'Kartu'}
           </Button>
           <Button size="sm" variant={liked ? 'secondary' : 'ghost'} aria-pressed={liked} disabled={likingKudosId === item.id}
-            onClick={() => handleToggleLike(item)} aria-label={`${liked ? 'Batalkan apresiasi' : 'Beri apresiasi'} (${likes} apresiasi)`}
+            onClick={() => handleToggleLike(item)}
             icon={<Heart size={14} className={liked ? 'text-loyal-ink' : undefined} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />}>
-            {likes}
+            <span className="sr-only">Apresiasi: </span>{likes}
           </Button>
         </span>
       </div>

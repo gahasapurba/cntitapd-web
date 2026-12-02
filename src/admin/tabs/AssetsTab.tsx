@@ -119,7 +119,7 @@ export default function AssetsTab() {
                 {item.description && <p className="m-0 text-[0.86rem] leading-relaxed text-muted">{item.description}</p>}
                 {item.updatedAt && <p className="m-0 text-[0.78rem] text-dim">{formatLastUpdatedWib(item.updatedAt)}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                  <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[0.84rem] font-bold text-navy no-underline hover:underline">
+                  <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[0.84rem] font-bold text-navy-ink no-underline hover:underline">
                     <ExternalLink size={14} aria-hidden="true" /> Buka berkas
                   </a>
                   <span className="flex gap-1.5">

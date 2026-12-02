@@ -69,7 +69,7 @@ function NavList({ onPick }: { onPick?: () => void }) {
                     <Icon size={17} className={active ? 'text-white' : 'text-muted'} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{t.label}</span>
                     {t.count !== undefined && (
-                      <span className={cn('rounded-full px-2 py-0.5 text-[0.74rem] font-bold tabular-nums', active ? 'bg-[#ffffff26] text-white' : 'bg-subtle text-muted')}>{t.count}</span>
+                      <span className={cn('rounded-full px-2 py-0.5 text-[0.74rem] font-bold tabular-nums', active ? 'bg-[#00000040] text-white' : 'bg-subtle text-muted')}>{t.count}</span>
                     )}
                   </button>
                 </li>

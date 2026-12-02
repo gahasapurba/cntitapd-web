@@ -143,7 +143,7 @@ export default function SubmissionsTab() {
                       <span>{formatWibTimestamp(sub.submittedAt || sub.createdAt).exact || sub.submittedAt}</span>
                       <span aria-hidden="true">·</span>
                       <button type="button" aria-label={`Salin ID ${sub.id}`}
-                        className="inline-flex min-h-8 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-mono text-[0.82rem] font-bold text-navy hover:underline"
+                        className="inline-flex min-h-8 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-mono text-[0.82rem] font-bold text-navy-ink hover:underline"
                         onClick={() => { navigator.clipboard?.writeText(sub.id); showToast(`ID Submission "${sub.id}" berhasil disalin!`); }}>
                         <Copy size={13} aria-hidden="true" /> {sub.id}
                       </button>
@@ -164,7 +164,7 @@ export default function SubmissionsTab() {
                     </AdminField>
                     {wa && (
                       <a href={`https://wa.me/${wa}?text=${waMessage}`} target="_blank" rel="noopener noreferrer" aria-label={`Hubungi ${name} lewat WhatsApp`}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[0.86rem] font-bold text-navy no-underline hover:border-line-strong">
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-[0.86rem] font-bold text-navy-ink no-underline hover:border-line-strong">
                         <MessageCircle size={15} aria-hidden="true" /> WhatsApp
                       </a>
                     )}
@@ -196,7 +196,7 @@ export default function SubmissionsTab() {
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(sub.files as Record<string, any>).map(([key, fileObj]) => (
                       <a key={key} href={fileObj.dataUrl} download={fileObj.name} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-[0.84rem] font-bold text-navy no-underline hover:border-line-strong">
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-[0.84rem] font-bold text-navy-ink no-underline hover:border-line-strong">
                         <Paperclip size={14} aria-hidden="true" /> {fileObj.name} ({fileObj.size})
                       </a>
                     ))}
