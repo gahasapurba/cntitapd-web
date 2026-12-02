@@ -193,6 +193,100 @@ try {
     const empty = document.querySelector('ul[aria-label="Daftar data pendaftaran"]') === null;
     return empty || sel.every(s => s.value === 'Accepted');
   }));
+  // Stage F: dialogs
+  const rowButton = (text) => page.evaluate((t) => {
+    const b = [...document.querySelectorAll('.admin-portal-wrapper section li button')].find(x => x.textContent.trim() === t && !x.disabled);
+    if (!b) return false; b.click(); return true;
+  }, text);
+  const dialogState = (role) => page.evaluate((r) => {
+    const d = document.querySelector(`[role=${r}]`);
+    if (!d) return null;
+    const title = document.getElementById(d.getAttribute('aria-labelledby') || '')?.textContent || '';
+    const controls = [...d.querySelectorAll('input:not([type=file]):not([type=hidden]), select, textarea')];
+    const unlabelled = controls.filter(el => !(el.id && document.querySelector(`label[for="${el.id}"]`)) && !el.closest("label") && !el.getAttribute("aria-label")).map(el => el.outerHTML.slice(0, 80));
+    return { title, controls: controls.length, unlabelled, focusInside: d.contains(document.activeElement), modal: d.getAttribute('aria-modal') === 'true' };
+  }, role);
+  const clickInDialog = (role, text) => page.evaluate((r, t) => {
+    const b = [...document.querySelectorAll(`[role=${r}] button`)].find(x => x.textContent.trim() === t); b?.click(); return Boolean(b);
+  }, role, text);
+  const editCases = [['faqs', 'FAQ'], ['members', 'pengurus'], ['roles', 'jabatan'], ['divisions', 'divisi'], ['departments', 'departemen'], ['tenure', 'periode'],
+    ['events', 'acara'], ['gallery', 'galeri'], ['forms', 'formulir'], ['kudos', 'kudos'], ['assets', 'aset']];
+  for (const [tab] of editCases) {
+    await page.click(`aside [data-admin-tab="${tab}"]`);
+    await sleep(400);
+    const opened = await rowButton('Edit');
+    await page.waitForSelector('[role=dialog]', { timeout: 4000 }).catch(() => {});
+    const st = await dialogState('dialog');
+    check(`edit dialog (${tab}): opens titled, modal, focus inside, every field labelled`,
+      opened && st && /^Edit/.test(st.title) && st.modal && st.focusInside && st.controls > 0 && st.unlabelled.length === 0,
+      JSON.stringify(st && { title: st.title, controls: st.controls, unlabelled: st.unlabelled, focus: st.focusInside }));
+    if (tab === 'forms' || tab === 'events') {
+      await page.keyboard.press('Escape');
+    } else {
+      await clickInDialog('dialog', 'Batal');
+    }
+    await sleep(300);
+    check(`edit dialog (${tab}): ${tab === 'forms' || tab === 'events' ? 'Escape' : 'Batal'} closes it`, await page.evaluate(() => !document.querySelector('[role=dialog]')));
+  }
+  for (const tab of ['faqs', 'members', 'events', 'gallery', 'forms', 'divisions']) {
+    await page.click(`aside [data-admin-tab="${tab}"]`);
+    await sleep(400);
+    const name = await page.evaluate(() => document.querySelector('.admin-portal-wrapper section li h4')?.textContent?.trim() || '');
+    await rowButton('Hapus');
+    await page.waitForSelector('[role=alertdialog]', { timeout: 4000 }).catch(() => {});
+    const info = await page.evaluate(() => {
+      const d = document.querySelector('[role=alertdialog]');
+      return d ? { text: d.innerText, cancelFocused: document.activeElement?.textContent?.trim() } : null;
+    });
+    const short = name.slice(0, 18);
+    check(`delete dialog (${tab}): alertdialog names the item`, Boolean(info) && (!short || info.text.includes(short)), JSON.stringify({ name: short, has: Boolean(info), focus: info?.cancelFocused }));
+    await clickInDialog('alertdialog', (await page.evaluate(() => [...document.querySelectorAll('[role=alertdialog] button')].some(b => b.textContent.trim() === 'Batal'))) ? 'Batal' : 'Mengerti');
+    await sleep(300);
+    check(`delete dialog (${tab}): cancelling closes it`, await page.evaluate(() => !document.querySelector('[role=alertdialog]')));
+  }
+  await page.click('aside [data-admin-tab="forms"]');
+  await sleep(400);
+  await rowButton('Edit');
+  await page.waitForSelector('[role=dialog]', { timeout: 4000 }).catch(() => {});
+  const qBefore = await page.evaluate(() => document.querySelectorAll('[role=dialog] ol > li').length);
+  await clickInDialog('dialog', 'Tambah pertanyaan');
+  await sleep(200);
+  const qAfter = await page.evaluate(() => ({ n: document.querySelectorAll('[role=dialog] ol > li').length, last: [...document.querySelectorAll('[role=dialog] ol > li input[id$="-label"]')].pop()?.value }));
+  check('form builder: adding a question appends a labelled row', qAfter.n === qBefore + 1 && qAfter.last === 'Pertanyaan Baru', JSON.stringify({ qBefore, ...qAfter }));
+  await page.evaluate(() => document.querySelector(`[role=dialog] button[aria-label="Naikkan pertanyaan ${document.querySelectorAll('[role=dialog] ol > li').length}"]`)?.click());
+  await sleep(200);
+  const moved = await page.evaluate(() => { const ins = [...document.querySelectorAll('[role=dialog] ol > li input[id$="-label"]')]; return ins[ins.length - 2]?.value; });
+  check('form builder: move-up button reorders questions', moved === 'Pertanyaan Baru', JSON.stringify(moved));
+  await clickInDialog('dialog', 'Batal');
+  await sleep(300);
+
+  await page.evaluate(() => [...document.querySelectorAll('main header button')].find(b => /LPJ|Laporan/i.test(b.textContent))?.click());
+  await page.waitForSelector('.executive-report-modal [role=dialog]', { timeout: 4000 }).catch(() => {});
+  const report = await page.evaluate(() => {
+    const d = document.querySelector('.executive-report-modal [role=dialog]');
+    return d ? { tiles: d.querySelectorAll('.executive-report-container > .grid > div').length, table: Boolean(d.querySelector('table caption')), tenure: Boolean(document.querySelector('label[for="report-tenure"]')) } : null;
+  });
+  check('LPJ report: dialog shows 4 tiles, a captioned table and a labelled period picker', Boolean(report) && report.tiles === 4 && report.table && report.tenure, JSON.stringify(report));
+  await page.emulateMediaType('print');
+  const printOnly = await page.evaluate(() => ({
+    root: getComputedStyle(document.getElementById('root')).display,
+    picker: getComputedStyle(document.querySelector('.executive-report-modal .no-print')).display,
+    overlay: getComputedStyle(document.querySelector('.executive-report-modal')).position
+  }));
+  check('LPJ report: print hides the app and the controls, report flows statically', printOnly.root === 'none' && printOnly.picker === 'none' && printOnly.overlay === 'static', JSON.stringify(printOnly));
+  await page.emulateMediaType('screen');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  check('LPJ report: Escape closes it', await page.evaluate(() => !document.querySelector('.executive-report-modal')));
+
+  await page.click('aside [data-admin-tab="admins"]');
+  await sleep(800);
+  check('admins: form fields are labelled and the list renders', (await labelled()).length === 0 && await page.evaluate(() => Boolean(document.querySelector('#admin-acc-email')) && /Daftar admin/.test(document.querySelector('.admin-portal-wrapper')?.innerText || '')),
+    JSON.stringify(await labelled()));
+  await page.evaluate(() => [...document.querySelectorAll('form button[type=submit]')].find(b => /Simpan akses/.test(b.textContent))?.click());
+  await sleep(300);
+  check('admins: empty submit marks email invalid without writing', await page.evaluate(() => document.getElementById('admin-acc-email')?.getAttribute('aria-invalid') === 'true'));
+
   check('no duplicate element ids on the admin tabs visited last', await page.evaluate(() => {
     const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.length === new Set(ids).size;
   }));
