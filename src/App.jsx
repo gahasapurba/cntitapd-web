@@ -748,8 +748,10 @@ export default function App() {
   // Lucky Draw (one win per submission per event is enforced by a unique index)
   const handleAddLuckyDraw = useCallback((newDraws) => {
     const draws = Array.isArray(newDraws) ? newDraws : [newDraws];
-    setLuckyDraws(prev => [...draws, ...prev]);
-    persist('Hasil undian', () => saveRows('luckyDraws', draws));
+    const ids = new Set(draws.map(d => d.id));
+    setLuckyDraws(prev => [...draws, ...prev.filter(ld => !ids.has(ld.id))]);
+    // Resolves to true once the database has the draws, so the caller only celebrates saved results.
+    return persist('Hasil undian', () => saveRows('luckyDraws', draws));
   }, [persist]);
   const handleDeleteLuckyDraw = useCallback((id) => {
     setLuckyDraws(prev => prev.filter(ld => ld.id !== id));

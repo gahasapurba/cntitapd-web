@@ -1,18 +1,32 @@
-import { Trophy } from 'lucide-react';
-import { Button, Chip, Dialog } from '../../../ui';
+import { RotateCcw, Trophy } from 'lucide-react';
+import { Button, Chip, Dialog, Notice } from '../../../ui';
 import { useRegistrationStats } from '../RegistrationStatsContext';
 
 type R = Record<string, any>;
 
 /** Shown right after a draw: every new winner with all of their form answers. */
 export default function LatestWinnersModal() {
-  const { connectedForm, formSubmissions, latestWinners, prizeName, setShowLatestWinnersModal, showLatestWinnersModal } = useRegistrationStats() as R;
+  const { connectedForm, drawSaveState, formSubmissions, latestWinners, prizeName, saveLatestWinners, setShowLatestWinnersModal, showLatestWinnersModal } = useRegistrationStats() as R;
   const open = Boolean(showLatestWinnersModal && latestWinners.length > 0);
-  const close = () => setShowLatestWinnersModal(false);
+  const saving = drawSaveState === 'saving';
+  const failed = drawSaveState === 'error';
+  // Closing while the save is still running would hide its outcome, so wait for it.
+  const close = () => { if (!saving) setShowLatestWinnersModal(false); };
+  const eyebrow = saving ? 'Menyimpan hasil undian…' : failed ? 'Hasil undian belum tersimpan' : 'Selamat kepada pemenang';
   return (
-    <Dialog open={open} onClose={close} size="lg" eyebrow="Selamat kepada pemenang" title={prizeName || 'Doorprize'}
-      footer={<Button variant="gold" onClick={close}>Simpan & tutup</Button>}>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+    <Dialog open={open} onClose={close} size="lg" eyebrow={eyebrow} title={prizeName || 'Doorprize'}
+      role={failed ? 'alertdialog' : 'dialog'}
+      footer={failed ? <>
+        <Button variant="secondary" onClick={close}>Tutup tanpa menyimpan</Button>
+        <Button variant="gold" icon={<RotateCcw size={16} aria-hidden="true" />} onClick={() => saveLatestWinners(latestWinners)}>Coba simpan lagi</Button>
+      </> : <Button variant="gold" onClick={close} loading={saving} disabled={saving}>{saving ? 'Menyimpan…' : 'Tutup'}</Button>}>
+      <p className="sr-only" role="status" aria-live="polite">{saving ? 'Menyimpan hasil undian' : drawSaveState === 'saved' ? 'Hasil undian tersimpan' : ''}</p>
+      {failed && (
+        <Notice tone="danger" title="Pemenang di bawah ini belum tercatat">
+          Penyimpanan ke server gagal, jadi undian ini belum sah. Coba simpan lagi; bila tetap gagal, periksa koneksi lalu ulangi undian.
+        </Notice>
+      )}
+      <ul className={`m-0 flex list-none flex-col gap-3 p-0 ${failed ? 'mt-4 opacity-80' : ''}`}>
         {open && latestWinners.map((w: R, idx: number) => {
           const sub = formSubmissions.find((x: R) => x.id === w.submissionId) || formSubmissions.find((x: R) => String(x.name || '').toLowerCase() === String(w.winnerName || '').toLowerCase());
           const data = w.submissionData || sub?.data || {};

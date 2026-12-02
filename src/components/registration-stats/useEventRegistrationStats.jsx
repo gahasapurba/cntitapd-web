@@ -851,6 +851,20 @@ export function useEventRegistrationStats({
   const [rollingName, setRollingName] = useState('Siap Mengundi...');
   const [latestWinners, setLatestWinners] = useState([]);
   const [showLatestWinnersModal, setShowLatestWinnersModal] = useState(false);
+  // 'idle' | 'saving' | 'saved' | 'error': the winners dialog only congratulates saved results.
+  const [drawSaveState, setDrawSaveState] = useState('idle');
+
+  const saveLatestWinners = async (winners) => {
+    setDrawSaveState('saving');
+    const ok = onAddLuckyDraw ? (await onAddLuckyDraw(winners)) !== false : true;
+    setDrawSaveState(ok ? 'saved' : 'error');
+    if (ok) {
+      try {
+        confetti({ particleCount: 160, spread: 100, origin: { y: 0.6 } });
+      } catch (e) {}
+    }
+    return ok;
+  };
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [winnerToDelete, setWinnerToDelete] = useState(null);
 
@@ -1007,22 +1021,11 @@ export function useEventRegistrationStats({
           };
         });
 
-        if (onAddLuckyDraw) {
-          onAddLuckyDraw(newWinners);
-        }
-
         setLatestWinners(newWinners);
         setIsRolling(false);
         setCountdown(10);
         setShowLatestWinnersModal(true);
-
-        try {
-          confetti({
-            particleCount: 160,
-            spread: 100,
-            origin: { y: 0.6 }
-          });
-        } catch (e) {}
+        saveLatestWinners(newWinners);
       }
     }, 1000);
   };
@@ -1083,6 +1086,8 @@ export function useEventRegistrationStats({
     isLuckyDrawEnabled,
     isRolling,
     latestWinners,
+    drawSaveState,
+    saveLatestWinners,
     luckyDraws,
     navigateTo,
     onAddLuckyDraw,
