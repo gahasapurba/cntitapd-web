@@ -31,8 +31,6 @@ const GRACE_MS = 24 * 3600 * 1000;
 const MAX_DELETE = 25;
 const APPLY = process.argv.includes('--apply');
 
-// Tabel yang menyimpan URL media (foto, logo, lampiran, poster)
-const MEDIA_TABLES = ['galleries', 'members', 'events', 'brand_assets', 'forms', 'submissions', 'page_settings', 'tenures', 'divisions'];
 
 async function sql(query) {
   const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT}/database/query`, {
@@ -74,7 +72,10 @@ function reconcile(objects, refs, now = Date.now()) {
 async function main() {
   if (!TOKEN) throw new Error('SUPABASE_MGMT_TOKEN tidak ada');
   const objects = await sql(`SELECT name, created_at FROM storage.objects WHERE bucket_id = '${BUCKET}' AND name NOT LIKE '%.emptyFolderPlaceholder'`);
-  const rows = await sql(MEDIA_TABLES.map((t) => `SELECT row_to_json(x)::text AS j FROM public.${t} x`).join(' UNION ALL '));
+  // Semua tabel public (bukan daftar tetap), jadi tabel baru yang menyimpan URL media ikut terhitung
+  const tables = (await sql(`SELECT table_name AS t FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1`)).map((r) => r.t);
+  if (!tables.length) throw new Error('daftar tabel kosong');
+  const rows = await sql(tables.map((t) => `SELECT row_to_json(x)::text AS j FROM public."${t.replace(/"/g, '""')}" x`).join(' UNION ALL '));
   const refs = referencedPaths(rows.map((r) => r.j));
   const { orphans, deletable, missing } = reconcile(objects, refs);
 

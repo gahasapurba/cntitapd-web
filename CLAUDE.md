@@ -5,8 +5,9 @@ Status, keputusan, dan riwayat insiden: **`docs/HANDOFF.md` (baca dulu)**.
 
 ## Aturan kerja
 - Balas pemilik dalam Bahasa Indonesia. Nama resmi: **Culture Network Team**; nilai kudos = 6 AKHLAK.
-- `git pull` dulu. Sebelum push: `npm run build`, `npm test`, `npm run test:rls`. Untuk perubahan UI juga jalankan uji di `scripts/ui/` yang relevan (minimal `ui-smoke`, `ui-router`, `ui-axe` = 0 pelanggaran, `ui-admin` bila menyentuh portal) dan cek visual 4 matriks (web/ponsel × terang/gelap).
+- `git pull` dulu. Sebelum push: `npm run build`, `npm test`, `npm run test:rls`. Untuk perubahan UI juga jalankan uji di `scripts/ui/` yang relevan (minimal `ui-smoke`, `ui-router`, `ui-axe` = 0 pelanggaran, `ui-admin` bila menyentuh portal, `ui-csp` bila menambah skrip/sumber luar atau mengubah `netlify.toml`) dan cek visual 4 matriks (web/ponsel × terang/gelap).
 - Alat uji tidak ada di package.json: `npm i --no-save puppeteer-core axe-core sharp`; `CHROME_PATH` = Chrome for Testing dari Playwright di laptop ini.
+- **CSP ketat** (`netlify.toml`): `script-src 'self'` tanpa inline/eval. Jangan menambah `<script>` inline (pakai berkas di `public/`), dan sumber luar baru harus ditambahkan ke CSP. `vite preview` memakai header yang sama.
 - Desain: warna hanya lewat token (`src/styles/tokens.css`, kelas mis. `text-ink`, `bg-subtle`, `text-navy-ink`); nilai warna **hex saja** (ekspor PDF/PNG memakai html2canvas). Komponen dari `src/ui/`.
 - **Hemat deploy Netlify**: gabungkan perubahan dalam satu push; commit dokumen/uji saja pakai `[skip netlify]`, tetapi commit aplikasi harus jadi HEAD saat butuh deploy; setelah push pastikan hash `index-*.js` produksi sama dengan `dist/`.
 - Commit per bagian; trailer `Co-Authored-By` sesuai instruksi sesi.

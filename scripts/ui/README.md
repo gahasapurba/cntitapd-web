@@ -14,6 +14,7 @@ node scripts/ui/ui-assets.mjs                # 10 cek Aset (evolusi logo, tautan
 node scripts/ui/ui-stats.mjs [folder]        # 24 cek Statistik & undian dengan SESI ADMIN TIRUAN (adminSession.mjs): hero, grafik terurut, sort/cari/halaman tabel, undian sungguhan — simpan gagal (diblokir: peringatan + coba lagi) dan simpan sukses (dijawab lokal lewat fakeWrites), ponsel
 node scripts/ui/ui-upload.mjs                # 8 cek unggah foto: galeri dikompres + thumbnail (__t), foto profil diperkecil; storage & tabel dijawab lokal (fakeWrites)
 node scripts/ui/ui-share-wa.mjs             # 30 cek tombol WhatsApp galeri/acara/formulir: ponsel = share sheet dengan 1 gambar + judul & tautan tanpa deskripsi, web = wa.me (share & window.open dipalsukan, tidak ada yang terkirim)
+node scripts/ui/ui-csp.mjs [--no-build]     # 37 cek CSP pada BUILD PRODUKSI dengan header asli netlify.toml (vite preview): semua halaman, admin, statistik, sertifikat + ekspor PDF/PNG, poster QR, .ics, lightbox, CSV; 0 pelanggaran
 node scripts/ui/ui-empty-db.mjs              # situs dengan DATABASE KOSONG (semua bacaan dijawab kosong, tulis dibatalkan), halaman publik + tab admin, 4 matriks
 node scripts/ui/look-stats.mjs <folder> [light|dark] [lebar]   # screenshot statistik + undian (sesi admin tiruan)
 node scripts/ui/ui-admin.mjs                 # 94 cek Admin portal (sesi admin tiruan): kerangka, konten (B), organisasi (C), acara & galeri (D), formulir & data pendaftaran (E), dialog edit/hapus/LPJ/kelola admin (F): label, validasi tanpa tulis, opsi bersyarat, filter, mode cetak
