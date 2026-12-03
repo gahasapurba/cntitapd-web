@@ -18,9 +18,10 @@ export async function launch({ headed = false } = {}) {
  *  - writes: 'block' (default: any Supabase write is aborted and recorded) | 'allow'
  *  - override(table, rows, url): may return replacement rows for a Supabase REST read (in-memory only)
  *  - session: { key, value } localStorage entry for a signed-in admin
+ *  - intercept: false leaves request handling to the caller (fake admin layer)
  * Returns { page, errors, writes, blocked, downloads(dir) }.
  */
-export async function openPage(browser, matrix, { writes = 'block', override = null, session = null, downloadDir = null } = {}) {
+export async function openPage(browser, matrix, { writes = 'block', override = null, session = null, downloadDir = null, intercept = true } = {}) {
   const page = await browser.newPage();
   await page.setViewport(matrix.viewport);
   if (matrix.userAgent) await page.setUserAgent(matrix.userAgent);
@@ -37,8 +38,10 @@ export async function openPage(browser, matrix, { writes = 'block', override = n
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
 
-  await page.setRequestInterception(true);
-  page.on('request', async (req) => {
+  // Read overrides must see every request: a response cached by an earlier page would bypass interception
+  if (override) await page.setCacheEnabled(false);
+  if (intercept) await page.setRequestInterception(true);
+  if (intercept) page.on('request', async (req) => {
     const url = req.url();
     const isSupabase = /\.supabase\.co\//.test(url);
     if (!isSupabase) return req.continue();
@@ -134,7 +137,10 @@ export async function setValue(page, sel, value) {
   await page.evaluate((s, v) => {
     const el = document.querySelector(s);
     if (!el) throw new Error(`field ${s} not found`);
-    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    // React tracks the value setter of the element's own prototype chain
+    let proto = Object.getPrototypeOf(el);
+    while (proto && !Object.getOwnPropertyDescriptor(proto, 'value')) proto = Object.getPrototypeOf(proto);
+    if (!proto) throw new Error(`field ${s} (${el.tagName}) has no value`);
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
     el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
     if (el.tagName !== 'SELECT') el.dispatchEvent(new Event('change', { bubbles: true }));

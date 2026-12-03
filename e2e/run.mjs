@@ -15,6 +15,10 @@ import { launch, openPage, sleep } from './lib/browser.mjs';
 import { visualAudit } from './lib/visual.mjs';
 import { REPO } from './lib/env.mjs';
 import publicCases from './cases/public.mjs';
+import adminCases from './cases/admin.mjs';
+import adminCases2 from './cases/admin2.mjs';
+import closingCases from './cases/closing.mjs';
+import { adminMode, openAdminPage, closeAdminSessions } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const arg = (name, def = null) => { const i = args.indexOf(`--${name}`); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : def; };
@@ -46,7 +50,20 @@ function parseCases(spec) {
 }
 const only = parseCases(arg('cases'));
 
-const CASES = [...publicCases];
+const CASES = [...adminCases, ...adminCases2, ...publicCases, ...closingCases];
+// Run order follows data dependencies (a public write needs the admin row it targets; the portal then checks
+// what the visitor sent; #86 tears the test tenure down last). Results are still reported per checklist row.
+const RUN_ORDER = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+  18, 57, 81, 82, 19, 20, 21,
+  22, 23, 24, 79, 83, 27, 80, 25, 26,
+  28, 44, 29, 70, 71, 84, 30, 31, 32, 33, 34, 35, 36,
+  ...Array.from({ length: 44 }, (_, i) => 37 + i).filter((n) => ![44, 57, 70, 71, 79, 80].includes(n)),
+  85, 86, 87
+];
+const ORDERED = RUN_ORDER.map((n) => CHECKLIST.find((c) => c.no === n)).filter(Boolean);
+if (ORDERED.length !== CHECKLIST.length) throw new Error(`RUN_ORDER covers ${ORDERED.length}/${CHECKLIST.length} rows`);
+const ADMIN_MODE = adminMode(allowWrites);
 const byNo = new Map(CASES.map((c) => [c.no, c]));
 
 const RESULTS_DIR = join(REPO, 'e2e/results');
@@ -62,24 +79,33 @@ let pass = 0, fail = 0, other = 0;
 
 try {
   for (const matrix of matrices) {
-    console.log(`\n=== ${matrix.label} (${matrix.id}) → ${BASE}`);
+    console.log(`\n=== ${matrix.label} (${matrix.id}) → ${BASE} · admin: ${ADMIN_MODE}`);
     shared[matrix.id] = {};
-    for (const item of CHECKLIST) {
+    for (const item of ORDERED) {
       if (only && !only.has(item.no)) continue;
       const def = byNo.get(item.no);
       let status, note;
       const shots = [];
       if (!def) { status = 'Pending'; note = 'Belum diotomasi di runner.'; }
-      else if (def.needsWrites && !allowWrites) { status = 'Pending'; note = 'Butuh --writes (menulis baris UJI OTOMATIS ke produksi).'; }
+      else if (def.admin && def.realOnly && ADMIN_MODE !== 'real') { status = 'Pending'; note = 'Butuh login admin nyata (E2E_ADMIN_* di .env) + --writes.'; }
+      else if (!def.admin && def.needsWrites && !allowWrites) { status = 'Pending'; note = 'Butuh --writes (menulis baris UJI OTOMATIS ke produksi).'; }
       else {
         const problems = [];
         const notes = [];
         const pages = [];
         const t = {
-          base: BASE, matrix, browser, shared: shared[matrix.id], allowWrites,
+          base: BASE, matrix, browser, shared: shared[matrix.id], allowWrites, mode: ADMIN_MODE,
           downloadDir: join(runDir, 'downloads', matrix.id, String(item.no)),
           /** Opens a page for this matrix; closed automatically after the scenario. */
           open: async (opts = {}) => { const ctx = await openPage(browser, matrix, opts); pages.push(ctx); return ctx; },
+          /** Signed-in admin page (real or fake mode, see lib/admin.mjs); { signedIn: false } for the login page. */
+          openAdmin: async (opts = {}) => {
+            // Fake pages of one matrix share their in-memory writes (like the real database would); a fake page
+            // opened during a real run (risky actions) starts from a clean overlay.
+            const overlay = (opts.mode || ADMIN_MODE) === 'fake' && ADMIN_MODE === 'fake' ? (shared[matrix.id].__overlay ||= {}) : {};
+            const ctx = await openAdminPage(browser, matrix, { mode: ADMIN_MODE, overlay, downloadDir: join(runDir, 'downloads', matrix.id, String(item.no)), ...opts });
+            pages.push(ctx); return ctx;
+          },
           check: (ok, msg) => { if (!ok) problems.push(msg); return Boolean(ok); },
           note: (msg) => notes.push(msg),
           visual: async (page, where) => { for (const f of await visualAudit(page)) problems.push(`[visual ${where}] ${f}`); },
@@ -89,11 +115,12 @@ try {
           const ret = await Promise.race([def.run(t), sleep(CASE_TIMEOUT).then(() => { throw new Error(`timeout ${CASE_TIMEOUT / 1000}s`); })]);
           for (const ctx of pages) {
             if (ctx.errors.length) problems.push(`error JS: ${ctx.errors.slice(0, 2).join(' | ').slice(0, 200)}`);
-            if (!allowWrites && ctx.blocked.length && !def.expectBlockedWrites) problems.push(`penulisan diblokir: ${[...new Set(ctx.blocked)].join(', ')}`);
+            if (!allowWrites && ctx.blocked?.length && !def.expectBlockedWrites) problems.push(`penulisan diblokir: ${[...new Set(ctx.blocked)].join(', ')}`);
           }
           if (ret?.status && ret.status !== 'Pass') { status = ret.status; note = [ret.note, ...notes].filter(Boolean).join(' '); }
           else if (problems.length) { status = 'Fail'; note = problems.join(' · '); }
           else { status = 'Pass'; note = [ret?.note, ...notes].filter(Boolean).join(' '); }
+          if (def.admin && status !== 'Pending') note = `[admin ${ADMIN_MODE}] ${note}`;
         } catch (err) {
           status = 'Fail';
           note = [...problems, `galat: ${String(err?.message || err).split('\n')[0].slice(0, 220)}`].join(' · ');
@@ -108,6 +135,7 @@ try {
     }
   }
 } finally {
+  await closeAdminSessions();
   await browser.close();
   if (vite) { try { process.kill(-vite.pid, 'SIGTERM'); } catch { vite.kill('SIGTERM'); } }
   // Downloads are only needed during the run (sizes/names are checked live)

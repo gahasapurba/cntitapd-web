@@ -26,6 +26,12 @@ export async function visualAudit(page) {
       return false;
     };
 
+    // Duplicate ids break label/aria links (a label "for" points at the first element only)
+    const ids = new Map();
+    for (const el of document.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) || 0) + 1);
+    const dup = [...ids].filter(([, n]) => n > 1).map(([id]) => id);
+    if (dup.length) findings.push(`id ganda: ${dup.slice(0, 5).join(', ')}`);
+
     const seen = new Set();
     const nodes = document.querySelectorAll('main *, header *, footer *, [role=dialog] *, [role=alertdialog] *');
     for (const el of nodes) {

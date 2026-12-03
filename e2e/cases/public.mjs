@@ -452,7 +452,9 @@ export default [
       await clickByName(page, /^Konfirmasi kehadiran saya$/, '[role=dialog]');
       await sleep(400);
       t.check(await page.$$eval('[role=dialog] [aria-invalid="true"]', (e) => e.length) > 0, 'RSVP kosong tidak ditandai wajib');
-      await page.type('section[aria-label="Konfirmasi kehadiran"] input[type=text]', `${marker()} tamu`);
+      const guest = `${marker()} tamu ${t.matrix.id}`;
+      t.shared.rsvpName = guest;
+      await page.type('section[aria-label="Konfirmasi kehadiran"] input[type=text]', guest);
       await page.evaluate(() => { const s = document.querySelector('section[aria-label="Konfirmasi kehadiran"] select'); const o = [...s.options].find((x) => x.value); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
       await clickByName(page, /^Konfirmasi kehadiran saya$/, '[role=dialog]');
       await page.waitForSelector('[role=alertdialog]', { timeout: 5000 });
@@ -850,8 +852,13 @@ export default [
       await page.click('form button[type=submit]');
       await sleep(400);
       t.check(await page.$$eval('form [aria-invalid="true"]', (e) => e.length) > 0, 'formulir kosong tidak ditandai wajib');
-      const fields = await page.$$eval('form input[type=text], form input:not([type]), form textarea', (e) => e.map((x) => x.id));
-      for (const id of fields) await setValue(page, `#${CSS.escape ? id : id}`, `${marker()} jawaban`);
+      const fields = await page.$$eval('form input[type=text], form input:not([type]), form textarea', (e) => e.map((x) => x.id).filter(Boolean));
+      const answer = `${marker()} jawaban ${t.matrix.id}`;
+      for (const id of fields) await page.evaluate((i, v) => {
+        const el = document.getElementById(i);
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, id, answer);
       const file = await page.$('form input[type=file]');
       if (file) await file.uploadFile(new URL('../fixtures/lampiran-uji.pdf', import.meta.url).pathname);
       await page.click('form button[type=submit]');
@@ -863,6 +870,8 @@ export default [
       const id = (txt.match(/sub-[a-z0-9-]{6,}/i) || [])[0];
       t.check(Boolean(id), 'ID pendaftaran tidak ditampilkan');
       t.shared.submissionId = id;
+      t.shared.knownSubmissionId = id;
+      if (file) t.shared.attachmentSubmission = { id, name: answer };
       return { note: id ? 'ID pendaftaran ditampilkan; dicek di portal (#83).' : '' };
     }
   },

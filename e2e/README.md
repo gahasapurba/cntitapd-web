@@ -22,7 +22,23 @@ export CHROME_PATH=".../Google Chrome for Testing"   # atau Chrome biasa
 - `E2E_ADMIN_EMAIL` dan `E2E_ADMIN_PASSWORD` untuk login super admin pada skenario portal (1–36, 81–87);
 - `SUPABASE_MGMT_TOKEN`, hanya untuk menghitung baris dan membersihkan data uji.
 
-Isi rahasia tidak pernah dicetak. Tanpa kredensial admin, skenario portal berstatus `Pending`.
+Isi rahasia tidak pernah dicetak.
+
+## Dua mode skenario portal
+
+| Mode | Kapan | Perilaku |
+|---|---|---|
+| **palsu** (bawaan) | tanpa `E2E_ADMIN_*` atau tanpa `--writes` | Super admin palsu (`lib/admin.mjs`). Tabel publik dibaca sungguhan; tabel privat memakai fixture sintetis. **Semua penulisan dijawab di browser** dan disimpan di overlay memori yang dibaca lagi oleh halaman berikutnya dalam matriks yang sama, jadi alur tambah → daftar → edit → hapus berjalan utuh tanpa menyentuh database. |
+| **nyata** | `E2E_ADMIN_*` di `.env` **dan** `--writes` | Login sungguhan; skenario menulis baris `UJI OTOMATIS` ke produksi lalu menghapusnya sendiri. |
+
+Data uji portal ditempel ke **periode uji** buatan #3 (non-aktif), sehingga tidak tampil di situs publik. Pengecualiannya acara RSVP #18: acara ini publik di periode arsip agar #57 bisa mendaftar.
+
+Aksi yang mengubah data nyata **selalu** memakai halaman mode palsu, bahkan di run nyata. Aksi itu adalah:
+
+- mengganti periode aktif (#6);
+- memulihkan backup (#33).
+
+Skenario `realOnly` (#27, #81–84) memeriksa sinkronisasi kiriman publik ke portal. Skenario ini hanya berjalan di mode nyata; di mode palsu statusnya `Pending`.
 
 ## Menjalankan
 
@@ -34,7 +50,15 @@ node e2e/run.mjs --writes                          # izinkan skenario yang menul
 node e2e/run.mjs --headed                          # tampilkan browser
 ```
 
-Status per baris adalah `Pass`, `Fail`, `N/A`, `Manual` atau `Pending`. `Pending` berarti skenarionya belum diotomasi atau butuh `--writes`.
+Status per baris adalah `Pass`, `Fail`, `N/A`, `Manual` atau `Pending`. `Pending` berarti skenarionya butuh `--writes` atau login nyata.
+
+Urutan jalan mengikuti ketergantungan data (`RUN_ORDER` di `run.mjs`), sementara hasil tetap dilaporkan per baris checklist. Contohnya:
+
+- #18 membuat acara → #57 mendaftar RSVP → #81/#82 memeriksanya di portal;
+- #24 membuat formulir → #79 mengisinya → #83/#27 memeriksanya;
+- #86 membongkar periode uji lewat UI di urutan terakhir.
+
+Jadi jalankan **1–87 sekaligus** (bukan kasus portal satu per satu) agar data bersama tersedia.
 
 ## Hasil
 
@@ -42,7 +66,8 @@ Semua isi `e2e/results/` di-ignore git.
 
 - `e2e/results/latest.json` digabung antar-run (kunci `no|matrix`), jadi sebagian kasus bisa diulang tanpa menghapus yang lain.
 - `e2e/results/<runId>/shots/<matrix>/` berisi tangkapan layar bukti dan halaman yang gagal.
-- Unduhan (CSV/PDF/PNG) diperiksa saat run lalu dihapus.
+- Unduhan (CSV/PDF/PNG/JSON) diperiksa saat run lalu dihapus.
+- `node e2e/report.mjs` menyusun `e2e/results/hasil-uji.json` (baris × 4 matriks + catatan) untuk sheet "Hasil Uji".
 
 ## Audit visual
 
@@ -50,7 +75,8 @@ Setiap skenario memanggil `t.visual(page, …)` (`lib/visual.mjs`). Fungsi ini m
 
 - halaman yang bisa digeser ke samping;
 - elemen yang keluar dari layar, kecuali di dalam scroller horizontal atau elemen fixed;
-- teks yang meluber dari kotaknya tanpa ellipsis, clamp atau scroll.
+- teks yang meluber dari kotaknya tanpa ellipsis, clamp atau scroll;
+- id ganda, yang merusak tautan label dan atribut aria.
 
 ## Aturan keamanan penulisan (`--writes`)
 
@@ -63,12 +89,21 @@ Dengan `--writes` (pendekatan hibrida di produksi):
 3. Hapus hanya bila wadah terkecil berisi tepat satu item uji. Dialog konfirmasi hanya disetujui bila menyebut baris uji.
 4. Aksi yang mengubah data nyata hanya diuji pada baris uji atau dengan penulisan yang dicegat. Aksi itu misalnya mengganti periode aktif, atau menghapus periode/divisi yang berisi data. Selain itu, kasusnya ditandai `Manual`.
 5. Hitung baris tabel sebelum dan sesudah run. Jumlah data nyata tidak boleh berkurang.
+6. Setelah run, jalankan `node e2e/cleanup.mjs` (dry-run: hitung baris `UJI OTOMATIS`). Bila ada sisa karena kasus gagal di tengah, jalankan `node e2e/cleanup.mjs --apply` untuk menghapus tepat baris itu dalam satu transaksi.
 
 ## Menambah skenario
 
-Tambahkan objek `{ no, needsWrites?, run: async (t) => … }` ke file di `cases/`. Isi `t`:
+Tambahkan objek `{ no, needsWrites?, admin?, realOnly?, run: async (t) => … }` ke file di `cases/`:
+
+- `public.mjs` untuk situs publik;
+- `admin.mjs` dan `admin2.mjs` untuk portal;
+- `closing.mjs` untuk 81–87.
+
+Helper portal ada di `cases/adminKit.mjs`. Isi `t`:
 
 - `open(opts)`: halaman baru untuk matriks aktif, dengan `override` untuk mengganti bacaan REST di memori;
+- `openAdmin(opts)`: halaman portal yang sudah masuk (`{ signedIn: false }` untuk halaman login; `{ mode: 'fake' }` untuk memaksa mode palsu; `{ seed: { tabel: [baris] } }` untuk baris palsu tambahan);
+- `mode`: `'fake'` atau `'real'`;
 - `check(ok, pesan)`, `note(pesan)`, `visual(page, lokasi)`, `shot(page, nama)`;
 - `shared`: data yang dibagi antar-skenario dalam satu matriks.
 
