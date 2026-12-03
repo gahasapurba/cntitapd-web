@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Fase 2 of the checklist: public website (rows 37–80). Read-only unless a scenario is marked
 // needsWrites (those create rows marked "UJI OTOMATIS <time>" and are cleaned up by e2e/cleanup.mjs).
 import { bodyText, clickByName, expectDownload, goto, setValue, sleep } from '../lib/browser.mjs';
@@ -211,9 +212,11 @@ export default [
       const sel = await page.$('form select');
       if (sel) await page.evaluate(() => { const s = document.querySelector('form select'); const o = [...s.options].find((x) => x.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } });
       await clickByName(page, /^(Lanjut|Kirim)/, 'form');
-      const dlg = await dialogText(page);
-      t.check(dlg.includes(q.slice(0, 30)), 'dialog konfirmasi tidak menampilkan pertanyaan');
-      await clickByName(page, /^(Ya, kirim|Kirim)/, '[role=dialog], [role=alertdialog]');
+      // The confirmation is an inline "Periksa sebelum mengirim" panel next to the form (not a dialog)
+      await sleep(400);
+      const review = await bodyText(page, 'main');
+      t.check(/Periksa sebelum mengirim/.test(review) && review.includes(q.slice(0, 30)), 'panel konfirmasi tidak menampilkan pertanyaan');
+      t.check(await clickByName(page, /^Kirim pertanyaan$/, 'main'), 'tombol "Kirim pertanyaan" di panel konfirmasi tidak ada');
       await sleep(2500);
       t.check(/terkirim|terima kasih|berhasil/i.test(await bodyText(page, 'main')), 'tidak ada pesan sukses setelah kirim pertanyaan');
       void form;
@@ -874,7 +877,7 @@ export default [
         for (const g of groups) { const r = document.querySelector(`form input[type=radio][name="${g}"]`); if (r && !r.checked) r.click(); }
       });
       const file = await page.$('form input[type=file]');
-      if (file) await file.uploadFile(new URL('../fixtures/lampiran-uji.pdf', import.meta.url).pathname);
+      if (file) await file.uploadFile(fileURLToPath(new URL('../fixtures/lampiran-uji.pdf', import.meta.url)));
       await page.click('form button[type=submit]');
       await dialogText(page);
       await clickByName(page, /^Ya, kirim/, '[role=dialog], [role=alertdialog]');

@@ -130,7 +130,10 @@ export async function goto(page, base, path, settle = 900) {
 export async function clickByName(page, re, scope = 'body') {
   const ok = await page.evaluate((src, flags, s) => {
     const re = new RegExp(src, flags);
-    const els = [...document.querySelectorAll(`${s} button, ${s} a, ${s} [role=button], ${s} [role=tab], ${s} summary`)];
+    // A scope may list several selectors ("[role=dialog], [role=alertdialog]"): prefix each one
+    const sel = s.split(',').map((x) => x.trim()).filter(Boolean)
+      .flatMap((x) => ['button', 'a', '[role=button]', '[role=tab]', 'summary'].map((t) => `${x} ${t}`)).join(', ');
+    const els = [...document.querySelectorAll(sel)];
     const el = els.find((e) => {
       const r = e.getBoundingClientRect();
       const name = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ');
