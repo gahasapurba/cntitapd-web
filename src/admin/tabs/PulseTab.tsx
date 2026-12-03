@@ -4,7 +4,7 @@ import { deletePulseSurvey, fetchPulseResponses, fetchPulseSurveys, savePulseSur
 import { formatDeadlineWib, toDatetimeLocalValue } from '../../utils/dateUtils';
 import { Button, Dialog, Notice, cn } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
-import { AdminEmpty, AdminField, AdminFormBox, AdminPanel, AdminSelect, StatusChip, Switch, fieldProps } from '../AdminUi';
+import { AdminEmpty, AdminField, AdminFormBox, AdminPanel, StatusChip, Switch, fieldProps } from '../AdminUi';
 import { GROUP_LABELS, MIN_GROUP_SIZE, byDepartment, distribution, enpsVerdict, groupOf, isSurveyOpen, summarize, type EnpsGroup } from '../../components/pulse/enps';
 
 // Diverging scale (polarity): red / neutral gray midpoint / green, always with text labels.

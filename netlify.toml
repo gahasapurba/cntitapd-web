@@ -20,7 +20,8 @@
   status = 200
 
 # Security headers for every page: no framing by other sites, no MIME sniffing,
-# no full URLs leaked to other sites, and only the camera (QR check-in) allowed.
+# no full URLs leaked to other sites, only the camera (QR check-in) allowed, and a strict CSP.
+# The same headers are served by `vite preview` (vite.config.js), so `node scripts/ui/ui-csp.mjs` tests them.
 [[headers]]
   for = "/*"
   [headers.values]
@@ -28,4 +29,6 @@
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
-    Content-Security-Policy = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+    # Scripts only from this site (no inline/eval). Styles allow inline because html2canvas/jsPDF exports inject them.
+    # Images may be any https URL (admins can paste external photo links); data/connect only to Supabase.
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' data: blob: https://xarcxbfgeoetyhpqsick.supabase.co wss://xarcxbfgeoetyhpqsick.supabase.co; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests"

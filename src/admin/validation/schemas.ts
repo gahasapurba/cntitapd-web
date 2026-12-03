@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { toDatetimeLocalValue } from '../../utils/dateUtils';
 
+// No eval-based fast path: the site's CSP is script-src 'self', and without this zod probes `new Function`,
+// which the browser reports as a CSP violation (scripts/ui/ui-csp.mjs).
+z.config({ jitless: true });
+
 /**
  * Validation rules of the Admin Portal forms (Culture Network Team).
  *
