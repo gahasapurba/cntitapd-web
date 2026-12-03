@@ -1052,8 +1052,9 @@ export async function trackSubmissions(query: string) {
     formId: row.form_id,
     status: row.status,
     adminNotes: row.admin_notes || '',
-    data: row.data || {},
-    files: {},
+    // The RPC returns only a name and one short detail (never NIP/WA/email); the identity line shows them
+    participantName: row.participant_name || '',
+    participantDetail: row.participant_detail || '',
     createdAt: row.created_at,
     submittedAt: row.created_at
   }));
