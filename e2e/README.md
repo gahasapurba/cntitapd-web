@@ -16,7 +16,13 @@ npm i --no-save puppeteer-core axe-core sharp   # alat uji, tidak masuk package.
 export CHROME_PATH=".../Google Chrome for Testing"   # atau Chrome biasa
 ```
 
-`.env` dibaca untuk `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (bacaan publik). `SUPABASE_MGMT_TOKEN` hanya dipakai untuk menghitung baris dan membersihkan data uji. Isi rahasia tidak pernah dicetak.
+`.env` (di-ignore git) dibaca untuk tiga hal:
+
+- `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` untuk bacaan publik;
+- `E2E_ADMIN_EMAIL` dan `E2E_ADMIN_PASSWORD` untuk login super admin pada skenario portal (1–36, 81–87);
+- `SUPABASE_MGMT_TOKEN`, hanya untuk menghitung baris dan membersihkan data uji.
+
+Isi rahasia tidak pernah dicetak. Tanpa kredensial admin, skenario portal berstatus `Pending`.
 
 ## Menjalankan
 
