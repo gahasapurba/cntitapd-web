@@ -75,7 +75,10 @@ const problems = [];
 for (const [table, rows] of Object.entries(tables)) {
   if (!rows.length) continue;
   try {
-    await db.query(`INSERT INTO public.${table} SELECT * FROM jsonb_populate_recordset(NULL::public.${table}, $1::jsonb)`, [JSON.stringify(rows)]);
+    // Only the columns the backup has: columns added by a newer migration keep their DEFAULT
+    const tableCols = new Set((await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1`, [table])).rows.map((r) => r.column_name));
+    const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((c) => tableCols.has(c)).map((c) => `"${c.replace(/"/g, '""')}"`).join(', ');
+    await db.query(`INSERT INTO public.${table} (${cols}) SELECT ${cols} FROM jsonb_populate_recordset(NULL::public.${table}, $1::jsonb)`, [JSON.stringify(rows)]);
   } catch (e) {
     problems.push(`${table}: ${e.message}`);
   }

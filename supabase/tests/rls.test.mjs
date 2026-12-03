@@ -339,5 +339,53 @@ await asRole('authenticated', SUPER, async () => {
   await db.exec(`DELETE FROM pulse_surveys WHERE id = 'pls-baru'`);
 });
 
+// --- Auto check-in on the event day (4 Des 2026) ---
+await db.exec(`RESET ROLE;
+  INSERT INTO public.events (id, title, is_public, start_date, end_date) VALUES
+    ('evt-today','Acara hari ini', true, to_char((now() AT TIME ZONE 'Asia/Jakarta') - interval '1 day','YYYY-MM-DD') || 'T09:00', to_char(now() AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD') || 'T18:00'),
+    ('evt-later','Acara minggu depan', true, to_char((now() AT TIME ZONE 'Asia/Jakarta') + interval '7 day','YYYY-MM-DD') || 'T09:00', '');
+  INSERT INTO public.forms (id, title, is_open, fields, event_id, is_event_connected, auto_check_in) VALUES
+    ('form-auto','Absen hari ini', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-today', true, true),
+    ('form-auto-later','Absen minggu depan', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-later', true, true),
+    ('form-auto-off','Daftar biasa', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-today', true, false),
+    ('form-auto-noevt','Tanpa acara', true, '[{"id":"f-nama","label":"Nama"}]', NULL, false, true),
+    ('form-auto-legacy','Format lama', true, '[{"id":"f-nama","label":"Nama","_isEventConnected":true,"_eventId":"evt-today"}]', NULL, false, true);`);
+await asRole('anon', null, async () => {
+  const sub = async (f) => (await db.query(`SELECT submit_form('${f}', '{"f-nama":"Peserta"}') AS id`)).rows[0].id;
+  globalThis.__auto = { on: await sub('form-auto'), later: await sub('form-auto-later'), off: await sub('form-auto-off'), noevt: await sub('form-auto-noevt'), legacy: await sub('form-auto-legacy') };
+  await expectErr('auto check-in: visitors still cannot set checked_in_at themselves', `INSERT INTO submissions (id, form_id, data, checked_in_at) VALUES ('sub-x','form-auto','{}', now())`, /permission denied|row-level security/);
+});
+{
+  const ids = globalThis.__auto;
+  const at = async (id) => (await db.query(`SELECT checked_in_at FROM submissions WHERE id = $1`, [id])).rows[0]?.checked_in_at;
+  ok('auto check-in: option on + event day (WIB, multi-day range) -> checked in', Boolean(await at(ids.on)));
+  ok('auto check-in: option on + legacy event link -> checked in', Boolean(await at(ids.legacy)));
+  ok('auto check-in: not the event day -> plain registration', (await at(ids.later)) == null);
+  ok('auto check-in: option off -> plain registration', (await at(ids.off)) == null);
+  ok('auto check-in: form without an event -> plain registration', (await at(ids.noevt)) == null);
+  const def = (await db.query(`SELECT auto_check_in FROM forms WHERE id = 'form-open'`)).rows[0]?.auto_check_in;
+  ok('auto check-in: existing forms default to off', def === false);
+  await db.exec(`UPDATE events SET certificate_enabled = true WHERE id = 'evt-today'`);
+  const cert = async (id) => (await db.query(`SELECT status FROM get_certificate($1)`, [id])).rows[0]?.status;
+  ok('auto check-in: e-certificate is issued without a QR scan', (await cert(ids.on)) === 'issued');
+  ok('auto check-in: no certificate for a plain registration (not checked in)', (await cert(ids.off)) !== 'issued');
+}
+
+// "Terakhir diubah": updated_at follows real edits (trigger trg_touch_updated_at)
+{
+  const ts = async () => (await db.query(`SELECT updated_at FROM events WHERE id = 'evt-later'`)).rows[0].updated_at;
+  await db.exec(`UPDATE events SET updated_at = '2026-01-01T00:00:00Z' WHERE id = 'evt-later'`);
+  ok('updated_at: setting only updated_at keeps the given value', new Date(await ts()).toISOString() === '2026-01-01T00:00:00.000Z');
+  await db.exec(`UPDATE events SET title = title WHERE id = 'evt-later'`);
+  ok('updated_at: a save without changes leaves it alone', new Date(await ts()).toISOString() === '2026-01-01T00:00:00.000Z');
+  await db.exec(`UPDATE events SET title = title || ' (diubah)' WHERE id = 'evt-later'`);
+  ok('updated_at: an edit refreshes it to now()', new Date(await ts()) > new Date('2026-06-01'));
+  await db.exec(`UPDATE forms SET updated_at = '2026-01-01T00:00:00Z' WHERE id = 'form-auto-off'`);
+  await db.exec(`INSERT INTO forms (id, title, is_open, fields) VALUES ('form-auto-off', 'Daftar biasa (diubah)', true, '[]') ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title`);
+  const f = (await db.query(`SELECT updated_at FROM forms WHERE id = 'form-auto-off'`)).rows[0].updated_at;
+  ok('updated_at: an admin upsert (insert ... on conflict update) refreshes it', new Date(f) > new Date('2026-06-01'));
+  const n = (await db.query(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'trg_touch_updated_at'`)).rows[0].n;
+  ok('updated_at: trigger installed on every table with updated_at', n >= 15, `(${n})`);
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
