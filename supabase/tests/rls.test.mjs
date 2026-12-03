@@ -124,6 +124,8 @@ await asRole('anon', '', async () => {
   ok('private data request never public', /^asp-/.test(pr) && !pub.includes(pr), JSON.stringify(pub));
   const tr = (await db.query(`SELECT * FROM track_submissions('sub-old')`)).rows;
   ok('track_submissions by id', tr.length === 1);
+  ok('track_submissions returns no raw form data', tr.length === 1 && !('data' in tr[0]) && 'participant_name' in tr[0], JSON.stringify(Object.keys(tr[0] || {})));
+  ok('track_submissions shows the name, never the NIP', tr[0]?.participant_name === 'Ana' && !JSON.stringify(tr).includes('123'), JSON.stringify(tr));
   await db.exec(`INSERT INTO storage.objects (bucket_id, name) VALUES ('cnt-media','submissions/cv.pdf')`);
   ok('anon can upload to submissions/', true);
   await expectErr('anon cannot upload to gallery/', `INSERT INTO storage.objects (bucket_id, name) VALUES ('cnt-media','gallery/x.png')`, /row-level security/);

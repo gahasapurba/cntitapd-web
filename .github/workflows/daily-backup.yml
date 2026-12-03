@@ -2,13 +2,15 @@ name: Automated Supabase Backup (DB & Storage)
 
 on:
   schedule:
-    # 1. Eksekusi terjadwal sistem setiap hari pukul 02:00 WIB (19:00 UTC)
-    - cron: '0 19 * * *'
+    # 1. Terjadwal setiap hari ±02:23 WIB (19:23 UTC). Menit ganjil: jadwal tepat di awal jam
+    #    sering tertunda berjam-jam karena antrean GitHub Actions.
+    - cron: '23 19 * * *'
   # 2. Eksekusi otomatis di cloud saat Antigravity mengupdate skema atau seed data
   push:
     paths:
       - 'supabase_schema.sql'
       - 'supabase_seed.sql'
+      - 'supabase/migrations/**'
   # 3. Trigger manual kapan saja dari GitHub tab Actions
   workflow_dispatch:
     inputs:
@@ -17,19 +19,26 @@ on:
         required: false
         default: 'Manual User Run'
 
+# Token Actions seminimal mungkin; actions:write hanya untuk langkah keepalive di bawah
+permissions:
+  contents: read
+
 jobs:
   backup:
     name: Backup Supabase Database & Storage
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Determine Trigger Source & Label
         id: meta
@@ -38,7 +47,7 @@ jobs:
           echo "TIMESTAMP=$TIMESTAMP" >> $GITHUB_OUTPUT
           if [ "${{ github.event_name }}" = "schedule" ]; then
             echo "TAG=SYSTEM" >> $GITHUB_OUTPUT
-            echo "LABEL=⏰ Sistem (Jadwal Otomatis 02:00 WIB)" >> $GITHUB_OUTPUT
+            echo "LABEL=⏰ Sistem (Jadwal Otomatis 02:23 WIB)" >> $GITHUB_OUTPUT
           elif [ "${{ github.event_name }}" = "push" ]; then
             echo "TAG=ANTIGRAVITY" >> $GITHUB_OUTPUT
             echo "LABEL=🤖 Antigravity AI (Pasca Perubahan Skema/Seed)" >> $GITHUB_OUTPUT
@@ -85,7 +94,7 @@ jobs:
           ls -lh encrypted/*
 
       - name: Upload Encrypted Database Backup
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: supabase-backup-${{ steps.meta.outputs.TAG }}-${{ steps.meta.outputs.TIMESTAMP }}-database
           path: encrypted/db/*.enc
@@ -93,10 +102,18 @@ jobs:
           retention-days: 30
 
       - name: Upload Encrypted Full Backup (Database + Storage)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: supabase-backup-${{ steps.meta.outputs.TAG }}-${{ steps.meta.outputs.TIMESTAMP }}-full
           path: encrypted/full/*.enc
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+      # GitHub mematikan jadwal workflow setelah 60 hari repo tanpa aktivitas; setiap backup sukses
+      # menyalakannya lagi agar backup terjadwal tidak berhenti diam-diam.
+      - name: Keepalive jadwal backup
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily-backup.yml/enable"
