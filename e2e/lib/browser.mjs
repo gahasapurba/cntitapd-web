@@ -43,7 +43,11 @@ export async function openPage(browser, matrix, { writes = 'block', override = n
   const blocked = [];
   const writesSeen = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  // Native alert/confirm: dismissed, but their text is kept so a case can report it
+  page.__dialogs = [];
+  page.__consoleErrors = [];
+  page.on('dialog', (d) => { page.__dialogs.push(d.message()); d.dismiss().catch(() => {}); });
+  page.on('console', (m) => { if (m.type() === 'error') page.__consoleErrors.push(m.text().slice(0, 300)); });
 
   // Read overrides must see every request: a response cached by an earlier page would bypass interception
   if (override) await page.setCacheEnabled(false);

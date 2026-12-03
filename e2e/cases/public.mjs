@@ -206,7 +206,7 @@ export default [
       t.check(await page.$$eval('form [aria-invalid="true"]', (e) => e.length) > 0, 'form pertanyaan kosong tidak ditandai wajib');
       const q = `${marker()} pertanyaan FAQ dari runner`;
       t.shared.faqQuestion = q;
-      await setValue(page, 'form input[type=text]', 'UJI OTOMATIS penanya');
+      await setValue(page, 'form input:not([type]), form input[type=text]', 'UJI OTOMATIS penanya');
       await setValue(page, 'form textarea', q);
       const sel = await page.$('form select');
       if (sel) await page.evaluate(() => { const s = document.querySelector('form select'); const o = [...s.options].find((x) => x.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } });
@@ -494,9 +494,12 @@ export default [
   {
     no: 59, run: async (t) => {
       const { page } = await t.open();
-      const events = await anonGet('events?select=id,title,start_date&order=start_date.desc&limit=1');
+      const events = await anonGet('events?select=id,title,start_date&is_public=eq.true&order=start_date.desc&limit=1');
       await goto(page, t.base, '/#event');
       await clickByName(page, /^Kalender$/, 'main');
+      // The latest public event may sit in another tenure (e.g. the archived test tenure): show all
+      await clickByName(page, /^Semua \(/, 'main');
+      await clickByName(page, /^Lintas tahun/, 'main');
       await sleep(600);
       // Navigate to the month of the latest event
       const target = events[0]?.start_date?.slice(0, 7);
@@ -859,6 +862,17 @@ export default [
         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v);
         el.dispatchEvent(new Event('input', { bubbles: true }));
       }, id, answer);
+      // Required choices: first real option of every select, first radio of every group
+      await page.evaluate(() => {
+        for (const s of document.querySelectorAll('form select')) {
+          const o = [...s.options].find((x) => x.value);
+          if (!o) continue;
+          Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, o.value);
+          s.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const groups = new Set([...document.querySelectorAll('form input[type=radio]')].map((r) => r.name));
+        for (const g of groups) { const r = document.querySelector(`form input[type=radio][name="${g}"]`); if (r && !r.checked) r.click(); }
+      });
       const file = await page.$('form input[type=file]');
       if (file) await file.uploadFile(new URL('../fixtures/lampiran-uji.pdf', import.meta.url).pathname);
       await page.click('form button[type=submit]');
@@ -866,7 +880,8 @@ export default [
       await clickByName(page, /^Ya, kirim/, '[role=dialog], [role=alertdialog]');
       await sleep(3500);
       const txt = await bodyText(page, 'main');
-      t.check(/berhasil|terkirim|tercatat/i.test(txt), 'tidak ada halaman sukses setelah kirim formulir');
+      const why = [...(page.__dialogs || []), ...(page.__consoleErrors || [])].slice(-3).join(' | ');
+      t.check(/berhasil|terkirim|tercatat/i.test(txt), `tidak ada halaman sukses setelah kirim formulir${why ? ` (${why})` : ''}`);
       const id = (txt.match(/sub-[a-z0-9-]{6,}/i) || [])[0];
       t.check(Boolean(id), 'ID pendaftaran tidak ditampilkan');
       t.shared.submissionId = id;

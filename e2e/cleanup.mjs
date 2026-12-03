@@ -27,7 +27,8 @@ const TARGETS = [
   ['brand_assets', `title LIKE ${M}`],
   ['pulse_surveys', `title LIKE ${M}`],
   // Activity log lines written for the test rows above
-  ['admin_activity_log', `label LIKE ${M}`]
+  // (RSVP lines are labelled "RSVP acara <event id>": matched through the test event's own log line)
+  ['admin_activity_log', `label LIKE ${M} OR (table_name = 'event_rsvps' AND substring(label from 'evt-[0-9]+') IN (SELECT row_id FROM public.admin_activity_log WHERE table_name = 'events' AND label LIKE ${M}))`]
 ];
 
 const apply = process.argv.includes('--apply');

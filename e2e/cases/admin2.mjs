@@ -81,10 +81,16 @@ async function ensureRoles(t) {
   t.shared.roles = out;
   return out;
 }
+/**
+ * Photo/asset link for test rows. NEVER a file from the Supabase bucket: deleting a test album or asset
+ * through the portal deletes the storage file it points at, which would remove a real photo
+ * (happened on 3 Dec 2026; restored from backup). A static image of the site itself lives outside
+ * storage, so the portal's delete never touches it.
+ */
 async function samplePhoto() {
-  const gals = await anonGet('galleries?select=photos&limit=5');
-  const url = gals.flatMap((g) => g.photos || []).find((p) => /^https:\/\//.test(p));
-  return url || 'https://xarcxbfgeoetyhpqsick.supabase.co/storage/v1/object/public/cnt-it-apd-assets/logo.png';
+  const url = 'https://cntitapd.netlify.app/assets/apd-logo-white.png';
+  if (/supabase\.co\/storage/.test(url)) throw new Error('foto uji tidak boleh berkas storage produksi');
+  return url;
 }
 
 export default [
