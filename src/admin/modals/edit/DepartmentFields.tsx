@@ -15,7 +15,7 @@ export default function DepartmentFields({ editingItem, setEditingItem }: { edit
           <input {...fieldProps('edit-dept-code', null, 'uppercase')} type="text" value={it.code || ''} placeholder="Mis. DBD" onChange={(e) => set({ code: e.target.value.toUpperCase() })} />
         </AdminField>
       </div>
-      <AdminField id="edit-dept-desc" label="Deskripsi">
+      <AdminField id="edit-dept-desc" label="Deskripsi / tanggung jawab">
         <textarea {...fieldProps('edit-dept-desc', null, 'resize-y leading-relaxed')} rows={3} value={it.description || ''} placeholder="Ruang lingkup departemen"
           onChange={(e) => set({ description: e.target.value })} />
       </AdminField>

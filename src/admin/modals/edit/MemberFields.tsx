@@ -63,7 +63,7 @@ export default function MemberFields({ activeTenure, divisions, editModalError, 
           <input {...fieldProps('edit-mem-wa')} type="tel" inputMode="tel" value={it.whatsapp || ''} placeholder="Mis. 08123456789" autoComplete="off"
             onChange={(e) => set({ whatsapp: e.target.value })} />
         </AdminField>
-        <AdminField id="edit-mem-motto" label="Motto">
+        <AdminField id="edit-mem-motto" label="Motto / pesan semangat">
           <input {...fieldProps('edit-mem-motto')} type="text" value={it.motto || ''} onChange={(e) => set({ motto: e.target.value })} />
         </AdminField>
       </div>

@@ -1307,7 +1307,7 @@ export default function AdminPortal({
     showToast(`Memverifikasi ${urls.length} link foto...`);
     const validUrls = [];
     for (const u of urls) {
-      const check = await verifyImageUrl(u);
+      const check = await verifyImageUrl(u, { requireHttps: true });
       if (!check.valid) {
         setIsUploadingMedia(false);
         showToast(`Tautan foto "${u}" tidak valid: ${check.error}`, 'error');
@@ -1363,7 +1363,7 @@ export default function AdminPortal({
       setIsUploadingMedia(true);
       showToast('Memverifikasi tautan foto...');
       for (const u of urlPhotos) {
-        const check = await verifyImageUrl(u);
+        const check = await verifyImageUrl(u, { requireHttps: true });
         if (!check.valid) {
           setIsUploadingMedia(false);
           setFormErrors(prev => ({ ...prev, galPhotos: `Tautan "${u}" tidak valid: ${check.error}` }));

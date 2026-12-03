@@ -64,7 +64,7 @@ export default function FormFields({ activeTenure, departments, divisions, dragO
       <AdminField id="edit-form-subtitle" label="Deskripsi singkat">
         <textarea {...fieldProps('edit-form-subtitle', null, 'resize-y leading-relaxed')} rows={2} value={it.subtitle || ''} onChange={(e) => set({ subtitle: e.target.value })} />
       </AdminField>
-      <AdminField id="edit-form-notes" label="Pesan setelah mengisi" hint="Ditampilkan ke peserta tepat setelah berhasil mengirim; tautan otomatis bisa diklik">
+      <AdminField id="edit-form-notes" label="Pesan setelah mengirim" hint="Ditampilkan ke peserta tepat setelah berhasil mengirim; tautan otomatis bisa diklik">
         <textarea {...fieldProps('edit-form-notes', null, 'resize-y leading-relaxed')} rows={3} value={it.notes || ''}
           placeholder="Mis. Terima kasih sudah mendaftar! Gabung grup koordinasi: https://chat.whatsapp.com/…" onChange={(e) => set({ notes: e.target.value })} />
       </AdminField>

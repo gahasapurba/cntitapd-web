@@ -48,7 +48,7 @@ export default function TenureTab() {
   };
 
   return (
-    <AdminPanel id="admin-tenure" title={`Periode kepengurusan (${all.length})`}
+    <AdminPanel id="admin-tenures" title={`Periode kepengurusan (${all.length})`}
       description="Ganti tahun kepengurusan tanpa menghapus sejarah pengurus lama. Periode aktif menentukan tema, visi, misi, dan bagan yang tampil di situs."
       actions={all.length > 0 && <Button size="sm" variant="secondary" onClick={exportCsv} icon={<Download size={15} aria-hidden="true" />}>Ekspor CSV</Button>}>
       <AdminFormBox title="Tambah periode" onSubmit={handleCreateTenure}>

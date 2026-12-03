@@ -49,7 +49,7 @@ export default function GalleryFields({ activeTenure, divisions, editingItem, ev
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <AdminField id="edit-gal-title" label="Judul acara" required>
+        <AdminField id="edit-gal-title" label="Judul kegiatan" required>
           <input {...fieldProps('edit-gal-title')} type="text" value={it.title || ''} autoComplete="off" onChange={(e) => set({ title: e.target.value })} />
         </AdminField>
         <AdminField id="edit-gal-tenure" label="Periode kepengurusan" required>
@@ -136,7 +136,7 @@ export default function GalleryFields({ activeTenure, divisions, editingItem, ev
           </select>
         </AdminField>
       </div>
-      <AdminField id="edit-gal-desc" label="Deskripsi">
+      <AdminField id="edit-gal-desc" label="Deskripsi singkat">
         <textarea {...fieldProps('edit-gal-desc', null, 'resize-y leading-relaxed')} rows={3} value={it.description || ''} onChange={(e) => set({ description: e.target.value })} />
       </AdminField>
 
@@ -170,7 +170,7 @@ export default function GalleryFields({ activeTenure, divisions, editingItem, ev
             })}
           </ul>
         )}
-        <AdminFilePick label="Tambah foto (bisa banyak)" icon={<Upload size={15} aria-hidden="true" />} accept="image/*" multiple onChange={(e) => handlePhotoUpload(e, true)} />
+        <AdminFilePick label="Pilih foto (bisa banyak)" icon={<Upload size={15} aria-hidden="true" />} accept="image/*" multiple onChange={(e) => handlePhotoUpload(e, true)} />
         {pending.length > 0 && (
           <PendingFileNote onCancel={() => {
             const currentPhotos = photos.filter((p: any) => typeof p === 'string' && !p.startsWith('blob:'));
@@ -180,7 +180,7 @@ export default function GalleryFields({ activeTenure, divisions, editingItem, ev
           </PendingFileNote>
         )}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <AdminField id="edit-gal-photo-links" label="Tambah lewat tautan" hint="Satu tautan per baris; diperiksa aktif sebelum ditambahkan" className="flex-1">
+          <AdminField id="edit-gal-photo-links" label="Tautan foto" hint="Satu tautan per baris; diperiksa aktif sebelum ditambahkan" className="flex-1">
             <textarea {...fieldProps('edit-gal-photo-links', null, 'resize-y leading-relaxed')} rows={2} placeholder={'https://…/foto-1.jpg\nhttps://…/foto-2.png'}
               value={editingItem.photoUrlInput || ''} onChange={(e) => setEditingItem({ ...editingItem, photoUrlInput: e.target.value })} />
           </AdminField>

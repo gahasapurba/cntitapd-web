@@ -35,10 +35,10 @@ export default function DivisionFields({ activeTenure, divisions, editingItem, s
       </div>
       <Switch checked={Boolean(it.isRecruiting)} onChange={(next) => set({ isRecruiting: next })} label="Rekrutmen dibuka"
         description="Bila aktif, label rekrutmen tampil pada divisi ini di situs." />
-      <AdminField id="edit-div-desc" label="Deskripsi peran">
+      <AdminField id="edit-div-desc" label="Deskripsi tugas">
         <textarea {...fieldProps('edit-div-desc', null, 'resize-y leading-relaxed')} rows={3} value={it.description || ''} onChange={(e) => set({ description: e.target.value })} />
       </AdminField>
-      <AdminField id="edit-div-focus" label="Fokus area" hint={Array.isArray(it.focusAreas) && it.focusAreas.length > 0 ? `${it.focusAreas.length} fokus: ${it.focusAreas.join(' · ')}` : 'Pisahkan dengan koma'}>
+      <AdminField id="edit-div-focus" label="Fokus program" hint={Array.isArray(it.focusAreas) && it.focusAreas.length > 0 ? `${it.focusAreas.length} fokus: ${it.focusAreas.join(' · ')}` : 'Pisahkan dengan koma'}>
         <input {...fieldProps('edit-div-focus')} type="text" value={focusText} placeholder="Mis. Internal Engagement, Wellness, Learning"
           onChange={(e) => set({ rawFocusAreas: e.target.value, focusAreas: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
       </AdminField>

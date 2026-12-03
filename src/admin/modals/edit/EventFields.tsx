@@ -34,7 +34,7 @@ export default function EventFields({ activeTenure, divisions, editingItem, setE
               set({ startDate: sVal, date: formatWibEventRange(sVal, eVal) });
             }} />
         </AdminField>
-        <AdminField id="edit-ev-end" label="Selesai (WIB)" required error={rangeBad ? END_ERR : null}>
+        <AdminField id="edit-ev-end" label="Berakhir (WIB)" required error={rangeBad ? END_ERR : null}>
           <input {...fieldProps('edit-ev-end', rangeBad ? END_ERR : null)} type="datetime-local" value={e} min={it.startDate ? s : undefined}
             onChange={(ev) => {
               const eVal = ev.target.value;
@@ -78,7 +78,7 @@ export default function EventFields({ activeTenure, divisions, editingItem, setE
             <option value="Completed">Selesai</option>
           </select>
         </AdminField>
-        <AdminField id="edit-ev-rab" label="Estimasi total RAB (Rp)" required>
+        <AdminField id="edit-ev-rab" label="Estimasi RAB (Rp)" required>
           <input {...fieldProps('edit-ev-rab')} type="number" min="0" inputMode="numeric" placeholder="Mis. 15000000"
             value={it.totalRab !== undefined && it.totalRab !== null ? it.totalRab : ''}
             onChange={(ev) => { const v = ev.target.value; set({ totalRab: v === '' ? '' : Number(v) }); }} />
@@ -86,12 +86,12 @@ export default function EventFields({ activeTenure, divisions, editingItem, setE
         <AdminField id="edit-ev-location" label="Lokasi">
           <input {...fieldProps('edit-ev-location')} type="text" value={it.location || ''} onChange={(ev) => set({ location: ev.target.value })} />
         </AdminField>
-        <AdminField id="edit-ev-peserta" label="Peserta">
+        <AdminField id="edit-ev-peserta" label="Target peserta">
           <input {...fieldProps('edit-ev-peserta')} type="text" placeholder="Mis. 150+ peserta" value={it.peserta !== undefined ? it.peserta : (it.kpi || '')}
             onChange={(ev) => set({ peserta: ev.target.value, kpi: ev.target.value })} />
         </AdminField>
       </div>
-      <AdminField id="edit-ev-category" label="Kategori kegiatan" required>
+      <AdminField id="edit-ev-category" label="Kategori" required>
         <select {...fieldProps('edit-ev-category', null, 'cursor-pointer')} value={currentCat}
           onChange={(ev) => { const v = ev.target.value; set({ kategori: v, category: v, badge: v }); }}>
           <option value="">Pilih kategori…</option>
@@ -106,7 +106,7 @@ export default function EventFields({ activeTenure, divisions, editingItem, setE
         <Switch checked={Boolean(it.isLimited)} onChange={(v: boolean) => set({ isLimited: v })} label="Batasi kuota RSVP"
           description="RSVP ditutup otomatis saat jumlah pendaftar mencapai kuota." />
         {it.isLimited && (
-          <AdminField id="edit-ev-quota" label="Kuota maksimal peserta" required>
+          <AdminField id="edit-ev-quota" label="Kuota maksimal (orang)" required>
             <input {...fieldProps('edit-ev-quota')} type="number" min="1" inputMode="numeric" placeholder="Mis. 100"
               value={it.maxQuota !== undefined && it.maxQuota !== null ? it.maxQuota : ''}
               onChange={(ev) => { const v = ev.target.value; set({ maxQuota: v === '' ? '' : Number(v) }); }} />
