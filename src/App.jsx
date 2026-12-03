@@ -1167,6 +1167,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsBannerDismissed(true)}
+                aria-label="Tutup pengumuman"
                 title="Sembunyikan pengumuman sementara"
                 style={{
                   background: 'transparent',
@@ -1623,6 +1624,9 @@ export default function App() {
             }}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pencarian situs"
               onClick={(e) => e.stopPropagation()}
               className="glass-panel modal-container"
               style={{
@@ -1639,11 +1643,19 @@ export default function App() {
               }}
             >
               {/* Search Bar Input */}
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <Search size={18} color="var(--mandiri-gold)" style={{ position: 'absolute', left: '14px' }} />
+              <div data-search-bar style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <Search size={18} color="var(--mandiri-gold)" style={{ position: 'absolute', left: '14px' }} aria-hidden="true" />
                 <input
-                  type="text"
+                  type="search"
+                  aria-label="Cari di situs"
                   autoFocus
+                  onKeyDown={(e) => {
+                    // Enter opens the first result
+                    if (e.key !== 'Enter') return;
+                    const panel = e.currentTarget.closest('[role=dialog]');
+                    const first = panel && [...panel.querySelectorAll('button')].find((b) => !b.closest('[data-search-bar]'));
+                    if (first) { e.preventDefault(); first.click(); }
+                  }}
                   placeholder="Cari nama personel, event, formulir registrasi, galeri, atau asset logo..."
                   value={quickSearchQuery}
                   onChange={(e) => setQuickSearchQuery(e.target.value)}
@@ -1655,11 +1667,12 @@ export default function App() {
                     border: '1.5px solid var(--input-border)',
                     color: 'var(--text-main)',
                     fontSize: '0.92rem',
-                    outline: 'none'
+                    outline: 'none', boxShadow: '0 0 0 3px rgba(255, 184, 0, 0.35)'
                   }}
                 />
                 <button
                   type="button"
+                  aria-label="Tutup pencarian"
                   onClick={() => setIsQuickSearchOpen(false)}
                   style={{
                     position: 'absolute',
@@ -1672,7 +1685,7 @@ export default function App() {
                     alignItems: 'center'
                   }}
                 >
-                  <X size={18} />
+                  <X size={18} aria-hidden="true" />
                 </button>
               </div>
 

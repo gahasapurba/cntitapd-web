@@ -224,7 +224,7 @@ export default function EventCalendarView({
               gap: '4px'
             }}
           >
-            ◀ Bulan Lalu
+            <span aria-hidden="true">◀</span> Bulan Lalu
           </button>
           <button
             type="button"
@@ -263,7 +263,7 @@ export default function EventCalendarView({
               gap: '4px'
             }}
           >
-            Bulan Depan ▶
+            Bulan Depan <span aria-hidden="true">▶</span>
           </button>
         </div>
       </div>

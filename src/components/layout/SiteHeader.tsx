@@ -136,7 +136,7 @@ export default function SiteHeader({
           <span className="sr-only">, ke Beranda</span>
         </button>
 
-        <nav aria-label="Menu utama" className="hidden flex-1 items-center gap-1 lg:flex">
+        <nav aria-label="Menu utama" className="hidden min-w-0 flex-1 items-center gap-0.5 xl:flex 2xl:gap-1">
           {navItems.map((item) => {
             const active = currentTab === item.id || (item.id === 'event' && currentTab === 'program');
             return (
@@ -146,7 +146,7 @@ export default function SiteHeader({
                 onClick={() => go(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'min-h-11 cursor-pointer rounded-full border-0 px-3.5 text-[0.9rem] font-semibold whitespace-nowrap',
+                  'min-h-11 cursor-pointer rounded-full border-0 px-3 text-[0.9rem] font-semibold whitespace-nowrap 2xl:px-3.5',
                   active ? 'bg-pill text-pill-ink' : 'bg-transparent text-muted hover:text-ink'
                 )}
               >
@@ -157,7 +157,7 @@ export default function SiteHeader({
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden lg:block">{formsButton(false)}</div>
+          <div className="hidden xl:block">{formsButton(false)}</div>
           <div className="hidden md:block">{tenureSelect('header-tenure')}</div>
           {onOpenQuickSearch && (
             <button
@@ -167,8 +167,8 @@ export default function SiteHeader({
               aria-keyshortcuts="Control+K Meta+K"
             >
               <Search size={16} aria-hidden="true" />
-              <span className="sr-only xl:not-sr-only">Cari</span><span className="sr-only"> di situs</span>
-              <kbd aria-hidden="true" className="hidden rounded-md border border-line px-1.5 text-[0.72rem] font-semibold xl:inline">⌘K</kbd>
+              <span className="sr-only 2xl:not-sr-only">Cari</span><span className="sr-only"> di situs</span>
+              <kbd aria-hidden="true" className="hidden rounded-md border border-line px-1.5 text-[0.72rem] font-semibold 2xl:inline">⌘K</kbd>
             </button>
           )}
           <button
@@ -182,7 +182,7 @@ export default function SiteHeader({
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="grid size-11 cursor-pointer place-items-center rounded-xl border border-line bg-surface text-ink lg:hidden"
+            className="grid size-11 cursor-pointer place-items-center rounded-xl border border-line bg-surface text-ink xl:hidden"
             aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
@@ -194,7 +194,7 @@ export default function SiteHeader({
       <AkhlakBand />
 
       {menuOpen && (
-        <div id="mobile-menu" className="border-b border-line bg-surface lg:hidden">
+        <div id="mobile-menu" className="border-b border-line bg-surface xl:hidden">
           <nav aria-label="Menu utama (ponsel)" className="mx-auto flex max-w-[1440px] flex-col gap-1 px-4 py-4 sm:px-6">
             {navItems.map((item) => {
               const active = currentTab === item.id;
