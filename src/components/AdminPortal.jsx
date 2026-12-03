@@ -867,7 +867,6 @@ export default function AdminPortal({
       role: finalRoleName,
       title: divObj?.name || '',
       image: finalImageUrl,
-      color: divObj?.color || '#FFB800',
       whatsapp: memWhatsapp.trim(),
       motto: memMotto.trim() || '',
       responsibilities: []

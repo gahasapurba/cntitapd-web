@@ -913,6 +913,7 @@ export function useEventRegistrationStats({
         department: info.department,
         identifier: info.identifier,
         excluded: Boolean(sub.drawExcluded),
+        excludedAt: sub.drawExcludedAt || null,
         source: 'Form Pendaftaran',
         raw: sub
       };

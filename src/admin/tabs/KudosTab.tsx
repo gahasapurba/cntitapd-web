@@ -106,6 +106,7 @@ function KudosSection() {
               <p className="m-0 mt-2 whitespace-pre-line text-[0.92rem] italic leading-relaxed text-ink">"{k.message}"</p>
               <p className="m-0 mt-2 text-[0.8rem] text-muted">
                 {formatWibTimestamp(k.createdAt || k.created_at || k.exactTimestamp).full} · {k.likes || 1} apresiasi
+                {k.moderatedAt && <> · dimoderasi {formatWibTimestamp(k.moderatedAt).exact}</>}
                 {k.updatedAt && <span className="block text-dim">{formatLastUpdatedWib(k.updatedAt)}</span>}
               </p>
             </AdminRow>

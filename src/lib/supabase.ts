@@ -210,7 +210,6 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
         division_id: item.divisionId || null,
         name: item.name || '',
         image: item.image || '',
-        color: item.color || '#FFB800',
         whatsapp: item.whatsapp || '',
         motto: item.motto || '',
         responsibilities: Array.isArray(item.responsibilities) ? item.responsibilities : [],
@@ -230,7 +229,6 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       role: row.role || '',
       title: row.title || '',
       image: row.image || '',
-      color: row.color || '#FFB800',
       whatsapp: row.whatsapp || '',
       motto: row.motto || '',
       responsibilities: Array.isArray(row.responsibilities) ? row.responsibilities : [],
@@ -331,7 +329,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
   },
 
   kudosList: {
-    toDb: (item: AppItem, idx = 0) => ({
+    toDb: (item: AppItem) => ({
       id: String(item.id),
       sender: item.sender || 'Anonim',
       recipient: item.recipient || '',
@@ -339,13 +337,11 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       message: item.message || '',
       likes: Number(item.likes ?? 1),
       created_at: item.createdAt || item.created_at || new Date().toISOString(),
-      sort_order: Number(item.sortOrder ?? idx),
       status: item.status || 'published',
       moderated_at: item.moderatedAt || null
     }),
     fromDb: (row: DbRow<'kudosList'>) => ({
       id: row.id,
-      sortOrder: Number(row.sort_order ?? 0),
       sender: row.sender,
       recipient: row.recipient,
       category: row.category || 'Kolaboratif',
@@ -359,7 +355,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
   },
 
   aspirasiList: {
-    toDb: (item: AppItem, idx = 0) => ({
+    toDb: (item: AppItem) => ({
       id: String(item.id),
       sender: item.sender || 'Anonim',
       title: item.title || item.description || '',
@@ -368,12 +364,10 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       created_at: item.createdAt || new Date().toISOString(),
       status: item.status || 'Menunggu Review',
       admin_reply: item.adminReply || '',
-      is_public: item.isPublic !== false,
-      sort_order: Number(item.sortOrder ?? idx)
+      is_public: item.isPublic !== false
     }),
     fromDb: (row: DbRow<'aspirasiList'>) => ({
       id: row.id,
-      sortOrder: Number(row.sort_order ?? 0),
       sender: row.sender || 'Anonim',
       title: row.title || row.description || '',
       category: row.category || 'Kegiatan & Event',
@@ -582,22 +576,20 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
   },
 
   eventRsvps: {
-    toDb: (item: AppItem, idx = 0) => {
+    toDb: (item: AppItem) => {
       const deptVal = item.departmentId || item.department || item.squadUnit || item.departemen || '';
       const row: Record<string, unknown> = {
         id: String(item.id),
         event_id: item.eventId || null,
         attendee_name: item.attendeeName || '',
         attendance_mode: item.attendanceMode || 'Hadir Onsite',
-        notes: item.notes || '',
-        sort_order: Number(item.sortOrder ?? idx)
+        notes: item.notes || ''
       };
       row.department_id = deptVal || null;
       return row;
     },
     fromDb: (row: DbRow<'eventRsvps'>) => ({
       id: row.id,
-      sortOrder: Number(row.sort_order ?? 0),
       eventId: row.event_id || '',
       attendeeName: row.attendee_name || '',
       departmentId: row.department_id || row.department || row.squad_unit || '',
@@ -637,15 +629,14 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
   },
 
   luckyDraws: {
-    toDb: (item: AppItem, idx = 0) => {
+    toDb: (item: AppItem) => {
       const row: Record<string, unknown> = {
         id: String(item.id),
         event_id: item.eventId || '',
         submission_id: item.submissionId || '',
         form_id: item.formId || null,
         prize_name: item.prizeTitle || item.prizeName || 'Doorprize Utama',
-        drawn_at: item.drawnAt || new Date().toISOString(),
-        sort_order: Number(item.sortOrder ?? idx)
+        drawn_at: item.drawnAt || new Date().toISOString()
       };
       row.details = {
         winnerName: item.winnerName || '',
@@ -676,8 +667,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
         drawnFieldValue: details.drawnFieldValue || '',
         prizeName: row.prize_name || 'Doorprize Utama',
         prizeTitle: row.prize_name || 'Doorprize Utama',
-        drawnAt: row.drawn_at || row.created_at || '',
-        sortOrder: Number(row.sort_order || 0)
+        drawnAt: row.drawn_at || row.created_at || ''
       };
     }
   }

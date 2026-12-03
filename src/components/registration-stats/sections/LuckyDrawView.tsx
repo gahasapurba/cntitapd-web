@@ -196,7 +196,12 @@ function Participants({ s }: { s: R }) {
                     })()}
                   </td>
                   <td className="px-3 py-2.5 text-muted">{c.department}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5"><Chip tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Chip></td>
+                  <td className="whitespace-nowrap px-3 py-2.5">
+                    <Chip tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Chip>
+                    {st === 'excluded' && c.excludedAt && (
+                      <span className="mt-1 block text-[0.76rem] text-muted">sejak {formatWibTimestamp(c.excludedAt).exact}</span>
+                    )}
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right">
                     {st === 'eligible' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => apply([c], true)} aria-label={`Kecualikan ${c.name} dari undian`} icon={<UserMinus size={15} aria-hidden="true" />}>Kecualikan</Button>}
                     {st === 'excluded' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => apply([c], false)} aria-label={`Ikutkan lagi ${c.name} dalam undian`} icon={<UserCheck size={15} aria-hidden="true" />}>Ikutkan lagi</Button>}
