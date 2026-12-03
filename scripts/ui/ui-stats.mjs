@@ -124,7 +124,7 @@ try {
   const tiles = () => ex.page.evaluate(() => Object.fromEntries([...document.querySelectorAll('section[aria-labelledby="draw-title"] .grid > div')].map(d => [d.children[0]?.textContent, Number(d.children[1]?.textContent)])));
   const t0 = await tiles();
   check('exclusion: stored exclusion is read (14 registrants, 1 excluded, 13 ready)', t0.Pendaftar === 14 && t0.Dikecualikan === 1 && t0['Siap diundi'] === 13, JSON.stringify(t0));
-  const people = () => ex.page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="draw-people-title"] tbody tr')].map(r => ({ name: r.cells[1]?.querySelector('span')?.textContent, status: r.cells[3]?.textContent })));
+  const people = () => ex.page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="draw-people-title"] tbody tr')].map(r => ({ name: r.cells[1]?.querySelector('span')?.textContent, status: r.cells[3]?.firstElementChild?.textContent, since: r.cells[3]?.querySelector('span.block')?.textContent || '' })));
   const p0 = await people();
   check('exclusion: participant table lists 10 per page with status chips', p0.length === 10 && p0.find(p => p.name === 'Peserta Uji 02')?.status === 'Dikecualikan', JSON.stringify(p0.slice(0, 3)));
   check('exclusion: every checkbox and action button has an accessible name', await ex.page.evaluate(() =>
@@ -146,7 +146,7 @@ try {
   await ex.page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label="Saring status peserta"] button')].find(b => /^Dikecualikan/.test(b.textContent))?.click());
   await sleep(300);
   const onlyEx = await people();
-  check('exclusion: filter shows only the excluded', onlyEx.length === 3 && onlyEx.every(p => p.status === 'Dikecualikan'), JSON.stringify(onlyEx));
+  check('exclusion: filter shows only the excluded', onlyEx.length === 3 && onlyEx.every(p => p.status === 'Dikecualikan' && p.since.startsWith('sejak ')), JSON.stringify(onlyEx));
   const nFaked = ex.faked.length;
   await ex.page.click('section[aria-labelledby="draw-people-title"] button[aria-label="Ikutkan lagi Peserta Uji 02 dalam undian"]');
   for (let i = 0; i < 20 && ex.faked.length === nFaked; i++) await sleep(250);

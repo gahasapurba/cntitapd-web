@@ -11,7 +11,8 @@
     "restore:storage": "node scripts/restore-storage.cjs",
     "test:rls": "node supabase/tests/rls.test.mjs supabase_schema.sql supabase/migrations/*.sql",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:backup": "node scripts/verify-backup.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

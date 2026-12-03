@@ -5,7 +5,7 @@ on:
     # 1. Terjadwal setiap hari ±02:23 WIB (19:23 UTC). Menit ganjil: jadwal tepat di awal jam
     #    sering tertunda berjam-jam karena antrean GitHub Actions.
     - cron: '23 19 * * *'
-  # 2. Eksekusi otomatis di cloud saat Antigravity mengupdate skema atau seed data
+  # 2. Otomatis saat skema, seed, atau migrasi di-push
   push:
     paths:
       - 'supabase_schema.sql'
@@ -49,8 +49,8 @@ jobs:
             echo "TAG=SYSTEM" >> $GITHUB_OUTPUT
             echo "LABEL=⏰ Sistem (Jadwal Otomatis 02:23 WIB)" >> $GITHUB_OUTPUT
           elif [ "${{ github.event_name }}" = "push" ]; then
-            echo "TAG=ANTIGRAVITY" >> $GITHUB_OUTPUT
-            echo "LABEL=🤖 Antigravity AI (Pasca Perubahan Skema/Seed)" >> $GITHUB_OUTPUT
+            echo "TAG=MIGRASI" >> $GITHUB_OUTPUT
+            echo "LABEL=🛠️ Pasca perubahan skema/migrasi" >> $GITHUB_OUTPUT
           else
             echo "TAG=MANUAL" >> $GITHUB_OUTPUT
             echo "LABEL=${{ github.event.inputs.trigger_source || 'Manual User' }}" >> $GITHUB_OUTPUT
@@ -71,6 +71,15 @@ jobs:
       # Tanpa secret, workflow gagal alih-alih mengunggah data mentah.
       # Dua artifact: database (kecil, cepat diunduh untuk restore data) dan
       # arsip lengkap (database + storage). Salinan *_latest tidak ikut diunggah.
+      # Laporan kecocokan storage ↔ database (hanya membaca; penghapusan berkas yatim dilakukan lokal
+      # dengan login admin: node scripts/reconcile-storage.cjs --apply)
+      - name: Rekonsiliasi storage ↔ database
+        continue-on-error: true
+        env:
+          SUPABASE_MGMT_TOKEN: ${{ secrets.SUPABASE_MGMT_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'xarcxbfgeoetyhpqsick' }}
+        run: node scripts/reconcile-storage.cjs
+
       - name: Encrypt Backup (AES-256)
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}

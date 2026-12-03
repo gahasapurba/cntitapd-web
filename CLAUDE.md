@@ -13,6 +13,8 @@ Status, keputusan, dan riwayat insiden: **`docs/HANDOFF.md` (baca dulu)**.
 
 ## Data produksi (wajib)
 - **Data produksi tidak boleh dihapus.** Migrasi hanya aditif (`supabase/migrations/`), diuji di `supabase/tests/rls.test.mjs`. Perubahan RLS/skema/RPC di produksi butuh **OK pemilik**.
+- **Push file ke `supabase/migrations/` = langsung diterapkan ke produksi** (integrasi GitHub Supabase, branch `master`; tercatat di `supabase_migrations.schema_migrations`). Uji dulu di `npm run test:rls` dan dry-run di produksi dalam `BEGIN … ROLLBACK` lewat Management API; migrasi harus idempoten. Untuk menghapus kolom: hentikan pemakaian di kode + deploy dulu, baru push migrasinya.
+- Cek backup: `npm run verify:backup` (unduh + dekripsi di memori + pulihkan ke PGlite). Kecocokan storage ↔ DB: `node scripts/reconcile-storage.cjs` (laporan; `--apply` menghapus berkas yatim > 24 jam dengan login admin).
 - Sebelum menulis ke produksi: `gh workflow run daily-backup.yml`, pastikan artefak `-database` bisa didekripsi (unduh ke scratchpad, hapus segera; **jangan simpan backup di laptop**).
 - Uji UI yang menulis: hanya buat baris bertanda `UJI OTOMATIS <waktu>`, hapus hanya baris itu (`node e2e/cleanup.mjs --apply`), bandingkan jumlah baris sebelum/sesudah. **Jangan pernah memakai URL file storage produksi sebagai data uji** (pernah menghapus foto asli).
 - Jangan cetak data peserta (nama, NIP, email, WA) di log atau laporan.
