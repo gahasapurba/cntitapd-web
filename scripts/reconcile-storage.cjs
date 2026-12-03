@@ -2,6 +2,7 @@
 /**
  * Rekonsiliasi storage ↔ database (bucket cnt-media): jumlah berkas harus selalu sesuai rujukan di DB.
  *   - yatim  : berkas di bucket yang tidak dirujuk baris mana pun (mis. unggahan yang dibatalkan);
+ *              thumbnail galeri (gallery/thumbs/…) dianggap dirujuk bila foto __t induknya dirujuk;
  *   - hilang : baris yang menunjuk berkas yang tidak ada di bucket.
  *
  *   node scripts/reconcile-storage.cjs            # laporan saja (dipakai job backup harian)
@@ -50,7 +51,11 @@ function referencedPaths(texts) {
   const re = new RegExp(`object/public/${BUCKET}/([^"\\\\?#\\s]+)`, 'g');
   for (const t of texts) {
     for (const m of t.matchAll(re)) {
-      try { out.add(decodeURIComponent(m[1])); } catch (e) { out.add(m[1]); }
+      let p = m[1];
+      try { p = decodeURIComponent(p); } catch (e) { /* keep raw */ }
+      out.add(p);
+      // Gallery photos marked __t have a thumbnail whose path is derived, not stored (src/utils/galleryThumb.ts)
+      if (/^gallery\/[^/]+__t\.jpg$/.test(p)) out.add(p.replace(/^gallery\//, 'gallery/thumbs/'));
     }
   }
   return out;

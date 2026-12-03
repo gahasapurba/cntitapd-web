@@ -8,6 +8,10 @@ describe('reconcile-storage', () => {
     const refs = referencedPaths([`{"photos":[${url('gallery/a%20b.jpg')}]}`, '{"image":"/storage-proxy/object/public/cnt-media/members/m.png?x=1"}']);
     expect([...refs].sort()).toEqual(['gallery/a b.jpg', 'members/m.png']);
   });
+  it('a referenced __t photo also keeps its derived thumbnail', () => {
+    const refs = referencedPaths([`{"photos":[${url('gallery/abc_IMG_1__t.jpg')}]}`]);
+    expect([...refs].sort()).toEqual(['gallery/abc_IMG_1__t.jpg', 'gallery/thumbs/abc_IMG_1__t.jpg']);
+  });
   it('orphans wait 24 hours before they can be deleted; missing files are reported', () => {
     const now = Date.parse('2026-12-03T12:00:00Z');
     const objects = [
