@@ -132,6 +132,9 @@ export default function CheckInView() {
           <Eyebrow className="inline-flex items-center gap-1.5"><UserCheck size={14} aria-hidden="true" /> Kehadiran</Eyebrow>
           <h2 id="checkin-title" className="m-0 mt-1 text-[1.35rem] font-extrabold text-ink">Check-in peserta</h2>
           <p className="m-0 mt-1 text-[0.9rem] text-muted">Pindai QR dari halaman pendaftaran atau status peserta, atau ketik ID pendaftaran / NIP.</p>
+          {connectedForm?.autoCheckIn === true && (
+            <p id="checkin-auto-note" className="m-0 mt-2 rounded-md bg-subtle px-3 py-2 text-[0.85rem] text-ink">Formulir ini memakai absen otomatis: peserta yang mengisi formulir pada hari acara (WIB) langsung tercatat hadir tanpa dipindai.</p>
+          )}
         </div>
 
         <div>

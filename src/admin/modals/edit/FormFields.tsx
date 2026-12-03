@@ -124,6 +124,8 @@ export default function FormFields({ activeTenure, departments, divisions, dragO
             )}
             <Switch checked={it.isLuckyDraw === true} onChange={(v: boolean) => set({ isLuckyDraw: v })} label="Undian doorprize"
               description={it.isLuckyDraw === true ? 'Halaman statistik acara memuat modul undian.' : 'Hanya statistik pendaftar; modul undian disembunyikan.'} />
+            <Switch checked={it.autoCheckIn === true} onChange={(v: boolean) => set({ autoCheckIn: v })} label="Kiriman di hari acara otomatis tercatat hadir"
+              description={it.autoCheckIn === true ? 'Peserta yang mengirim formulir pada tanggal acara (WIB) langsung tercatat hadir; panitia tidak perlu memindai QR. Di luar tanggal acara tetap tercatat sebagai pendaftaran biasa.' : 'Kehadiran dicatat panitia dengan memindai QR peserta di tab Check-in.'} />
           </>}
         </div>
       </div>

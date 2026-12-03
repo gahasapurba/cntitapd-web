@@ -39,9 +39,9 @@ export default function FormsTab() {
 function FormCreator() {
   const {
     activeTenure, clearFieldError, divisions, events, formErrors, forms, newFormCategory, newFormDeadline, newFormEventId, newFormIsEventConnected,
-    newFormIsLimited, newFormIsLuckyDraw, newFormMaxQuota, newFormNotes, newFormRequiresTracking, newFormShowAnnouncement, newFormSubtitle, newFormTenureId,
+    newFormIsLimited, newFormIsLuckyDraw, newFormAutoCheckIn, newFormMaxQuota, newFormNotes, newFormRequiresTracking, newFormShowAnnouncement, newFormSubtitle, newFormTenureId,
     newFormTitle, onAddForm, setFormErrors, setNewFormCategory, setNewFormDeadline, setNewFormEventId, setNewFormIsEventConnected, setNewFormIsLimited,
-    setNewFormIsLuckyDraw, setNewFormMaxQuota, setNewFormNotes, setNewFormRequiresTracking, setNewFormShowAnnouncement, setNewFormSubtitle,
+    setNewFormIsLuckyDraw, setNewFormAutoCheckIn, setNewFormMaxQuota, setNewFormNotes, setNewFormRequiresTracking, setNewFormShowAnnouncement, setNewFormSubtitle,
     setNewFormTenureId, setNewFormTitle, showToast, tenures
   } = useAdminPortal();
   const err = (k: string) => formErrors?.[k] || null;
@@ -79,6 +79,7 @@ function FormCreator() {
       isEventConnected: newFormIsEventConnected,
       eventId: newFormIsEventConnected ? newFormEventId : '',
       isLuckyDraw: newFormIsEventConnected && newFormIsLuckyDraw,
+      autoCheckIn: newFormIsEventConnected && newFormAutoCheckIn,
       fields: newFormRequiresTracking ? [
         { id: 'f-name', label: 'Nama Lengkap (HCM Mandiri)', type: 'text', placeholder: 'Nama sesuai HCM Mandiri', required: true, isSearchIndex: false, isUnique: false },
         { id: 'f-nip', label: 'NIP / Employee ID', type: 'text', placeholder: 'NIP Mandiri', required: true, isSearchIndex: true, isUnique: true },
@@ -106,6 +107,7 @@ function FormCreator() {
     setNewFormIsEventConnected(false);
     setNewFormEventId('');
     setNewFormIsLuckyDraw(false);
+    setNewFormAutoCheckIn(false);
     showToast(`Formulir "${newForm.title}" berhasil dibuat & dipublikasikan!`);
   };
 
@@ -208,6 +210,8 @@ function FormCreator() {
             )}
             <Switch checked={newFormIsLuckyDraw} onChange={setNewFormIsLuckyDraw} label="Undian doorprize"
               description={newFormIsLuckyDraw ? 'Halaman statistik acara memuat modul undian.' : 'Hanya statistik pendaftar; modul undian disembunyikan.'} />
+            <Switch checked={newFormAutoCheckIn} onChange={setNewFormAutoCheckIn} label="Kiriman di hari acara otomatis tercatat hadir"
+              description={newFormAutoCheckIn ? 'Peserta yang mengirim formulir pada tanggal acara (WIB) langsung tercatat hadir; panitia tidak perlu memindai QR. Di luar tanggal acara tetap tercatat sebagai pendaftaran biasa.' : 'Kehadiran dicatat panitia dengan memindai QR peserta di tab Check-in.'} />
           </>}
         </div>
       </div>

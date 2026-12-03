@@ -427,6 +427,8 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       row.is_event_connected = isEventConnectedVal;
       row.event_id = eventIdVal || null;
       row.is_lucky_draw = isLuckyDrawVal;
+      // Event-day submissions are checked in by submit_form (only meaningful for event-connected forms)
+      row.auto_check_in = isEventConnectedVal && item.autoCheckIn === true;
       row.notes = item.notes !== undefined && item.notes !== null ? item.notes : null;
       return row;
     },
@@ -507,6 +509,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
         isEventConnected: isEventConnected,
         eventId: eventId,
         isLuckyDraw: isLuckyDraw,
+        autoCheckIn: row.auto_check_in === true,
         tenureId: tenureIdVal,
         notes: notesVal || '',
         fields: rawFields,

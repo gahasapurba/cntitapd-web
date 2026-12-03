@@ -433,6 +433,7 @@ export default function AdminPortal({
   const [newFormIsEventConnected, setNewFormIsEventConnected] = useState(false);
   const [newFormEventId, setNewFormEventId] = useState('');
   const [newFormIsLuckyDraw, setNewFormIsLuckyDraw] = useState(false);
+  const [newFormAutoCheckIn, setNewFormAutoCheckIn] = useState(false);
   const [newFormTenureId, setNewFormTenureId] = useState(activeTenure?.id || '');
   const [selectedSubFilter, setSelectedSubFilter] = useState('all');
   const [draggedFieldIndex, setDraggedFieldIndex] = useState(null);
@@ -1632,6 +1633,7 @@ export default function AdminPortal({
     newFormIsEventConnected,
     newFormIsLimited,
     newFormIsLuckyDraw,
+    newFormAutoCheckIn,
     newFormMaxQuota,
     newFormNotes,
     newFormRequiresTracking,
@@ -1818,6 +1820,7 @@ export default function AdminPortal({
     setNewFormIsEventConnected,
     setNewFormIsLimited,
     setNewFormIsLuckyDraw,
+    setNewFormAutoCheckIn,
     setNewFormMaxQuota,
     setNewFormNotes,
     setNewFormRequiresTracking,

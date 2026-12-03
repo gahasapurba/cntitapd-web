@@ -1,6 +1,7 @@
 import { AlertCircle, CalendarClock, Check, CheckCircle2, ExternalLink, Lock, MessageCircle, QrCode, Search, Send, Share2, Upload, X } from 'lucide-react';
 import { formatDeadlineWib, getDeadlineStatus } from '../../../utils/dateUtils';
 import { getUnifiedFormQuota } from '../../../utils/quotaUtils';
+import { autoCheckInActive, connectedEventOfForm } from '../../../utils/eventDay';
 import { Button, Card, Chip, Eyebrow, Notice, cn, fieldClass } from '../../../ui';
 import { DEFAULT_FILE_ACCEPT, PRIVACY_CONSENT_KEY, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../dynamicFormShared';
 import { useDynamicFormContext } from '../DynamicFormContext';
@@ -80,9 +81,12 @@ function PostSubmissionNotes() {
 }
 
 function SubmittedView() {
-  const { copiedSubId, currentForm, handleCopySubId, lastSubmittedId, setFileData, setFormData, setIsSubmitted, setStatusQuery } = useDynamicFormContext();
+  const { copiedSubId, currentForm, events, handleCopySubId, lastSubmittedId, setFileData, setFormData, setIsSubmitted, setStatusQuery } = useDynamicFormContext();
   const resetForm = () => { setIsSubmitted(false); setFormData({}); setFileData({}); };
   const tracked = currentForm?.requiresTracking !== false;
+  // Same rule as submit_form: on the event day this submission was already checked in by the server
+  const checkedIn = autoCheckInActive(currentForm, events);
+  const checkedInEvent = checkedIn ? connectedEventOfForm(currentForm, events) : null;
 
   return (
     <div className="flex flex-col items-center gap-5 py-4 text-center">
@@ -97,6 +101,12 @@ function SubmittedView() {
           Isian untuk <strong className="text-ink">"{currentForm.title}"</strong> sudah tersimpan.
         </p>
       </div>
+
+      {checkedIn && (
+        <Notice tone="success" title="Kehadiran Anda sudah tercatat" className="w-full max-w-[560px]">
+          Anda tercatat hadir di <strong>{checkedInEvent?.title}</strong>. Tidak perlu check-in lagi ke panitia.
+        </Notice>
+      )}
 
       {tracked ? (
         <>
@@ -339,6 +349,12 @@ export default function FormEntry() {
                 </Button>
               </div>
             </header>
+
+            {!isClosed && autoCheckInActive(currentForm, events) && (
+              <Notice tone="info" title="Formulir ini sekaligus absen kehadiran">
+                Hari ini hari acara <strong>{connectedEventOfForm(currentForm, events)?.title}</strong>. Setelah formulir terkirim, Anda langsung tercatat hadir.
+              </Notice>
+            )}
 
             {deadline.isToday && !isClosed && (
               <Notice tone="warning" title="Hari ini hari terakhir pendaftaran">

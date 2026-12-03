@@ -399,6 +399,7 @@ export type Database = {
           id: string
           is_event_connected: boolean | null
           is_limited: boolean | null
+          auto_check_in: boolean
           is_lucky_draw: boolean | null
           is_open: boolean | null
           is_show_accepted: boolean | null
@@ -420,6 +421,7 @@ export type Database = {
           id: string
           is_event_connected?: boolean | null
           is_limited?: boolean | null
+          auto_check_in?: boolean
           is_lucky_draw?: boolean | null
           is_open?: boolean | null
           is_show_accepted?: boolean | null
@@ -441,6 +443,7 @@ export type Database = {
           id?: string
           is_event_connected?: boolean | null
           is_limited?: boolean | null
+          auto_check_in?: boolean
           is_lucky_draw?: boolean | null
           is_open?: boolean | null
           is_show_accepted?: boolean | null
