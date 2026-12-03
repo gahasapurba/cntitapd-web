@@ -970,7 +970,8 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   EVENT_NOT_FOUND: 'Acara tidak ditemukan atau tidak dibuka untuk umum.',
   RSVP_QUOTA_FULL: 'Maaf, kuota kehadiran acara ini telah terpenuhi.',
   KUDOS_NOT_FOUND: 'Kudos tidak ditemukan atau sudah dihapus.',
-  RATE_LIMITED: 'Terlalu banyak kudos terkirim dari jaringan ini dalam waktu singkat. Coba lagi beberapa menit lagi.',
+  // Shared by kudos (3 per 10 minutes and 10 per day per network) and pulse survey (site-wide burst limit)
+  RATE_LIMITED: 'Batas kiriman dari jaringan ini sudah tercapai. Coba lagi nanti.',
   DUPLICATE_KUDOS: 'Kudos dengan penerima dan pesan yang sama sudah terkirim hari ini.',
   INVALID_CATEGORY: 'Pilih salah satu dari 6 nilai AKHLAK.',
   INVALID_PAYLOAD: 'Data yang dikirim tidak valid. Periksa kembali panjang isian.',
