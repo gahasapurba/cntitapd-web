@@ -88,7 +88,7 @@ Policy aktif: semua tabel `FOR ALL` untuk `public` ("Public full access …"), d
 - Backup kini juga menyimpan `admin_profiles` & `kudos_likes` (backup 07:36 UTC diverifikasi, 94 baris).
 
 **Sisa langkah Fase 1:**
-1. ~~Akun super admin pertama~~ — selesai 27 Nov: akun `[email pemilik]` disalin dari project Bapekkris (`zkvjudumhhnwxchhakjl`) atas permintaan pemilik, **password sama dengan Bapekkris**, lalu ditetapkan `super_admin`. Catatan: kedua project kini terpisah — mengganti password di satu project tidak mengubah yang lain.
+1. ~~Akun super admin pertama~~ — selesai 27 Nov: akun email pemilik disalin dari project Bapekkris (`zkvjudumhhnwxchhakjl`) atas permintaan pemilik, **password sama dengan Bapekkris**, lalu ditetapkan `super_admin`. Catatan: kedua project kini terpisah — mengganti password di satu project tidak mengubah yang lain.
 2. Uji produksi sebagai super admin & admin divisi (login UI, simpan/hapus data uji, Kelola Admin). Uji REST dengan akun uji sementara via service_role ditolak oleh izin otomatis Claude Code di laptop kantor — minta izin pemilik atau uji lewat akun nyata.
 3. ~~Hapus drop Quick Drop "LANGKAH LANJUT DI LAPTOP KANTOR"~~ — sudah dihapus 27 Nov (drop passphrase tetap).
 
@@ -283,3 +283,6 @@ Policy aktif: semua tabel `FOR ALL` untuk `public` ("Public full access …"), d
   ```
 - **Backup:** `gh workflow run daily-backup.yml` (manual), `gh run list` (status). Harian otomatis 02.00 WIB.
 - **Uji UI di laptop kantor:** `*.netlify.app` dan `claude.ai` diblokir browser kantor (MDM) → uji ke `http://localhost:5173` (`npm run dev`), matikan dev server setelahnya (Zero Background Task). Gambar desain untuk pemilik ditampilkan sebagai PNG lokal, bukan Artifact.
+
+**Keamanan 4 Des (OK pemilik):** (1) Policy "Public read members" membuka semua kolom ke anon, termasuk `members.whatsapp` (30 baris, padahal formulir admin menyebutnya "hanya terlihat oleh admin"). Klien kini meminta kolom publik saja bila tidak login (`MEMBER_PUBLIC_COLUMNS`, cache localStorage tanpa whatsapp) — deploy `index-CgadJuTm.js` dulu, lalu migrasi `20261204030000_members_whatsapp_admin_only.sql` (REVOKE SELECT tabel dari anon + GRANT SELECT per kolom tanpa whatsapp). Backup `MANUAL-2026-12-03_220050` terverifikasi; dry-run di produksi; sesudahnya members tetap 30, anon `select=whatsapp` → 401, admin tetap membaca. RLS 140/140, ui-organization 15, ui-smoke 15. Bapekkris diperbaiki dengan cara sama. (2) Riwayat Git ditulis ulang (git filter-repo): 25 nomor HP asli dari seed/initialData lama, satu email kerja rekan, dan email login pemilik diganti; email hostname laptop kantor di metadata commit dipetakan ke identitas utama. Backup bundle + draf permintaan purge GitHub Support di folder privat `AI Project/others/cnt-backup/`.
+
