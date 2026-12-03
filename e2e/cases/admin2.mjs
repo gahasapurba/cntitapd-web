@@ -598,9 +598,16 @@ export default [
       const { page } = ctx; const P = '#admin-submissions';
       await setValue(page, '#admin-sub-search', sub.name);
       await sleep(400);
-      const file = await expectDownload(ctx, () => clickByName(page, /Unduh|lampiran-uji/i, P), 20000);
-      t.check(file && /lampiran-uji/.test(file.name), `lampiran tidak terunduh dengan nama asli (${file?.name})`);
-      return { note: file ? `${file.name} (${file.size} B)` : '' };
+      // The attachment link opens in a new tab; what matters is that the file comes back as a download
+      // under its original name (Content-Disposition), which the link's ?download=<name> asks for
+      const href = await page.evaluate((s) => [...document.querySelectorAll(`${s} a[href]`)].find((a) => /lampiran-uji/.test(a.textContent))?.href || '', P);
+      t.check(/[?&]download=lampiran-uji\.pdf/.test(href), `tautan lampiran tanpa ?download=<nama asli> (${href.replace(/^https:\/\/[^/]+/, '').slice(0, 80)})`);
+      const res = href ? await fetch(href) : null;
+      const disp = res?.headers.get('content-disposition') || '';
+      const size = res ? (await res.arrayBuffer()).byteLength : 0;
+      t.check(res?.status === 200 && /attachment/.test(disp) && /lampiran-uji\.pdf/.test(disp), `lampiran tidak diunduh dengan nama asli (HTTP ${res?.status}, ${disp || 'tanpa content-disposition'})`);
+      t.check(size === 606, `ukuran lampiran ${size} B, harus 606 B`);
+      return { note: `Tautan lampiran mengunduh lampiran-uji.pdf (${size} B, Content-Disposition: attachment).` };
     }
   },
 

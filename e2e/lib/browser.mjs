@@ -22,14 +22,12 @@ export async function launch({ headed = false } = {}) {
  * Returns { page, errors, writes, blocked, downloads(dir) }.
  */
 export async function openPage(browser, matrix, { writes = 'block', override = null, session = null, downloadDir = null, intercept = true } = {}) {
-  // Pages with read overrides get their own incognito context: data cached by earlier pages (HTTP cache,
-  // localStorage) would otherwise be shown instead of the overridden response.
-  let page;
-  if (override) {
-    const context = await browser.createBrowserContext();
-    page = await context.newPage();
-    page.once('close', () => { context.close().catch(() => {}); });
-  } else page = await browser.newPage();
+  // Every page gets its own incognito context: data cached by earlier pages (HTTP cache, localStorage,
+  // an admin session left by a portal page of an earlier case or matrix) would otherwise leak into it
+  // (an overridden response not shown; a public page loaded as admin; the login form skipped).
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  page.once('close', () => { context.close().catch(() => {}); });
   await page.setViewport(matrix.viewport);
   if (matrix.userAgent) await page.setUserAgent(matrix.userAgent);
   await page.evaluateOnNewDocument((theme, s) => {
@@ -93,7 +91,7 @@ export async function openPage(browser, matrix, { writes = 'block', override = n
   if (downloadDir) {
     mkdirSync(downloadDir, { recursive: true });
     const cdp = await page.createCDPSession();
-    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true });
+    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true, browserContextId: context.id });
     const done = [];
     cdp.on('Browser.downloadWillBegin', (e) => done.push({ guid: e.guid, name: e.suggestedFilename, state: 'started' }));
     cdp.on('Browser.downloadProgress', (e) => { const d = done.find((x) => x.guid === e.guid); if (d) d.state = e.state; });

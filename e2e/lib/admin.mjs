@@ -56,6 +56,13 @@ export async function openAdminPage(browser, matrix, { mode, signedIn = true, do
   if (mode === 'real') {
     const s = signedIn ? await getRealSession() : null;
     const ctx = await openPage(browser, matrix, { writes: 'allow', session: s ? { key: s.storageKey, value: s.value } : null, downloadDir });
+    // The browser is shared by all matrices: a session left by an earlier page would skip the login form.
+    // Signed-out pages drop it once per tab (a login made inside the tab survives reloads).
+    if (!signedIn) {
+      await ctx.page.evaluateOnNewDocument((k) => {
+        try { if (!sessionStorage.getItem('e2e-cleared')) { localStorage.removeItem(k); sessionStorage.setItem('e2e-cleared', '1'); } } catch { /* storage blocked */ }
+      }, `sb-${PROJECT_REF}-auth-token`);
+    }
     return { ...ctx, mode };
   }
   // fake
