@@ -725,6 +725,12 @@ export default [
       await clickByName(page, /^Ya, kirim$/, '[role=dialog]');
       await sleep(2500);
       const text = await bodyText(page, 'main');
+      // The server limits kudos per network (3 per 10 minutes, 10 per day): a refusal is the 4C-2 feature at work
+      const said = `${text} ${(page.__dialogs || []).join(' ')} ${await bodyText(page)}`;
+      if (/Batas kiriman dari jaringan ini|Terlalu banyak kudos/i.test(said)) {
+        t.shared.kudosRecipient = null; // #84 and #30 then report Manual instead of failing
+        return { status: 'Manual', note: 'Ditolak rate limit server (10 kudos/hari per jaringan; semua run hari ini dari satu IP): fitur 4C-2 bekerja. Ulangi setelah 00.00 WIB.' };
+      }
       const pending = /setelah ditinjau/.test(text);
       t.check(text.includes(recipient) || pending, 'kudos tidak muncul di dinding dan tidak ada pesan tinjauan');
       if (text.includes(recipient)) {
@@ -745,6 +751,8 @@ export default [
   {
     no: 72, run: async (t) => {
       const ctx = await t.open({ downloadDir: t.downloadDir });
+      // Phones: hide Web Share BEFORE the first load (a second goto to the same URL keeps the document)
+      if (t.matrix.mobile) await ctx.page.evaluateOnNewDocument(() => { navigator.canShare = undefined; navigator.share = undefined; });
       await goto(ctx.page, t.base, '/#kudos');
       let file;
       if (t.matrix.mobile) {
@@ -761,8 +769,6 @@ export default [
         const shared = await sharePage.evaluate(() => window.__shared[0]?.[0] || null);
         t.check(shared && shared.type === 'image/png' && shared.size > 10000, 'kartu kudos tidak dikirim ke lembar bagikan');
         // Without Web Share the phone shows a preview sheet with "Unduh PNG"
-        await ctx.page.evaluateOnNewDocument(() => { navigator.canShare = undefined; navigator.share = undefined; });
-        await goto(ctx.page, t.base, '/#kudos');
         await clickByName(ctx.page, /^(Kartu|Unduh kartu)/, 'main');
         const sheet = await ctx.page.waitForSelector('[role=dialog] img[alt^="Kartu kudos"]', { timeout: 15000 }).then(() => true).catch(() => false);
         t.check(sheet, 'pratinjau kartu kudos tidak muncul di ponsel');

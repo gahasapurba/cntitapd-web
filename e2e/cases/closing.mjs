@@ -84,7 +84,7 @@ export default [
   {
     no: 84, admin: true, realOnly: true, run: async (t) => {
       const r = t.shared.kudosRecipient;
-      if (!r) return { status: 'Manual', note: 'Butuh kudos uji dari #71 di run yang sama.' };
+      if (!r) return { status: 'Manual', note: 'Butuh kudos uji dari #71 di run yang sama (mis. ditolak rate limit harian).' };
       const ctx = await openTab(t, 'kudos');
       await setValue(ctx.page, '#admin-kudos-search', r);
       await sleep(400);

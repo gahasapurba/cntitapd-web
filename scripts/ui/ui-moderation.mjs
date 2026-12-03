@@ -119,7 +119,7 @@ try {
   await page.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].find(b => /Ya, kirim/.test(b.textContent))?.click());
   await sleep(1200);
   const limited = await page.evaluate(() => ({ text: document.body.innerText, dialog: Boolean(document.querySelector('[role=dialog]')) }));
-  check('rate limit from the server is explained in Indonesian and the dialog closes', /Terlalu banyak kudos terkirim dari jaringan ini/.test(limited.text) && !limited.dialog);
+  check('rate limit from the server is explained in Indonesian and the dialog closes', /Batas kiriman dari jaringan ini sudah tercapai/.test(limited.text) && !limited.dialog);
   check('form keeps the typed values after a rejected send', (await page.$eval('#kudos-message', e => e.value)) === 'UJI OTOMATIS pesan kedua');
 
   check('nothing reached the server (all writes faked or none)', blocked.length === 0, JSON.stringify(blocked));
