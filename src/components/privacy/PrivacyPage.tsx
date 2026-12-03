@@ -58,7 +58,16 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="2. Data yang kami kumpulkan">
-          <div className="overflow-x-auto rounded-2xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy" tabIndex={0} role="region" aria-label="Tabel data pribadi per fitur (geser ke samping di layar kecil)">
+          <ul className="m-0 flex list-none flex-col gap-3 pl-0! sm:hidden">
+            {COLLECTED.map((row) => (
+              <li key={row.feature} className="mb-0! flex flex-col gap-2 rounded-2xl border border-line p-4">
+                <p className="m-0 font-bold text-ink">{row.feature}</p>
+                <p className="m-0"><span className="block text-[0.78rem] font-bold uppercase tracking-[0.04em] text-muted">Data</span>{row.data}</p>
+                <p className="m-0 text-muted"><span className="block text-[0.78rem] font-bold uppercase tracking-[0.04em]">Siapa yang dapat melihat</span>{row.visibility}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-2xl border border-line sm:block">
             <table className="w-full min-w-[640px] border-collapse text-left text-[0.9rem]">
               <caption className="sr-only">Data pribadi per fitur dan siapa yang dapat melihatnya</caption>
               <thead className="bg-subtle text-[0.82rem] uppercase tracking-[0.04em] text-muted">
