@@ -387,5 +387,19 @@ await asRole('anon', null, async () => {
   const n = (await db.query(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'trg_touch_updated_at'`)).rows[0].n;
   ok('updated_at: trigger installed on every table with updated_at', n >= 15, `(${n})`);
 }
+
+// ---- Nomor WhatsApp pengurus hanya untuk admin ----
+await db.exec(`RESET ROLE; INSERT INTO public.members (id, name, whatsapp) VALUES ('mem-wa', 'Pengurus Uji', '081200000000') ON CONFLICT (id) DO UPDATE SET whatsapp = EXCLUDED.whatsapp;`);
+await asRole('anon', null, async () => {
+  const r = (await db.query(`SELECT id, name, image, motto FROM members WHERE id = 'mem-wa'`)).rows;
+  ok('members: visitors still read public member columns', r.length === 1 && r[0].name === 'Pengurus Uji');
+  await expectErr('members: visitors cannot read whatsapp', `SELECT whatsapp FROM members`, /permission denied/);
+  await expectErr('members: visitors cannot select * (whatsapp included)', `SELECT * FROM members`, /permission denied/);
+});
+await asRole('authenticated', SUPER, async () => {
+  const r = (await db.query(`SELECT whatsapp FROM members WHERE id = 'mem-wa'`)).rows;
+  ok('members: super admin still reads whatsapp', r[0]?.whatsapp === '081200000000');
+});
+await db.exec(`RESET ROLE; DELETE FROM public.members WHERE id = 'mem-wa';`);
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
