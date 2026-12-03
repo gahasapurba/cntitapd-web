@@ -1,6 +1,6 @@
 # e2e — runner master checklist
 
-Menjalankan skenario master checklist (87 baris, lihat `checklist.mjs`) di empat matriks dan menyimpan hasil per baris × matriks.
+Menjalankan skenario master checklist (94 baris, lihat `checklist.mjs`; #88–94 = Fase 4: fitur baru & keamanan 3 Des) di empat matriks dan menyimpan hasil per baris × matriks.
 
 | Matriks | id | Viewport | Tema |
 |---|---|---|---|
@@ -97,7 +97,8 @@ Tambahkan objek `{ no, needsWrites?, admin?, realOnly?, run: async (t) => … }`
 
 - `public.mjs` untuk situs publik;
 - `admin.mjs` dan `admin2.mjs` untuk portal;
-- `closing.mjs` untuk 81–87.
+- `closing.mjs` untuk 81–87;
+- `fase4.mjs` untuk 88–94 (share WhatsApp, catatan per isian, privasi, DB kosong, CSP/header). Semuanya hanya-baca: share & wa.me dipalsukan, admin memakai sesi palsu.
 
 Helper portal ada di `cases/adminKit.mjs`. Isi `t`:
 

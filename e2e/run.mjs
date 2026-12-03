@@ -18,6 +18,7 @@ import publicCases from './cases/public.mjs';
 import adminCases from './cases/admin.mjs';
 import adminCases2 from './cases/admin2.mjs';
 import closingCases from './cases/closing.mjs';
+import fase4Cases from './cases/fase4.mjs';
 import { adminMode, openAdminPage, closeAdminSessions } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
@@ -50,7 +51,7 @@ function parseCases(spec) {
 }
 const only = parseCases(arg('cases'));
 
-const CASES = [...adminCases, ...adminCases2, ...publicCases, ...closingCases];
+const CASES = [...adminCases, ...adminCases2, ...publicCases, ...closingCases, ...fase4Cases];
 // Run order follows data dependencies (a public write needs the admin row it targets; the portal then checks
 // what the visitor sent; #86 tears the test tenure down last). Results are still reported per checklist row.
 const RUN_ORDER = [
@@ -59,7 +60,8 @@ const RUN_ORDER = [
   22, 23, 24, 79, 83, 27, 80, 25, 26,
   28, 44, 29, 70, 71, 84, 30, 31, 32, 33, 34, 35, 36,
   ...Array.from({ length: 44 }, (_, i) => 37 + i).filter((n) => ![44, 57, 70, 71, 79, 80].includes(n)),
-  85, 86, 87
+  85, 86, 87,
+  88, 89, 90, 91, 92, 93, 94
 ];
 const ORDERED = RUN_ORDER.map((n) => CHECKLIST.find((c) => c.no === n)).filter(Boolean);
 if (ORDERED.length !== CHECKLIST.length) throw new Error(`RUN_ORDER covers ${ORDERED.length}/${CHECKLIST.length} rows`);

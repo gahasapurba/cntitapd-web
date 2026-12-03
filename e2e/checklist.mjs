@@ -522,5 +522,47 @@ export const CHECKLIST = [
   "phase": "FASE 3: CLOSING LOOP & DATA INTEGRITY (INTEGRASI PENUH)",
   "category": "Closing Loop",
   "scenario": "Verifikasi Integritas Data & Anti-Fallback (Hard Refresh Cmd+Shift+R / Incognito Browser -> 100% Data Utuh dari Database Cloud Tanpa Pernah Kembali ke Mockdata/Fallback)"
+ },
+ {
+  "no": 88,
+  "phase": "FASE 4: FITUR BARU & KEAMANAN (3 DES 2026: CATATAN QUICKDROP & AUDIT)",
+  "category": "Share WhatsApp",
+  "scenario": "Bagikan Album Galeri & Lightbox ke WhatsApp (Ponsel: Gambar Sampul Terlampir + Judul/Tanggal/Tautan Tanpa Deskripsi; Web: wa.me)"
+ },
+ {
+  "no": 89,
+  "phase": "FASE 4: FITUR BARU & KEAMANAN (3 DES 2026: CATATAN QUICKDROP & AUDIT)",
+  "category": "Share WhatsApp",
+  "scenario": "Bagikan Acara ke WhatsApp (Ponsel: Poster Agenda ber-QR Terlampir, Tanpa Deskripsi; Web: wa.me)"
+ },
+ {
+  "no": 90,
+  "phase": "FASE 4: FITUR BARU & KEAMANAN (3 DES 2026: CATATAN QUICKDROP & AUDIT)",
+  "category": "Share WhatsApp",
+  "scenario": "Bagikan Formulir ke WhatsApp dari Halaman Publik & Tab Formulir Portal (Ponsel: Poster QR Terlampir, Tanpa Deskripsi; Web: wa.me)"
+ },
+ {
+  "no": 91,
+  "phase": "FASE 4: FITUR BARU & KEAMANAN (3 DES 2026: CATATAN QUICKDROP & AUDIT)",
+  "category": "Form Builder",
+  "scenario": "Catatan per Isian (Admin Isi 'Catatan untuk pendaftar' -> Tersimpan di Database -> Tampil Kecil di Bawah Isian Formulir Publik, Terbaca Screen Reader; Isian Tanpa Catatan Tidak Menampilkan Apa-apa)"
+ },
+ {
+  "no": 92,
+  "phase": "FASE 4: FITUR BARU & KEAMANAN (3 DES 2026: CATATAN QUICKDROP & AUDIT)",
+  "category": "Privasi (UU PDP)",
+  "scenario": "Pemberitahuan Privasi (Halaman /#privasi, Tautan Footer, Kategori Aspirasi 'Permintaan Data Pribadi' Privat, Persetujuan Wajib di Formulir)"
+ },
+ {
+  "no": 93,
+  "phase": "FASE 4: FITUR BARU & KEAMANAN (3 DES 2026: CATATAN QUICKDROP & AUDIT)",
+  "category": "Ketahanan",
+  "scenario": "Database Kosong: Semua Halaman Publik Tetap Tampil dengan Keadaan Kosong yang Rapi (Tanpa undefined/NaN/Error, Tanpa Pesan Kosong Ganda)"
+ },
+ {
+  "no": 94,
+  "phase": "FASE 4: FITUR BARU & KEAMANAN (3 DES 2026: CATATAN QUICKDROP & AUDIT)",
+  "category": "Keamanan",
+  "scenario": "Header Keamanan & CSP Ketat (script-src 'self', HSTS, HTTP->HTTPS, Anti-Framing, Berkas Repo Tidak Terbuka, 0 Pelanggaran CSP di Semua Halaman)"
  }
 ];
