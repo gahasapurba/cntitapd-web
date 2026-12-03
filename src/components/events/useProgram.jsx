@@ -1,8 +1,9 @@
 // Logic of ProgramSection, moved verbatim from the component. Returns every value the view uses.
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAppNavigate } from '../../lib/appNavigation';
-import { formatWibEventRange } from '../../utils/dateUtils';
-import { getPublicBaseUrl } from '../../utils/urlUtils';
+import { getEventDirectUrl } from '../../utils/urlUtils';
+import { prepareWaShareImage, shareToWhatsApp } from '../../utils/shareWa';
+import { eventShare } from '../../utils/shareTargets';
 import { fetchEventAttendees } from '../../lib/supabase';
 
 export function useProgram({
@@ -179,10 +180,6 @@ export function useProgram({
     }
   };
 
-  const getEventDirectUrl = (evtId) => {
-    return `${getPublicBaseUrl()}/?event=${encodeURIComponent(evtId)}#event`;
-  };
-
   const handleCopyEventLink = (evt) => {
     if (!evt) return;
     try {
@@ -194,12 +191,10 @@ export function useProgram({
 
   const handleShareEventWa = (evt) => {
     if (!evt) return;
-    const url = getEventDirectUrl(evt.id);
-    const dateText = formatWibEventRange(evt.startDate, evt.endDate, evt.date);
-    const locText = evt.location || 'Plaza Mandiri';
-    const text = `🎉 *Agenda Kegiatan CNT IT APD*\n*${evt.title}*\n📅 ${dateText} • 📍 ${locText}\n\nYuk ikuti & konfirmasi kehadiranmu (RSVP) di:\n${url}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    shareToWhatsApp(eventShare(evt));
   };
+  /** Build the agenda poster on hover/press so the tap can open the share sheet right away. */
+  const warmShareEventWa = (evt) => { if (evt) prepareWaShareImage(eventShare(evt)); };
 
   // Quick RSVP form states
   const [rsvpName, setRsvpName] = useState('');
@@ -316,6 +311,7 @@ export function useProgram({
     handleOpenConfirmRsvp,
     handleOpenEventModal,
     handleShareEventWa,
+    warmShareEventWa,
     hoveredDate,
     initialEventId,
     isDark,

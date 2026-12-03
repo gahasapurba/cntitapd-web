@@ -27,7 +27,7 @@ const darkButton =
 
 /** Full-screen photo viewer. Escape and arrow keys are handled by useGallery. */
 export default function Lightbox({ g }: { g: Record<string, any> }) {
-  const { activeEvent, copiedGalleryId, currentPhotoUrl, eventPhotos, handleCopyGalleryLink, handleShareGalleryWa, isLightboxOpen, nextPhoto, prevPhoto, safePhotoIdx, setIsLightboxOpen } = g;
+  const { activeEvent, copiedGalleryId, currentPhotoUrl, eventPhotos, handleCopyGalleryLink, handleShareGalleryWa, warmShareGalleryWa, isLightboxOpen, nextPhoto, prevPhoto, safePhotoIdx, setIsLightboxOpen } = g;
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const swipe = useSwipe(prevPhoto, nextPhoto);
@@ -82,7 +82,7 @@ export default function Lightbox({ g }: { g: Record<string, any> }) {
             {copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
             {copied ? 'Tersalin' : 'Salin tautan'}
           </button>
-          <button type="button" className={darkButton} onClick={(e) => handleShareGalleryWa(gal, e)}>
+          <button type="button" className={darkButton} onPointerEnter={() => warmShareGalleryWa(gal)} onPointerDown={() => warmShareGalleryWa(gal)} onFocus={() => warmShareGalleryWa(gal)} onClick={(e) => handleShareGalleryWa(gal, e)}>
             <Share2 size={15} aria-hidden="true" /> WhatsApp
           </button>
           <a className={darkButton} href={getDownloadPhotoUrl(currentPhotoUrl)} target="_blank" rel="noopener noreferrer"

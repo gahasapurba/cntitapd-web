@@ -15,7 +15,7 @@ const selectClass = 'min-h-11 w-full cursor-pointer rounded-xl border border-fie
 
 function PhotoViewer({ g }: { g: G }) {
   const {
-    activeEvent: gal, connectedEventOf, copiedGalleryId, currentPhotoUrl, eventPhotos, handleCopyGalleryLink, handleShareGalleryWa,
+    activeEvent: gal, connectedEventOf, copiedGalleryId, currentPhotoUrl, eventPhotos, handleCopyGalleryLink, handleShareGalleryWa, warmShareGalleryWa,
     nextPhoto, openEvent, prevPhoto, safePhotoIdx, setCurrentPhotoIdx, setIsLightboxOpen
   } = g;
   const swipe = useSwipe(prevPhoto, nextPhoto);
@@ -89,7 +89,7 @@ function PhotoViewer({ g }: { g: G }) {
             icon={copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}>
             {copied ? 'Tautan tersalin' : 'Salin tautan'}
           </Button>
-          <Button size="sm" variant="secondary" onClick={(e) => handleShareGalleryWa(gal, e)} icon={<Share2 size={14} aria-hidden="true" />}>WhatsApp</Button>
+          <Button size="sm" variant="secondary" onPointerEnter={() => warmShareGalleryWa(gal)} onPointerDown={() => warmShareGalleryWa(gal)} onFocus={() => warmShareGalleryWa(gal)} onClick={(e) => handleShareGalleryWa(gal, e)} icon={<Share2 size={14} aria-hidden="true" />}>WhatsApp</Button>
           {eventPhotos.length > 0 && (
             <ButtonLink size="sm" variant="secondary" href={getDownloadPhotoUrl(currentPhotoUrl)} target="_blank" rel="noopener noreferrer"
               download={`${(gal.title || 'dokumentasi').replace(/\s+/g, '_')}_${safePhotoIdx + 1}.jpg`} icon={<Download size={14} aria-hidden="true" />}>
@@ -144,7 +144,7 @@ function DivisionOptions({ g }: { g: G }) {
 }
 
 function AlbumCard({ item, g, selected, onSelect }: { item: G; g: G; selected: boolean; onSelect: () => void }) {
-  const { connectedEventOf, copiedGalleryId, handleCopyGalleryLink, handleShareGalleryWa, openEvent } = g;
+  const { connectedEventOf, copiedGalleryId, handleCopyGalleryLink, handleShareGalleryWa, warmShareGalleryWa, openEvent } = g;
   const cover = Array.isArray(item.photos) ? item.photos[0] : null;
   const connected = connectedEventOf(item);
   const copied = copiedGalleryId === item.id;
@@ -185,7 +185,7 @@ function AlbumCard({ item, g, selected, onSelect }: { item: G; g: G; selected: b
             <button type="button" className={iconBtn} onClick={(e) => handleCopyGalleryLink(item, e)} aria-label={copied ? 'Tautan tersalin' : `Salin tautan album ${item.title}`}>
               {copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
             </button>
-            <button type="button" className={iconBtn} onClick={(e) => handleShareGalleryWa(item, e)} aria-label={`Bagikan album ${item.title} ke WhatsApp`}>
+            <button type="button" className={iconBtn} onPointerEnter={() => warmShareGalleryWa(item)} onPointerDown={() => warmShareGalleryWa(item)} onFocus={() => warmShareGalleryWa(item)} onClick={(e) => handleShareGalleryWa(item, e)} aria-label={`Bagikan album ${item.title} ke WhatsApp`}>
               <Share2 size={15} aria-hidden="true" />
             </button>
           </span>
@@ -242,6 +242,8 @@ export default function GalleryPage(props: Record<string, any>) {
         )}
       </Container>
 
+      {/* No album at all (any period): the empty state above says it; skip the empty list and its filters */}
+      {galleries.length > 0 && (
       <Container className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="m-0 text-[1.35rem] font-extrabold text-ink">Semua album ({filteredGalleries.length})</h2>
@@ -279,6 +281,7 @@ export default function GalleryPage(props: Record<string, any>) {
         )}
         <Pagination page={g.safeGalleryPage} total={g.totalGalleryPages} count={filteredGalleries.length} perPage={GALLERIES_PER_PAGE} noun="album" label="Halaman album" onChange={g.setGalleryPage} />
       </Container>
+      )}
 
       <Lightbox g={g} />
     </div>

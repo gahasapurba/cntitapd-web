@@ -2,6 +2,8 @@ import type { FormEvent } from 'react';
 import { Edit2, Link2, Lock, LockOpen, Megaphone, MessageCircle, Plus, Trash2 } from 'lucide-react';
 import { formatDeadlineWib, formatLastUpdatedWib, formatToIndonesianDate, getDeadlineStatus, toDatetimeLocalSecondsValue } from '../../utils/dateUtils';
 import { getPublicBaseUrl } from '../../utils/urlUtils';
+import { prepareWaShareImage, shareToWhatsApp } from '../../utils/shareWa';
+import { formShare } from '../../utils/shareTargets';
 import { collectFieldErrors, formCreateSchema } from '../validation/schemas';
 import { Button, Notice, Pagination } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
@@ -217,8 +219,9 @@ function FormCreator() {
 function FormList() {
   const {
     formCatFilter, formPage, formSearchQuery, formStatusFilter, formTenureFilter, forms, handleDeleteFormClick, onUpdateForm, setEditingItem, setFormCatFilter,
-    setFormPage, setFormSearchQuery, setFormStatusFilter, setFormTenureFilter, showToast, submissions, tenures
+    setFormPage, setFormSearchQuery, setFormStatusFilter, setFormTenureFilter, showToast, submissions, tenures, events
   } = useAdminPortal();
+  const shareOf = (f: any) => formShare(f, (events || []).find((e: any) => f.eventId && String(e.id) === String(f.eventId)));
 
   const filtered = forms.filter((f: any) => {
     const q = formSearchQuery.trim().toLowerCase();
@@ -265,10 +268,9 @@ function FormList() {
                 <RowAction icon={<Link2 size={14} aria-hidden="true" />} label={`Salin tautan formulir: ${f.title}`}
                   onClick={() => { navigator.clipboard?.writeText(formUrl(f)); showToast(`Link langsung formulir "${f.title}" berhasil disalin!`); }}>Salin tautan</RowAction>
                 <RowAction icon={<MessageCircle size={14} aria-hidden="true" />} label={`Bagikan ke WhatsApp: ${f.title}`}
+                  onWarm={() => prepareWaShareImage(shareOf(f))}
                   onClick={() => {
-                    const deadline = f.deadline ? formatDeadlineWib(f.deadline) : 'Tanpa batas waktu';
-                    const text = `📋 *Formulir Registrasi CNT IT APD*\n*${f.title}*\n⏳ Batas Pengisian: ${deadline}\n\nSilakan isi formulir melalui tautan resmi berikut:\n${formUrl(f)}`;
-                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+                    shareToWhatsApp(shareOf(f));
                   }}>WhatsApp</RowAction>
                 {onUpdateForm && <>
                   <RowAction icon={f.isOpen ? <Lock size={14} aria-hidden="true" /> : <LockOpen size={14} aria-hidden="true" />}

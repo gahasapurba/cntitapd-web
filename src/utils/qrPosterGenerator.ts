@@ -240,7 +240,7 @@ export async function generateFormQrPoster(options: AppItem = {}): Promise<QrPos
 
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '500 20px sans-serif';
-  ctx.fillText('Untuk membuka dan mengisi formulir pendaftaran secara langsung', width / 2, instructY + 34);
+  ctx.fillText(options.instruction || 'Untuk membuka dan mengisi formulir pendaftaran secara langsung', width / 2, instructY + 34);
 
   // 11. Direct URL Pill Container
   const urlBoxY = instructY + 80;
@@ -285,7 +285,7 @@ export async function generateFormQrPoster(options: AppItem = {}): Promise<QrPos
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, 30);
-  const fileName = `poster-qr-${safeTitle}.png`;
+  const fileName = `${options.filePrefix || 'poster-qr'}-${safeTitle}.png`;
 
   return {
     dataUrl,

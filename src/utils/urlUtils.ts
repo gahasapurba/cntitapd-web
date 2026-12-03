@@ -18,6 +18,11 @@ export function getPublicBaseUrl(): string {
   return window.location.origin;
 }
 
+/** Direct links used by "Salin tautan", WhatsApp shares and QR posters. */
+export const getEventDirectUrl = (id: unknown): string => `${getPublicBaseUrl()}/?event=${encodeURIComponent(String(id))}#event`;
+export const getFormDirectUrl = (id: unknown): string => `${getPublicBaseUrl()}/?form=${encodeURIComponent(String(id))}#form`;
+export const getGalleryShareUrl = (id: unknown): string => `${getPublicBaseUrl()}/?gallery=${encodeURIComponent(String(id))}#galeri`;
+
 /**
  * Link that downloads a Supabase Storage file under its original name. Browsers ignore the
  * `download` attribute for cross-origin links, so a public storage URL would only open in a new tab

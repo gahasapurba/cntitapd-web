@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAppNavigate } from '../../lib/appNavigation';
-import { formatWibDateTime } from '../../utils/dateUtils';
-import { getPublicBaseUrl } from '../../utils/urlUtils';
+import { getGalleryShareUrl } from '../../utils/urlUtils';
+import { prepareWaShareImage, shareToWhatsApp } from '../../utils/shareWa';
+import { galleryShare } from '../../utils/shareTargets';
 
 export const GALLERIES_PER_PAGE = 6;
 export const FALLBACK_PHOTO = '/assets/CNT_IT_APD_LOGO_SUITE/01-APD Master Brand Logo.png';
@@ -136,7 +137,6 @@ export function useGallery({
     }
   }, [initialGalleryId, galleries, activeTenure]);
 
-  const getGalleryShareUrl = (galId) => `${getPublicBaseUrl()}/?gallery=${encodeURIComponent(galId)}#galeri`;
 
   const handleCopyGalleryLink = (gal, e) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -151,13 +151,10 @@ export function useGallery({
   const handleShareGalleryWa = (gal, e) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     if (!gal) return;
-    const url = getGalleryShareUrl(gal.id);
-    const dateText = formatWibDateTime(gal.date) || '';
-    const divText = gal.divisionName || gal.division || 'CNT IT APD';
-    const descText = gal.description ? (gal.description.length > 150 ? gal.description.slice(0, 147) + '...' : gal.description) : '';
-    const text = `📸 *Dokumentasi Kegiatan CNT IT APD*\n*${gal.title}*\n${dateText ? `📅 ${dateText} • ${divText}\n` : ''}${descText ? `\n"${descText}"\n` : ''}\nLihat foto dokumentasi selengkapnya di web:\n${url}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    shareToWhatsApp(galleryShare(gal));
   };
+  /** Start loading the cover on hover/press so the tap can open the share sheet right away. */
+  const warmShareGalleryWa = (gal) => { if (gal) prepareWaShareImage(galleryShare(gal)); };
 
   const handleSelectGallery = (gId) => {
     setSelectedGalleryId(gId);
@@ -194,7 +191,7 @@ export function useGallery({
   return {
     activeEvent, activeTenure, changeDivFilter, changeSearch, changeTenureFilter, closeNotFound, connectedEventOf, copiedGalleryId,
     currentPhotoUrl, divFilter, divisions, eventPhotos, filteredGalleries, galleries, galleryNotFound, handleCopyGalleryLink,
-    handleSelectGallery, handleShareGalleryWa, isLightboxOpen, nextPhoto, openEvent, paginatedGalleries, prevPhoto, resetFilters,
+    handleSelectGallery, handleShareGalleryWa, warmShareGalleryWa, isLightboxOpen, nextPhoto, openEvent, paginatedGalleries, prevPhoto, resetFilters,
     safeGalleryPage, safePhotoIdx, scopedDivisions, scopedGalleries, searchQuery, setCurrentPhotoIdx, setGalleryPage,
     setIsLightboxOpen, tenureFilter, tenures, totalGalleryPages, uniqueDivisions
   };

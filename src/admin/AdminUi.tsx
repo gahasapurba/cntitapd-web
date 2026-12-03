@@ -99,9 +99,9 @@ export function AdminRow({ children, actions, muted, actionsBelow }: { children:
 }
 
 /** Small labelled action button (Edit, Hapus…). `danger` for destructive actions. */
-export function RowAction({ icon, children, onClick, danger, label, disabled }: { icon?: ReactNode; children: ReactNode; onClick: () => void; danger?: boolean; label?: string; disabled?: boolean }) {
+export function RowAction({ icon, children, onClick, onWarm, danger, label, disabled }: { icon?: ReactNode; children: ReactNode; onClick: () => void; /** Prepare work (e.g. a share image) on hover/press/focus. */ onWarm?: () => void; danger?: boolean; label?: string; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} disabled={disabled}
+    <button type="button" onClick={onClick} onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm} aria-label={label} disabled={disabled}
       className={cn(
         'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-[0.82rem] font-bold disabled:cursor-not-allowed disabled:opacity-55',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy',

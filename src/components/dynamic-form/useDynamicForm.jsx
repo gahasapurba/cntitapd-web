@@ -6,7 +6,9 @@ import confetti from 'canvas-confetti';
 import { uploadMediaToCloud, isSubmissionValueTaken, trackSubmissions, fetchAcceptedSubmissions } from '../../lib/supabase';
 import { getDeadlineStatus } from '../../utils/dateUtils';
 import { generateFormQrPoster } from '../../utils/qrPosterGenerator';
-import { getPublicBaseUrl } from '../../utils/urlUtils';
+import { getFormDirectUrl, getPublicBaseUrl } from '../../utils/urlUtils';
+import { prepareWaShareImage, shareToWhatsApp } from '../../utils/shareWa';
+import { formShare } from '../../utils/shareTargets';
 import { getUnifiedFormQuota } from '../../utils/quotaUtils';
 
 export function useDynamicForm({ 
@@ -115,9 +117,11 @@ export function useDynamicForm({
   // Self-Service Status Tracker state
   const [statusQuery, setStatusQuery] = useState('');
 
-  const getFormDirectUrl = (fId) => {
-    return `${getPublicBaseUrl()}/?form=${encodeURIComponent(fId)}#form`;
-  };
+  const connectedEventOf = (targetForm) => (events || []).find(e => {
+    const isConn = targetForm.isEventConnected || targetForm.fields?.[0]?._isEventConnected;
+    const evtId = targetForm.eventId || targetForm.fields?.[0]?._eventId;
+    return Boolean(isConn) && String(evtId) === String(e.id);
+  }) || (events || []).find(e => String(e.id) === String(targetForm.eventId));
 
   const handleCopyFormLink = (targetForm = currentForm) => {
     if (!targetForm) return;
@@ -129,11 +133,11 @@ export function useDynamicForm({
 
   const handleShareFormWa = (targetForm = currentForm) => {
     if (!targetForm) return;
-    const shareUrl = getFormDirectUrl(targetForm.id);
-    const dl = getDeadlineStatus(targetForm.deadline);
-    const deadlineText = dl.isExpired ? 'Pendaftaran Ditutup' : (dl.formatted || 'Sesuai jadwal');
-    const text = `📋 *Formulir Registrasi CNT IT APD*\n*${targetForm.title}*\n⏳ Batas Pengisian: ${deadlineText}\n\nSilakan isi formulir melalui tautan resmi berikut:\n${shareUrl}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    shareToWhatsApp(formShare(targetForm, connectedEventOf(targetForm)));
+  };
+  /** Build the QR poster on hover/press so the tap can open the share sheet right away. */
+  const warmShareFormWa = (targetForm = currentForm) => {
+    if (targetForm) prepareWaShareImage(formShare(targetForm, connectedEventOf(targetForm)));
   };
 
   const handleDownloadQrPoster = async (targetForm = currentForm) => {
@@ -141,11 +145,7 @@ export function useDynamicForm({
     setGeneratingPoster(true);
     try {
       const shareUrl = getFormDirectUrl(targetForm.id);
-      const connectedEvent = (events || []).find(e => {
-        const isConn = targetForm.isEventConnected || targetForm.fields?.[0]?._isEventConnected;
-        const evtId = targetForm.eventId || targetForm.fields?.[0]?._eventId;
-        return Boolean(isConn) && String(evtId) === String(e.id);
-      }) || (events || []).find(e => String(e.id) === String(targetForm.eventId));
+      const connectedEvent = connectedEventOf(targetForm);
 
       const poster = await generateFormQrPoster({
         form: targetForm,
@@ -503,6 +503,7 @@ export function useDynamicForm({
     handleInputBlur,
     handleInputChange,
     handleShareFormWa,
+    warmShareFormWa,
     handleSubmit,
     hasConfiguredIndex,
     honeypotVal,

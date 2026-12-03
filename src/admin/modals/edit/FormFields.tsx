@@ -258,6 +258,10 @@ export default function FormFields({ activeTenure, departments, divisions, dragO
                       }} />
                   </AdminField>
                 )}
+                <AdminField id={`${pid}-notes`} label="Catatan untuk pendaftar (opsional)" hint="Tampil sebagai teks kecil di bawah pertanyaan, mis. format pengisian atau contoh jawaban.">
+                  <input {...fieldProps(`${pid}-notes`)} type="text" maxLength={300} value={fld.notes || ''} placeholder="mis. Gunakan NIP 7 digit tanpa spasi"
+                    onChange={(e) => patchField(idx, { notes: e.target.value })} />
+                </AdminField>
                 {fld.type === 'select' && fld.source === 'departments' && (
                   <p className="m-0 flex items-start gap-2 rounded-xl bg-subtle px-3 py-2 text-[0.84rem] text-muted">
                     <Building2 size={15} className="mt-0.5 shrink-0" aria-hidden="true" />

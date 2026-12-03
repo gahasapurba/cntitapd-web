@@ -80,7 +80,7 @@ export default function EventsPage(props: AppItem) {
   const {
     activeTab, activeTenure, confirmRsvpOpen, copiedEventId, departments, divisions, eventDraftHidden, eventNotFound,
     eventPage, filteredEvents, filterDiv, forms, galleries, handleCloseEventModal, handleCopyEventLink, handleFinalSubmitRsvp,
-    handleOpenConfirmRsvp, handleOpenEventModal, handleShareEventWa, isSubmittingRsvp, modalAttendees, navigateTo,
+    handleOpenConfirmRsvp, handleOpenEventModal, handleShareEventWa, warmShareEventWa, isSubmittingRsvp, modalAttendees, navigateTo,
     onNavigateEventStats, onNavigateForm, onNavigateGallery, onNavigateOprec, onSelectEventUrl, publicEvents, registrationCounts,
     rsvpDepartmentId, rsvpErrors, rsvpModalEvent, rsvpMode, rsvpName, rsvpNotes, rsvpSuccess, scopedDivisions, scopedEvents,
     setActiveTab, setCalendarEventPage, setConfirmRsvpOpen, setEventDraftHidden, setEventNotFound, setEventPage, setFilterDiv,
@@ -309,7 +309,7 @@ export default function EventsPage(props: AppItem) {
           return (
             <div className="flex flex-col gap-5">
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" onClick={() => handleShareEventWa(evt)} icon={<Share2 size={14} aria-hidden="true" />}>Bagikan ke WhatsApp</Button>
+                <Button size="sm" variant="secondary" onPointerEnter={() => warmShareEventWa(evt)} onPointerDown={() => warmShareEventWa(evt)} onFocus={() => warmShareEventWa(evt)} onClick={() => handleShareEventWa(evt)} icon={<Share2 size={14} aria-hidden="true" />}>Bagikan ke WhatsApp</Button>
                 <Button size="sm" variant="secondary" onClick={() => handleCopyEventLink(evt)} icon={<Link2 size={14} aria-hidden="true" />}>
                   {copiedEventId === evt.id ? 'Tautan tersalin' : 'Salin tautan'}
                 </Button>

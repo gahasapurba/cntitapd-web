@@ -245,7 +245,12 @@ export default function EditItemModal() {
     if (editingItem.type === 'form') {
       const fields = editingItem.item.fields || [];
       if (onUpdateForm) {
-        const cleanFields = fields.map(({ rawOptions, ...rest }: any) => rest);
+        // Drop editor-only keys; keep a field note only when it has text
+        const cleanFields = fields.map(({ rawOptions, ...rest }: any) => {
+          const note = String(rest.notes || '').trim();
+          if (note) rest.notes = note; else delete rest.notes;
+          return rest;
+        });
         const cleanDeadline = editingItem.item.deadline ? toDatetimeLocalSecondsValue(editingItem.item.deadline) : '';
         const isLimitedVal = editingItem.item.isLimited === true;
         const maxQuotaVal = isLimitedVal ? (parseInt(editingItem.item.maxQuota, 10) || 0) : 0;

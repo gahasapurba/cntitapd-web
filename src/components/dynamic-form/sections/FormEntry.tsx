@@ -181,7 +181,10 @@ function FormField({ field }: { field: any }) {
   const hasError = Boolean(errors[field.id]);
   const inputId = `form-field-${field.id}`;
   const errorId = `${inputId}-error`;
-  const describedBy = hasError ? errorId : undefined;
+  // Optional note the committee wrote under this question (forms.fields[].notes)
+  const note = String(field.notes || '').trim();
+  const noteId = `${inputId}-note`;
+  const describedBy = [note ? noteId : '', hasError ? errorId : ''].filter(Boolean).join(' ') || undefined;
   const options = fieldOptions(field, currentForm, divisions, departments, events);
   const labelClass = 'mb-2 block text-[0.9rem] font-bold text-ink';
 
@@ -192,6 +195,9 @@ function FormField({ field }: { field: any }) {
     setFormData(drop);
   };
 
+  const noteText = note && (
+    <p id={noteId} className="m-0 mt-1.5 whitespace-pre-line text-[0.82rem] leading-relaxed text-muted">{note}</p>
+  );
   const errorText = hasError && (
     <p id={errorId} className="m-0 mt-1.5 flex items-center gap-1.5 text-[0.84rem] font-semibold text-loyal-ink">
       <AlertCircle size={14} aria-hidden="true" />
@@ -218,6 +224,7 @@ function FormField({ field }: { field: any }) {
             );
           })}
         </div>
+        {noteText}
         {errorText}
       </fieldset>
     );
@@ -251,6 +258,7 @@ function FormField({ field }: { field: any }) {
             </button>
           )}
         </div>
+        {noteText}
         {errorText}
       </div>
     );
@@ -279,6 +287,7 @@ function FormField({ field }: { field: any }) {
           {options.map((opt, i) => <option key={i} value={opt}>{opt}</option>)}
         </select>
       )}
+      {noteText}
       {errorText}
     </div>
   );
@@ -286,7 +295,7 @@ function FormField({ field }: { field: any }) {
 
 export default function FormEntry() {
   const {
-    copiedLink, currentForm, events, generatingPoster, handleCopyFormLink, handleDownloadQrPoster, handleShareFormWa,
+    copiedLink, currentForm, events, generatingPoster, handleCopyFormLink, handleDownloadQrPoster, handleShareFormWa, warmShareFormWa,
     handleSubmit, honeypotVal, isSubmitted, registrationCounts, setHoneypotVal
   } = useDynamicFormContext();
   if (!currentForm) return null;
@@ -321,7 +330,7 @@ export default function FormEntry() {
                   icon={copiedLink ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}>
                   {copiedLink ? 'Tautan tersalin' : 'Salin tautan'}
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => handleShareFormWa(currentForm)} icon={<MessageCircle size={14} aria-hidden="true" />}>
+                <Button size="sm" variant="secondary" onPointerEnter={() => warmShareFormWa(currentForm)} onPointerDown={() => warmShareFormWa(currentForm)} onFocus={() => warmShareFormWa(currentForm)} onClick={() => handleShareFormWa(currentForm)} icon={<MessageCircle size={14} aria-hidden="true" />}>
                   Bagikan ke WhatsApp
                 </Button>
                 <Button size="sm" variant="secondary" loading={generatingPoster} onClick={() => handleDownloadQrPoster(currentForm)}
