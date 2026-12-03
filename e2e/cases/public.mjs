@@ -864,6 +864,9 @@ export default [
       await page.click('form button[type=submit]');
       await sleep(400);
       t.check(await page.$$eval('form [aria-invalid="true"]', (e) => e.length) > 0, 'formulir kosong tidak ditandai wajib');
+      // UU PDP: the privacy-consent box is required and links to the notice
+      t.check(await page.$eval('#form-privacy-consent', (e) => e.getAttribute('aria-invalid') === 'true').catch(() => false), 'persetujuan privasi tidak wajib');
+      t.check(await page.$('form a[href="/#privasi"]') !== null, 'kotak persetujuan tanpa tautan Pemberitahuan Privasi');
       const fields = await page.$$eval('form input[type=text], form input:not([type]), form textarea', (e) => e.map((x) => x.id).filter(Boolean));
       const answer = `${marker()} jawaban ${t.matrix.id}`;
       for (const id of fields) await page.evaluate((i, v) => {
@@ -882,6 +885,7 @@ export default [
         const groups = new Set([...document.querySelectorAll('form input[type=radio]')].map((r) => r.name));
         for (const g of groups) { const r = document.querySelector(`form input[type=radio][name="${g}"]`); if (r && !r.checked) r.click(); }
       });
+      await page.click('#form-privacy-consent');
       const file = await page.$('form input[type=file]');
       if (file) await file.uploadFile(fileURLToPath(new URL('../fixtures/lampiran-uji.pdf', import.meta.url)));
       await page.click('form button[type=submit]');

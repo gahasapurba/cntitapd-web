@@ -77,7 +77,7 @@ async function newPage(theme, width, session) {
 
 const PUBLIC = [
   ['beranda', '/#home'], ['organisasi', '/#organisasi'], ['acara', '/#event'], ['detail acara', `/?event=${EVENT}#event`],
-  ['galeri', '/#galeri'], ['kudos', '/#kudos'], ['aspirasi', '/#aspirasi'], ['faq', '/#faq'], ['aset', '/#assets'],
+  ['galeri', '/#galeri'], ['kudos', '/#kudos'], ['aspirasi', '/#aspirasi'], ['faq', '/#faq'], ['privasi', '/#privasi'], ['aset', '/#assets'],
   ['formulir', '/#form'], ['isi formulir', `/?form=${FORM}#form`], ['login admin', '/admin']
 ];
 

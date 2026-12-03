@@ -79,6 +79,8 @@ try {
   const invalid = await page.evaluate(() => document.querySelectorAll('[aria-invalid="true"]').length);
   check('empty submit marks required fields invalid', invalid > 0, `(${invalid})`);
   check('no confirm dialog for an invalid form', await page.evaluate(() => !document.querySelector('[role=dialog]')));
+  check('privacy consent is required (UU PDP)', await page.evaluate(() => document.getElementById('form-privacy-consent')?.getAttribute('aria-invalid') === 'true'));
+  check('consent links to the privacy notice', await page.evaluate(() => Boolean(document.querySelector('form a[href="/#privasi"]'))));
 
   // Fill every field with test values (nothing is sent: the confirm dialog is never accepted)
   await page.evaluate(() => {
@@ -94,6 +96,7 @@ try {
     document.querySelectorAll('form select').forEach(el => { if (el.options.length > 1) set(el, el.options[1].value); });
     const groups = new Set([...document.querySelectorAll('form input[type=radio]')].map(r => r.name));
     groups.forEach(n => document.querySelector(`form input[type=radio][name="${n}"]`)?.click());
+    document.getElementById('form-privacy-consent')?.click();
   });
   await new Promise(r => setTimeout(r, 1200));
   await page.evaluate(() => [...document.querySelectorAll('form button[type=submit]')].pop()?.click());

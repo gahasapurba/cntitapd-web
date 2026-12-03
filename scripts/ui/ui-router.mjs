@@ -59,6 +59,8 @@ try {
     ['/?stats=evt-1794928132198#event-stats', /Halaman khusus admin/, 'stats link shows admin-only notice'],
     ['/admin', /Email Admin/, '/admin opens the login'],
     ['/#admin', /Email Admin/, '/#admin opens the login'],
+    ['/#privasi', /Pemberitahuan privasi[\s\S]*Hak Anda/, 'privacy notice page opens'],
+    ['/?kategori=data-pribadi#aspirasi', /Nama & NIP/, 'data request link preselects the private category'],
     ['/#tidak-ada', /./, 'unknown tab falls back without crashing']
   ];
   for (const [path, re, name] of deep) {
