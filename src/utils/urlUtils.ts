@@ -17,3 +17,16 @@ export function getPublicBaseUrl(): string {
   }
   return window.location.origin;
 }
+
+/**
+ * Link that downloads a Supabase Storage file under its original name. Browsers ignore the
+ * `download` attribute for cross-origin links, so a public storage URL would only open in a new tab
+ * (and save as "<random>_name"); Storage's `?download=<name>` answers with Content-Disposition:
+ * attachment instead. Other URLs (data:, same-origin, external) are returned unchanged.
+ */
+export function storageDownloadUrl(url: string | null | undefined, fileName?: string | null): string {
+  if (!url) return '';
+  if (!/\/storage\/v1\/object\/public\//.test(url) || /[?&]download=/.test(url)) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}download=${encodeURIComponent(fileName || '')}`;
+}

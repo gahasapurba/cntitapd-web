@@ -5,6 +5,7 @@ import { Button, Pagination, Segmented } from '../../ui';
 import type { ChipTone } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
 import { AdminEmpty, AdminField, AdminPanel, AdminSearch, AdminSelect, RowAction, StatusChip, fieldProps } from '../AdminUi';
+import { storageDownloadUrl } from '../../utils/urlUtils';
 
 const STATUS_META: Record<string, { label: string; tone: ChipTone }> = {
   Submitted: { label: 'Baru masuk', tone: 'navy' },
@@ -195,7 +196,7 @@ export default function SubmissionsTab() {
                 {sub.files && Object.keys(sub.files).length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(sub.files as Record<string, any>).map(([key, fileObj]) => (
-                      <a key={key} href={fileObj.dataUrl} download={fileObj.name} target="_blank" rel="noopener noreferrer"
+                      <a key={key} href={storageDownloadUrl(fileObj.dataUrl, fileObj.name)} download={fileObj.name} target="_blank" rel="noopener noreferrer"
                         className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-[0.84rem] font-bold text-navy-ink no-underline hover:border-line-strong">
                         <Paperclip size={14} aria-hidden="true" /> {fileObj.name} ({fileObj.size})
                       </a>
