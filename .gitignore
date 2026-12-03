@@ -131,3 +131,6 @@ Thumbs.db
 # Local Netlify folder
 .netlify
 *.xlsx
+
+# Fase 5 runner output (screenshots, results)
+e2e/results/
