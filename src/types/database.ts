@@ -61,7 +61,6 @@ export type Database = {
           id: string
           is_public: boolean | null
           sender: string | null
-          sort_order: number | null
           status: string
           title: string | null
           updated_at: string | null
@@ -74,7 +73,6 @@ export type Database = {
           id: string
           is_public?: boolean | null
           sender?: string | null
-          sort_order?: number | null
           status?: string
           title?: string | null
           updated_at?: string | null
@@ -87,7 +85,6 @@ export type Database = {
           id?: string
           is_public?: boolean | null
           sender?: string | null
-          sort_order?: number | null
           status?: string
           title?: string | null
           updated_at?: string | null
@@ -229,7 +226,6 @@ export type Database = {
           event_id: string
           id: string
           notes: string | null
-          sort_order: number | null
           updated_at: string | null
         }
         Insert: {
@@ -240,7 +236,6 @@ export type Database = {
           event_id: string
           id: string
           notes?: string | null
-          sort_order?: number | null
           updated_at?: string | null
         }
         Update: {
@@ -252,7 +247,6 @@ export type Database = {
           event_id?: string
           id?: string
           notes?: string | null
-          sort_order?: number | null
           updated_at?: string | null
         }
         Relationships: [
@@ -553,7 +547,6 @@ export type Database = {
           moderated_at: string | null
           recipient: string
           sender: string
-          sort_order: number | null
           status: string
           updated_at: string | null
         }
@@ -566,7 +559,6 @@ export type Database = {
           moderated_at?: string | null
           recipient: string
           sender: string
-          sort_order?: number | null
           status?: string
           updated_at?: string | null
         }
@@ -579,7 +571,6 @@ export type Database = {
           moderated_at?: string | null
           recipient?: string
           sender?: string
-          sort_order?: number | null
           status?: string
           updated_at?: string | null
         }
@@ -620,7 +611,6 @@ export type Database = {
           form_id: string | null
           id: string
           prize_name: string
-          sort_order: number | null
           submission_id: string
           updated_at: string | null
         }
@@ -632,7 +622,6 @@ export type Database = {
           form_id?: string | null
           id: string
           prize_name?: string
-          sort_order?: number | null
           submission_id: string
           updated_at?: string | null
         }
@@ -644,7 +633,6 @@ export type Database = {
           form_id?: string | null
           id?: string
           prize_name?: string
-          sort_order?: number | null
           submission_id?: string
           updated_at?: string | null
         }
@@ -674,7 +662,6 @@ export type Database = {
       }
       members: {
         Row: {
-          color: string | null
           created_at: string | null
           division_id: string | null
           id: string
@@ -689,7 +676,6 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
-          color?: string | null
           created_at?: string | null
           division_id?: string | null
           id: string
@@ -704,7 +690,6 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
-          color?: string | null
           created_at?: string | null
           division_id?: string | null
           id?: string
