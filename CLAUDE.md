@@ -26,7 +26,7 @@ Status, keputusan, dan riwayat insiden: **`docs/HANDOFF.md` (baca dulu)**.
 ## Privasi (UU PDP)
 - Halaman `/#privasi` (`src/components/privacy/PrivacyPage.tsx`). Bila cara pemrosesan data berubah (data baru, penyimpanan baru, pihak baru), perbarui halaman itu dan `PRIVACY_EFFECTIVE_DATE`.
 - Formulir pendaftaran wajib centang persetujuan; waktunya di `submissions.data._privacyConsentAt`. Kunci berawalan `_` bukan isian formulir.
-- Permintaan data pribadi masuk lewat Aspirasi kategori `Permintaan Data Pribadi` (privat). Tanggapi ≤ 3 × 24 jam.
+- Permintaan data pribadi masuk lewat Aspirasi kategori `Permintaan Data Pribadi` (privat, dijaga juga di server oleh migrasi `20261203050000`). Tanggapi ≤ 3 × 24 jam.
 
 ## Peta kode singkat
 - `src/App.jsx` memuat data (TanStack Query, `src/lib/queries.ts`) dan handler; navigasi tab di `src/lib/appNavigation.tsx` (`/#tab`, deep link `/?event=`, `/?form=`, `/?gallery=`, `/?stats=`, `/admin`).

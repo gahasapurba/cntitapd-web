@@ -1,7 +1,5 @@
--- USULAN (belum diterapkan; butuh OK pemilik): kategori aspirasi "Permintaan Data Pribadi" privat di sisi server.
--- Saat ini privasi kategori ini hanya dijaga klien (is_public=false dikirim oleh situs, papan publik menyaringnya).
--- Migrasi ini aditif: hanya CREATE OR REPLACE dua fungsi dengan tanda tangan yang sama; tidak ada data diubah/dihapus.
--- Terapkan sebagai supabase/migrations/<timestamp>_private_aspirasi_category.sql setelah disetujui.
+-- Fase 6 (UU PDP): kategori aspirasi "Permintaan Data Pribadi" selalu privat di sisi server.
+-- Disetujui pemilik 3 Des 2026. Aditif: hanya CREATE OR REPLACE dua fungsi (tanda tangan sama, grant tetap); tidak ada data diubah/dihapus.
 
 CREATE OR REPLACE FUNCTION public.submit_aspirasi(p_sender TEXT, p_title TEXT, p_category TEXT, p_description TEXT, p_is_public BOOLEAN DEFAULT true)
 RETURNS TEXT LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $fn$

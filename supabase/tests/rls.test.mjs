@@ -118,6 +118,10 @@ await asRole('anon', '', async () => {
   ok('toggle_kudos_like like then unlike', l1.liked === true && l1.likes === 2 && l2.liked === false && l2.likes === 1, JSON.stringify([l1, l2]));
   const as = (await db.query(`SELECT submit_aspirasi('','Ide','Kegiatan & Event','Adakan fun run bulanan') id`)).rows[0].id;
   ok('submit_aspirasi', /^asp-/.test(as));
+  // A data-protection request stays private even if the client asks for a public row
+  const pr = (await db.query(`SELECT submit_aspirasi('Budi · NIP 1','Hapus data','Permintaan Data Pribadi','Mohon hapus data pendaftaran saya', true) id`)).rows[0].id;
+  const pub = (await db.query('SELECT id FROM get_public_aspirasi()')).rows.map(r => r.id);
+  ok('private data request never public', /^asp-/.test(pr) && !pub.includes(pr), JSON.stringify(pub));
   const tr = (await db.query(`SELECT * FROM track_submissions('sub-old')`)).rows;
   ok('track_submissions by id', tr.length === 1);
   await db.exec(`INSERT INTO storage.objects (bucket_id, name) VALUES ('cnt-media','submissions/cv.pdf')`);
@@ -155,7 +159,9 @@ await asRole('authenticated', SUPER, async () => {
   const s = (await db.query('SELECT count(*) n FROM submissions')).rows[0].n;
   ok('super admin sees all submissions', Number(s) === 3, s);
   const a = (await db.query('SELECT count(*) n FROM aspirasi')).rows[0].n;
-  ok('super admin sees all aspirasi', Number(a) === 3, a);
+  ok('super admin sees all aspirasi', Number(a) === 4, a);
+  const priv = (await db.query("SELECT is_public FROM aspirasi WHERE category = 'Permintaan Data Pribadi'")).rows;
+  ok('data request stored with is_public=false', priv.length === 1 && priv[0].is_public === false, JSON.stringify(priv));
   const u = await db.query("UPDATE kudos SET message='edited' WHERE id='kd-1' RETURNING id");
   ok('super admin edits kudos', u.rows.length === 1);
   await db.exec(`INSERT INTO lucky_draws (id, event_id, submission_id, prize_name, details) VALUES ('ld-1','evt-pub','sub-old','Hadiah','{"winnerName":"Ana"}')`);
