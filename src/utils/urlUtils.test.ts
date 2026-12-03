@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { storageDownloadUrl } from './urlUtils';
+import { safeImageSrc, storageDownloadUrl } from './urlUtils';
 
 const S = 'https://x.supabase.co/storage/v1/object/public/cnt-media/submissions/123_lampiran.pdf';
 
@@ -18,5 +18,14 @@ describe('storageDownloadUrl', () => {
   });
   it('no name: storage still forces a download', () => {
     expect(storageDownloadUrl(S)).toBe(`${S}?download=`);
+  });
+});
+
+describe('safeImageSrc', () => {
+  it('keeps web, blob, image data and same-site URLs', () => {
+    for (const u of ['https://x.supabase.co/a.jpg', 'http://a.b/c.png', 'blob:https://a/1', 'data:image/png;base64,AA', '/assets/logo.png']) expect(safeImageSrc(u)).toBe(u);
+  });
+  it('drops scripts, html data and protocol-relative URLs', () => {
+    for (const u of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,<b>x</b>', '//evil.example/x.png', 'vbscript:x', '', null]) expect(safeImageSrc(u)).toBe('');
   });
 });

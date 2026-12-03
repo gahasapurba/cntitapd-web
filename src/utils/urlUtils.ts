@@ -18,6 +18,18 @@ export function getPublicBaseUrl(): string {
   return window.location.origin;
 }
 
+/**
+ * URL safe to use as an <img> src: https/http, blob:, data:image/…, or a same-site path.
+ * Anything else (javascript:, data:text/html, odd schemes) returns '' so it is never rendered.
+ */
+export function safeImageSrc(url: unknown): string {
+  const u = typeof url === 'string' ? url.trim() : '';
+  if (!u) return '';
+  if (/^(https?:|blob:)/i.test(u) || /^data:image\/(png|jpe?g|gif|webp|avif);/i.test(u)) return u;
+  if (u.startsWith('/') && !u.startsWith('//')) return u;
+  return '';
+}
+
 /** Direct links used by "Salin tautan", WhatsApp shares and QR posters. */
 export const getEventDirectUrl = (id: unknown): string => `${getPublicBaseUrl()}/?event=${encodeURIComponent(String(id))}#event`;
 export const getFormDirectUrl = (id: unknown): string => `${getPublicBaseUrl()}/?form=${encodeURIComponent(String(id))}#form`;

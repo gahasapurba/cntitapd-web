@@ -1,3 +1,4 @@
+import { safeImageSrc } from '../../utils/urlUtils';
 import { Edit2, MessageCircle, Plus, Trash2, Upload, UserRound } from 'lucide-react';
 import { LEVEL_OPTIONS, findMatchingRole, getCategoryFromLevel, getTenureRoles } from '../../utils/memberQuotaUtils';
 import { formatLastUpdatedWib } from '../../utils/dateUtils';
@@ -169,7 +170,7 @@ export default function MembersTab() {
         </AdminField>
         <AdminField id="admin-mem-image" label="Foto profil" hint="Opsional; unggah berkas atau tempel URL gambar" error={err('memImage')}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            {memImage && <img src={memImage} alt="" className="size-11 shrink-0 rounded-full border-2 border-gold object-cover" />}
+            {safeImageSrc(memImage) && <img src={safeImageSrc(memImage)} alt="" className="size-11 shrink-0 rounded-full border-2 border-gold object-cover" />}
             <AdminFilePick label="Pilih foto" icon={<Upload size={15} aria-hidden="true" />} accept="image/*" onChange={(e) => handleMemberPhotoUpload(e, false)} />
             <input {...fieldProps('admin-mem-image', err('memImage'))} type="text" value={memImage} placeholder="Atau tempel URL foto (https://…)"
               onChange={(e) => { setMemImage(e.target.value); clearFieldError('memImage'); }} />
