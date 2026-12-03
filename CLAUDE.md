@@ -1,0 +1,34 @@
+# CLAUDE.md — Portal Culture Network Team IT APD
+
+Portal internal CNT, Group IT APD, Bank Mandiri. Repo **publik** `gahasapurba/cntitapd-web`, branch `master` auto-deploy ke Netlify (https://cntitapd.netlify.app). Supabase ref `xarcxbfgeoetyhpqsick` (Singapura, akun Supabase terpisah dari project lain pemilik).
+Status, keputusan, dan riwayat insiden: **`docs/HANDOFF.md` (baca dulu)**.
+
+## Aturan kerja
+- Balas pemilik dalam Bahasa Indonesia. Nama resmi: **Culture Network Team**; nilai kudos = 6 AKHLAK.
+- `git pull` dulu. Sebelum push: `npm run build`, `npm test`, `npm run test:rls`. Untuk perubahan UI juga jalankan uji di `scripts/ui/` yang relevan (minimal `ui-smoke`, `ui-router`, `ui-axe` = 0 pelanggaran, `ui-admin` bila menyentuh portal) dan cek visual 4 matriks (web/ponsel × terang/gelap).
+- Alat uji tidak ada di package.json: `npm i --no-save puppeteer-core axe-core sharp`; `CHROME_PATH` = Chrome for Testing dari Playwright di laptop ini.
+- Desain: warna hanya lewat token (`src/styles/tokens.css`, kelas mis. `text-ink`, `bg-subtle`, `text-navy-ink`); nilai warna **hex saja** (ekspor PDF/PNG memakai html2canvas). Komponen dari `src/ui/`.
+- **Hemat deploy Netlify**: gabungkan perubahan dalam satu push; commit dokumen/uji saja pakai `[skip netlify]`, tetapi commit aplikasi harus jadi HEAD saat butuh deploy; setelah push pastikan hash `index-*.js` produksi sama dengan `dist/`.
+- Commit per bagian; trailer `Co-Authored-By` sesuai instruksi sesi.
+
+## Data produksi (wajib)
+- **Data produksi tidak boleh dihapus.** Migrasi hanya aditif (`supabase/migrations/`), diuji di `supabase/tests/rls.test.mjs`. Perubahan RLS/skema/RPC di produksi butuh **OK pemilik**.
+- Sebelum menulis ke produksi: `gh workflow run daily-backup.yml`, pastikan artefak `-database` bisa didekripsi (unduh ke scratchpad, hapus segera; **jangan simpan backup di laptop**).
+- Uji UI yang menulis: hanya buat baris bertanda `UJI OTOMATIS <waktu>`, hapus hanya baris itu (`node e2e/cleanup.mjs --apply`), bandingkan jumlah baris sebelum/sesudah. **Jangan pernah memakai URL file storage produksi sebagai data uji** (pernah menghapus foto asli).
+- Jangan cetak data peserta (nama, NIP, email, WA) di log atau laporan.
+- Runner master checklist: `e2e/` (lihat `e2e/README.md`), hasil ke Google Sheet "CNT IT APD · Hasil Uji Master Checklist (Fase 5)".
+
+## Rahasia
+- Hanya di `.env` (di-ignore Git), secret GitHub, dan catatan pribadi pemilik di luar repo. **Jangan pernah mencetak nilai rahasia**, termasuk dalam bentuk "disamarkan"; baca nama kunci saja atau pakai skrip yang tidak mencetak nilai.
+- Kunci di `.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_MGMT_TOKEN` (SQL via Management API), `BACKUP_PASSPHRASE`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`.
+- Jangan mengambil service-role key lewat Management API untuk membuat sesi admin (ditolak pemilik).
+
+## Privasi (UU PDP)
+- Halaman `/#privasi` (`src/components/privacy/PrivacyPage.tsx`). Bila cara pemrosesan data berubah (data baru, penyimpanan baru, pihak baru), perbarui halaman itu dan `PRIVACY_EFFECTIVE_DATE`.
+- Formulir pendaftaran wajib centang persetujuan; waktunya di `submissions.data._privacyConsentAt`. Kunci berawalan `_` bukan isian formulir.
+- Permintaan data pribadi masuk lewat Aspirasi kategori `Permintaan Data Pribadi` (privat). Tanggapi ≤ 3 × 24 jam.
+
+## Peta kode singkat
+- `src/App.jsx` memuat data (TanStack Query, `src/lib/queries.ts`) dan handler; navigasi tab di `src/lib/appNavigation.tsx` (`/#tab`, deep link `/?event=`, `/?form=`, `/?gallery=`, `/?stats=`, `/admin`).
+- Halaman publik di `src/components/<fitur>/`; portal admin di `src/admin/` (`tabs/`, `modals/`), konteks `AdminPortalContext`.
+- Kiriman publik lewat RPC (`submit_form`, `submit_rsvp`, `submit_kudos`, `submit_aspirasi`, `submit_pulse`) yang didefinisikan di migrasi; pesan error RPC dipetakan di `src/lib/supabase.ts`.
