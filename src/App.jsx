@@ -45,9 +45,11 @@ import {
   fetchAdminProfile,
   signInAdmin,
   signOutAdmin,
-  deleteMediaFromCloud
+  deleteMediaFromCloud,
+  extractStoragePath
 } from './lib/supabase';
 import { useLocation } from 'react-router';
+import { isMediaShared } from './utils/mediaRefs';
 import {
   AppNavigationContext,
   PUBLIC_PAGE_IDS,
@@ -596,6 +598,20 @@ export default function App() {
     setGalleries(prev => [stampedGal, ...prev]);
     persist('Galeri', () => saveRow('galleries', stampedGal));
   };
+  /**
+   * A storage file may be referenced by more than one row (an admin can paste the link of an existing
+   * photo into another album, a member or an asset). Removing a row or replacing its file deletes the
+   * file only when no other loaded row still points at it; `skip` names the row being changed.
+   */
+  const deleteMediaUnlessShared = (url, skip) => {
+    const path = extractStoragePath(url);
+    if (!path) return;
+    const sets = {
+      galleries: rawGalleries, members: rawMembers, brandAssets, events: rawEvents, forms,
+      submissions, tenures: rawTenures
+    };
+    if (!isMediaShared(path, sets, skip)) deleteMediaFromCloud(url);
+  };
   const handleUpdateGallery = async (updatedGal) => {
     const oldGal = galleries.find(g => g.id === updatedGal.id);
     const currentPhotos = Array.isArray(updatedGal.photos) ? updatedGal.photos : [];
@@ -604,14 +620,14 @@ export default function App() {
 
     setGalleries(prev => replaceById(prev, [stampedGal]));
     if (await persist('Galeri', () => saveRow('galleries', stampedGal))) {
-      removedPhotos.forEach(p => deleteMediaFromCloud(p));
+      removedPhotos.forEach(p => deleteMediaUnlessShared(p, { table: 'galleries', id: updatedGal.id }));
     }
   };
   const handleDeleteGallery = async (galId) => {
     const target = galleries.find(g => g.id === galId);
     setGalleries(prev => prev.filter(g => g.id !== galId));
     if (await persist('Penghapusan galeri', () => deleteRow('galleries', galId))) {
-      (target?.photos || []).forEach(p => deleteMediaFromCloud(p));
+      (target?.photos || []).forEach(p => deleteMediaUnlessShared(p, { table: 'galleries', id: galId }));
     }
   };
 
@@ -640,7 +656,7 @@ export default function App() {
     setMembers(prev => replaceById(prev, [stampedMem]));
     linkPimproToDivision(stampedMem);
     if (await persist('Pengurus', () => saveRow('members', stampedMem))) {
-      if (oldImage && oldImage !== stampedMem.image) deleteMediaFromCloud(oldImage);
+      if (oldImage && oldImage !== stampedMem.image) deleteMediaUnlessShared(oldImage, { table: 'members', id: updatedMem.id });
     }
   };
   const handleDeleteMember = async (memId) => {
@@ -654,7 +670,7 @@ export default function App() {
     setMembers(prev => prev.filter(m => m.id !== memId));
     setDivisions(prev => prev.map(d => (d.memberId === memId ? { ...d, memberId: null, leadName: '' } : d)));
     if (await persist('Penghapusan pengurus', () => deleteRow('members', memId))) {
-      if (target.image) deleteMediaFromCloud(target.image);
+      if (target.image) deleteMediaUnlessShared(target.image, { table: 'members', id: memId });
     }
   };
 
@@ -711,7 +727,7 @@ export default function App() {
     setForms(prev => prev.filter(f => f.id !== formId));
     setSubmissions(prev => prev.filter(s => s.formId !== formId));
     if (await persist('Penghapusan formulir', () => deleteRow('forms', formId))) {
-      removedSubs.flatMap(s => getSubmissionFileUrls(s.files)).forEach(url => deleteMediaFromCloud(url));
+      removedSubs.forEach(sub => getSubmissionFileUrls(sub.files).forEach(url => deleteMediaUnlessShared(url, { table: 'submissions', id: sub.id })));
     }
   };
 
@@ -736,7 +752,7 @@ export default function App() {
     const stampedSub = { ...updatedSub, updatedAt: new Date().toISOString() };
     setSubmissions(prev => replaceById(prev, [stampedSub]));
     if (await persist('Data pendaftaran', () => saveRow('submissions', stampedSub))) {
-      oldUrls.filter(url => !newUrls.includes(url)).forEach(url => deleteMediaFromCloud(url));
+      oldUrls.filter(url => !newUrls.includes(url)).forEach(url => deleteMediaUnlessShared(url, { table: 'submissions', id: updatedSub.id }));
     }
   };
   /** Doorprize: exclude registrants from (or return them to) the draw. Returns false when saving failed. */
@@ -753,7 +769,7 @@ export default function App() {
     const fileUrls = getSubmissionFileUrls(submissions.find(s => s.id === subId)?.files);
     setSubmissions(prev => prev.filter(s => s.id !== subId));
     if (await persist('Penghapusan data pendaftaran', () => deleteRow('submissions', subId))) {
-      fileUrls.forEach(url => deleteMediaFromCloud(url));
+      fileUrls.forEach(url => deleteMediaUnlessShared(url, { table: 'submissions', id: subId }));
     }
   };
 
@@ -793,17 +809,17 @@ export default function App() {
     if (!(await persist('Aset brand', () => saveRow('brandAssets', stampedAsset))) || !oldAsset) return;
     // Remove replaced files only when they are no longer referenced by either field
     const stillUsed = [updatedAsset.fileUrl, updatedAsset.previewUrl];
-    if (oldAsset.fileUrl && !stillUsed.includes(oldAsset.fileUrl)) deleteMediaFromCloud(oldAsset.fileUrl);
+    if (oldAsset.fileUrl && !stillUsed.includes(oldAsset.fileUrl)) deleteMediaUnlessShared(oldAsset.fileUrl, { table: 'brandAssets', id: updatedAsset.id });
     if (oldAsset.previewUrl && oldAsset.previewUrl !== oldAsset.fileUrl && !stillUsed.includes(oldAsset.previewUrl)) {
-      deleteMediaFromCloud(oldAsset.previewUrl);
+      deleteMediaUnlessShared(oldAsset.previewUrl, { table: 'brandAssets', id: updatedAsset.id });
     }
   };
   const handleDeleteBrandAsset = async (assetId) => {
     const targetAsset = brandAssets.find(a => a.id === assetId);
     setBrandAssets(prev => prev.filter(a => a.id !== assetId));
     if (!(await persist('Penghapusan aset brand', () => deleteRow('brandAssets', assetId))) || !targetAsset) return;
-    if (targetAsset.fileUrl) deleteMediaFromCloud(targetAsset.fileUrl);
-    if (targetAsset.previewUrl && targetAsset.previewUrl !== targetAsset.fileUrl) deleteMediaFromCloud(targetAsset.previewUrl);
+    if (targetAsset.fileUrl) deleteMediaUnlessShared(targetAsset.fileUrl, { table: 'brandAssets', id: assetId });
+    if (targetAsset.previewUrl && targetAsset.previewUrl !== targetAsset.fileUrl) deleteMediaUnlessShared(targetAsset.previewUrl, { table: 'brandAssets', id: assetId });
   };
 
   // Kudos. Visitors post through submit_kudos (6 AKHLAK values) and like through toggle_kudos_like
