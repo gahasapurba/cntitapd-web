@@ -17,12 +17,14 @@ const rows = CHECKLIST.map((c) => {
   for (const [i, r] of res.entries()) {
     if (!r?.note) continue;
     const text = r.note.replace(/^\[admin (fake|real)\]\s*/, '');
-    if (!notes.some((n) => n.text === text)) notes.push({ m: MATRICES[i].id, text });
+    // Notes that differ only in generated codes, times, file stamps or counts of test rows are the same note
+    const norm = (x) => x.replace(/UJ[A-Z]?\d+|\d{2}:\d{2}:\d{2}|\d{10,}|\d+(\.\d+)? ?KB|web-light|web-dark|mobile-light|mobile-dark/g, '#');
+    if (!notes.some((n) => norm(n.text) === norm(text))) notes.push({ m: MATRICES[i].id, text });
   }
   const note = notes.length === 1 ? notes[0].text : notes.map((n) => `${n.m}: ${n.text}`).join(' | ');
   const mode = res.map((r) => (r?.note.match(/^\[admin (fake|real)\]/) || [])[1]).find(Boolean) || '';
   const run = res.map((r) => r?.run).filter(Boolean).sort().pop() || '';
-  return [c.no, c.phase, c.category, c.scenario, ...statuses, note.slice(0, 1500), mode === 'fake' ? 'palsu (lokal, tanpa tulis)' : mode === 'real' ? 'nyata (produksi)' : '', run];
+  return [c.no, c.phase, c.category, c.scenario, ...statuses, note.slice(0, 1500), mode === 'fake' ? 'admin palsu, tanpa tulis ke DB' : mode === 'real' ? 'admin nyata, baris UJI OTOMATIS' : '', run];
 });
 writeFileSync(`${REPO}/e2e/results/hasil-uji.json`, JSON.stringify({ header, rows }, null, 1));
 const tally = {};

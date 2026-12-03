@@ -200,7 +200,7 @@ export default [
       const rows = await dbRows(t, ctx, 'tenures', 'title', edited);
       t.check(rows.length === 1 && rows[0].is_active === false, `database setelah edit: ${rows.length} baris, aktif=${rows[0]?.is_active}`);
       if (ctx.mode !== 'fake') t.shared.tenure = { ...ten, name: edited };
-      return { note: 'Label "Nama Kepengurusan", wajib, edit tersimpan tanpa mengubah status.' };
+      return { note: 'Label tambah = edit 1:1 (nama periode berlabel "Nama periode"), wajib, edit tersimpan tanpa mengubah status.' };
     }
   },
   {

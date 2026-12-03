@@ -22,7 +22,14 @@ export async function launch({ headed = false } = {}) {
  * Returns { page, errors, writes, blocked, downloads(dir) }.
  */
 export async function openPage(browser, matrix, { writes = 'block', override = null, session = null, downloadDir = null, intercept = true } = {}) {
-  const page = await browser.newPage();
+  // Pages with read overrides get their own incognito context: data cached by earlier pages (HTTP cache,
+  // localStorage) would otherwise be shown instead of the overridden response.
+  let page;
+  if (override) {
+    const context = await browser.createBrowserContext();
+    page = await context.newPage();
+    page.once('close', () => { context.close().catch(() => {}); });
+  } else page = await browser.newPage();
   await page.setViewport(matrix.viewport);
   if (matrix.userAgent) await page.setUserAgent(matrix.userAgent);
   await page.evaluateOnNewDocument((theme, s) => {
