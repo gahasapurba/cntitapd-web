@@ -52,7 +52,7 @@ src/
 supabase/         # Migrasi (aditif) & uji RLS
 e2e/              # Runner master checklist (87 skenario × 4 matriks)
 scripts/          # Backup/restore, uji UI (scripts/ui/)
-docs/             # HANDOFF (status & keputusan), desain, usulan
+docs/             # HANDOFF (status & keputusan) dan desain
 ```
 
 ## 🚀 Menjalankan sendiri
