@@ -14,6 +14,27 @@ const out = process.argv[2];
 const PORT = 5180;
 const FUTURE = '2030-12-31T23:59:00+00:00';
 
+// Per-field notes (admin "Catatan untuk pendaftar"): added in memory to the first field and the first radio/file field
+const NOTE = 'Catatan uji: tulis sesuai data HC.';
+function withNotes(fields) {
+  if (!Array.isArray(fields)) return fields;
+  const seen = new Set();
+  return fields.map((f, i) => {
+    const kind = i === 0 ? 'first' : (f.type === 'radio' || f.type === 'file') ? f.type : null;
+    if (!kind || seen.has(kind)) return f;
+    seen.add(kind);
+    return { ...f, notes: `${NOTE} (${kind})` };
+  });
+}
+const noteState = (page) => page.evaluate((note) => {
+  const ps = [...document.querySelectorAll('form p[id$="-note"]')].filter((p) => p.textContent.startsWith(note));
+  return {
+    count: ps.length,
+    linked: ps.filter((p) => document.querySelector(`[aria-describedby~="${p.id}"]`)).length,
+    visible: ps.filter((p) => p.offsetHeight > 0 && getComputedStyle(p).color !== getComputedStyle(p).backgroundColor).length
+  };
+}, NOTE);
+
 const results = [];
 const check = (name, ok, info = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} ${info}`); };
 const isWrite = (req) => {
@@ -42,7 +63,7 @@ async function openPage({ width, theme }) {
       try {
         const res = await fetch(req.url(), { headers: req.headers() });
         const rows = await res.json();
-        const body = JSON.stringify(Array.isArray(rows) ? rows.map(r => ({ ...r, deadline: FUTURE, is_open: true })) : rows);
+        const body = JSON.stringify(Array.isArray(rows) ? rows.map(r => ({ ...r, deadline: FUTURE, is_open: true, fields: withNotes(r.fields) })) : rows);
         // The page calls Supabase cross-origin, so the substitute response needs CORS headers.
         const headers = { 'access-control-allow-origin': req.headers().origin || '*', 'access-control-expose-headers': 'content-range' };
         if (res.headers.get('content-range')) headers['content-range'] = res.headers.get('content-range');
@@ -71,6 +92,8 @@ try {
     const inputs = [...document.querySelectorAll('form input:not([type=hidden]):not([type=radio]):not([type=file]):not([name=mandiri_corp_security_check]), form select, form textarea')];
     return { total: inputs.length, unlabeled: inputs.filter(i => !document.querySelector(`label[for="${i.id}"]`)).length };
   });
+  const notes = await noteState(page);
+  check('field notes shown under their fields and linked by aria-describedby', notes.count >= 2 && notes.linked === notes.count && notes.visible === notes.count, JSON.stringify(notes));
   check('every text/select/textarea field has a linked label', labelled.total > 5 && labelled.unlabeled === 0, JSON.stringify(labelled));
   if (out) await page.screenshot({ path: `${out}/open-web-light.png`, fullPage: true });
 
@@ -121,6 +144,8 @@ try {
   await m.page.evaluate(() => [...document.querySelectorAll('form button[type=submit]')].pop()?.click());
   await new Promise(r => setTimeout(r, 500));
   const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const mNotes = await noteState(m.page);
+  check('phone: field notes shown and linked', mNotes.count >= 1 && mNotes.linked === mNotes.count, JSON.stringify(mNotes));
   check('phone: no horizontal scroll with errors shown', overflow <= 0, `(${overflow}px)`);
   if (out) await m.page.screenshot({ path: `${out}/open-hp-dark-errors.png`, fullPage: true });
   check('phone: no write request was attempted', m.blocked.length === 0, JSON.stringify(m.blocked));

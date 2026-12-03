@@ -257,6 +257,11 @@ Policy aktif: semua tabel `FOR ALL` untuk `public` ("Public full access …"), d
     - **Push migrasi = langsung diterapkan** (integrasi GitHub Supabase ke `master`).
     - Storage: 44 foto asli galeri yang tidak dirujuk lagi dihapus atas permintaan pemilik. **Insiden:** kueri yatim pertama ikut menghapus 22 thumbnail `gallery/thumbs/…` (path diturunkan dari foto `__t`, tidak tersimpan di DB); dipulihkan dari backup MANUAL-2026-12-03_065538 dalam ±20 menit, galeri dicek tanpa gambar rusak. `scripts/reconcile-storage.cjs` kini menganggap thumbnail dirujuk bila foto induknya dirujuk (ada unit test).
     - Backup: `npm run verify:backup` (dekripsi di memori + pulihkan ke PGlite, 21 tabel cocok).
+  - **Catatan pemilik di QuickDrop (3 Des sore):**
+    - **Bagikan WhatsApp dengan gambar, tanpa deskripsi** (semua tombol WA: galeri, lightbox, acara, formulir publik, Formulir di admin): `src/utils/shareWa.ts` + `shareTargets.ts`. Di ponsel/tablet memakai Web Share API dengan 1 gambar + keterangan singkat (judul, waktu, tautan): album → sampul (thumbnail lewat `/storage-proxy`), acara → poster agenda ber-QR, formulir → poster QR (generator yang sama, tanpa deskripsi). Gambar disiapkan saat tombol disentuh/hover/fokus (cache) karena browser hanya mengizinkan share tepat setelah ketukan; bila gagal/terlalu lama → `wa.me` teks. Desktop tetap `wa.me` teks (WhatsApp menampilkan pratinjau og-preview). Uji: `scripts/ui/ui-share-wa.mjs`, `src/utils/shareWa.test.ts`.
+    - **Catatan per isian** di pembuat formulir ("Catatan untuk pendaftar", opsional, maks 300 karakter, disimpan di `forms.fields[].notes`, tanpa migrasi): tampil kecil di bawah label, ditautkan `aria-describedby`.
+    - **Database kosong:** situs tetap jalan (uji `scripts/ui/ui-empty-db.mjs`, 4 matriks, semua bacaan dijawab kosong). Perbaikan: Galeri tidak lagi menampilkan dua keadaan kosong.
+    - Permintaan mengatur undian agar nama tertentu selalu menang **ditolak** (undian harus adil; jangan diterapkan).
   - README & CLAUDE.md baru ✅ 3 Des (`c257a23`). Sisa: ulang rantai kudos ponsel (#70,#71,#84,#30,#32) setelah 00.00 WIB (pemilik akan memulai).
 
 ---
