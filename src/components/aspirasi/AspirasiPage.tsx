@@ -2,8 +2,9 @@ import { CalendarCheck, CheckCircle2, Clock, Lightbulb, MessageCircleReply, Sear
 import type { ReactNode } from 'react';
 import { formatWibTimestamp } from '../../utils/dateUtils';
 import { Button, Card, Chip, Container, Dialog, EmptyState, Eyebrow, Notice, Pagination, SectionHeader, Segmented, cn, fieldClass, type ChipTone } from '../../ui';
-import { ASPIRASI_CATEGORIES, ASPIRASI_PER_PAGE, ASPIRASI_STATUSES, normalizeAspirasiStatus, useAspirasi } from './useAspirasi';
+import { ASPIRASI_CATEGORIES, ASPIRASI_PER_PAGE, ASPIRASI_STATUSES, PRIVATE_ASPIRASI_CATEGORY, PUBLIC_ASPIRASI_CATEGORIES, normalizeAspirasiStatus, useAspirasi } from './useAspirasi';
 import PulseCard from '../pulse/PulseCard';
+import PrivacyHint from '../privacy/PrivacyHint';
 
 type A = Record<string, any>;
 const STATUS_UI: Record<string, { label: string; tone: ChipTone; icon: ReactNode; tile: string }> = {
@@ -38,24 +39,42 @@ function StatusTiles({ a }: { a: A }) {
 }
 
 function IdeaForm({ a }: { a: A }) {
-  const { clearError, handleOpenConfirmAspirasi, ideaCategory, ideaDesc, ideaErrors, ideaSender, ideaSuccess, ideaTitle, isSubmittingAspirasi, setIdeaCategory, setIdeaDesc, setIdeaSender, setIdeaTitle } = a;
+  const { clearError, handleOpenConfirmAspirasi, ideaCategory, ideaDesc, ideaErrors, ideaSender, ideaSuccess, ideaTitle, isSubmittingAspirasi, lastWasPrivate, setIdeaCategory, setIdeaDesc, setIdeaSender, setIdeaTitle } = a;
+  const isPrivate = ideaCategory === PRIVATE_ASPIRASI_CATEGORY;
   return (
     <Card as="section" padding="lg" aria-labelledby="idea-form-title" className="lg:sticky lg:top-24">
       <Eyebrow>Kotak ide</Eyebrow>
       <h2 id="idea-form-title" className="m-0 mt-1 text-[1.35rem] font-extrabold text-ink">Sampaikan usulanmu</h2>
       <p className="m-0 mt-1 text-[0.92rem] leading-relaxed text-muted">Ide kegiatan, fasilitas kerja, atau program wellbeing. Pantau tindak lanjutnya di papan sebelah.</p>
-      {ideaSuccess && <Notice tone="success" className="mt-4">Terima kasih! Usulanmu sudah tampil di papan dengan status menunggu tinjauan.</Notice>}
+      {ideaSuccess && (
+        <Notice tone="success" className="mt-4">
+          {lastWasPrivate
+            ? 'Permintaan data pribadi terkirim. Hanya pengurus yang membacanya; kami tanggapi paling lambat 3 × 24 jam.'
+            : 'Terima kasih! Usulanmu sudah tampil di papan dengan status menunggu tinjauan.'}
+        </Notice>
+      )}
       <form onSubmit={handleOpenConfirmAspirasi} noValidate className="mt-5 flex flex-col gap-4">
         <div>
-          <label htmlFor="idea-sender" className={labelClass}>Nama / departemen <span className="font-semibold text-muted">(opsional)</span></label>
-          <input id="idea-sender" type="text" maxLength={120} placeholder="Kosongkan agar tampil sebagai Anonim" value={ideaSender}
-            onChange={(e) => setIdeaSender(e.target.value)} className={fieldClass(false)} />
+          {isPrivate
+            ? <label htmlFor="idea-sender" className={labelClass}>Nama & NIP / ID pendaftaran <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+            : <label htmlFor="idea-sender" className={labelClass}>Nama / departemen <span className="font-semibold text-muted">(opsional)</span></label>}
+          <input id="idea-sender" type="text" maxLength={120} required={isPrivate}
+            placeholder={isPrivate ? 'Mis. Nama Lengkap · NIP 1234567' : 'Kosongkan agar tampil sebagai Anonim'} value={ideaSender}
+            aria-invalid={Boolean(ideaErrors.ideaSender) || undefined} aria-describedby={ideaErrors.ideaSender ? 'idea-sender-err' : undefined}
+            onChange={(e) => { setIdeaSender(e.target.value); clearError('ideaSender'); }} className={fieldClass(Boolean(ideaErrors.ideaSender))} />
+          {ideaErrors.ideaSender && <p id="idea-sender-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-loyal-ink">{ideaErrors.ideaSender}</p>}
         </div>
         <div>
           <label htmlFor="idea-category" className={labelClass}>Kategori</label>
           <select id="idea-category" value={ideaCategory} onChange={(e) => setIdeaCategory(e.target.value)} className={fieldClass(false, 'cursor-pointer')}>
             {ASPIRASI_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
+          {isPrivate && (
+            <Notice tone="info" className="mt-2">
+              Permintaan akses, perbaikan, atau penghapusan data pribadi (UU PDP) hanya dibaca pengurus dan tidak tampil di papan publik.
+              Lihat <a href="/#privasi" className="font-bold text-navy-ink underline">Pemberitahuan privasi</a>.
+            </Notice>
+          )}
         </div>
         <div>
           <label htmlFor="idea-title" className={labelClass}>Judul usulan <span className="text-loyal-ink" aria-hidden="true">*</span></label>
@@ -73,7 +92,8 @@ function IdeaForm({ a }: { a: A }) {
             ? <p id="idea-desc-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-loyal-ink">{ideaErrors.ideaDesc}</p>
             : <p id="idea-desc-hint" className="m-0 mt-1.5 text-[0.82rem] text-muted">Minimal 15 karakter.</p>}
         </div>
-        <p className="m-0 text-[0.84rem] text-muted">Identitas boleh dikosongkan; usulan akan tertulis "Anonim".</p>
+        {!isPrivate && <p className="m-0 text-[0.84rem] text-muted">Identitas boleh dikosongkan; usulan akan tertulis "Anonim".</p>}
+        <PrivacyHint />
         <Button type="submit" variant="gold" size="lg" className="w-full" loading={isSubmittingAspirasi} icon={<Send size={17} aria-hidden="true" />}>Kirim usulan</Button>
       </form>
     </Card>
@@ -99,7 +119,7 @@ function Board({ a }: { a: A }) {
             <label htmlFor="board-category" className="sr-only">Kategori</label>
             <select id="board-category" value={aspirasiCategoryFilter} onChange={(e) => changeCategory(e.target.value)} className={fieldClass(false, 'cursor-pointer font-semibold')}>
               <option value="all">Semua kategori</option>
-              {ASPIRASI_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              {PUBLIC_ASPIRASI_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
           </div>
         </div>

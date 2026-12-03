@@ -13,6 +13,7 @@ const GalleryPage = lazy(() => import('./components/gallery/GalleryPage'));
 const KudosPage = lazy(() => import('./components/kudos/KudosPage'));
 const AspirasiPage = lazy(() => import('./components/aspirasi/AspirasiPage'));
 const FaqPage = lazy(() => import('./components/faq/FaqPage'));
+const PrivacyPage = lazy(() => import('./components/privacy/PrivacyPage'));
 const AssetsPage = lazy(() => import('./components/assets/AssetsPage'));
 const FormsPage = lazy(() => import('./components/dynamic-form/FormsPage'));
 const AdminPortal = lazy(() => import('./components/AdminPortal'));
@@ -135,7 +136,7 @@ const DEFAULT_PAGE_VISIBILITY = {
 };
 
 // Pages already redesigned in Fase 3 set their own width (Container) instead of the legacy .container.
-const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri', 'kudos', 'aspirasi', 'assets', 'event-stats', 'admin', 'sertifikat']);
+const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri', 'kudos', 'aspirasi', 'assets', 'event-stats', 'admin', 'sertifikat', 'privasi']);
 
 // Helper to consistently sort tenures descending by year (e.g. 2028 -> 2027 -> 2026)
 const sortTenuresDesc = (list = []) => {
@@ -1074,7 +1075,7 @@ export default function App() {
   // If currentTab is a public page that has been hidden, automatically fall back to the first visible page
   const effectiveTab = currentTab === 'admin'
     ? 'admin'
-    : currentTab === 'event-stats' || currentTab === 'sertifikat'
+    : currentTab === 'event-stats' || currentTab === 'sertifikat' || currentTab === 'privasi'
       ? currentTab
       : (allPagesHidden
           ? 'all-hidden'
@@ -1438,6 +1439,8 @@ export default function App() {
               onAddAspirasi={handleAddAspirasi}
             />
           )}
+
+          {effectiveTab === 'privasi' && <PrivacyPage />}
 
           {effectiveTab === 'faq' && (
             <FaqPage faqs={faqs} onSubmitFaqQuestion={handleSubmitPublicFaq} />

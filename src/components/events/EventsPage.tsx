@@ -9,6 +9,7 @@ import EventCalendarView from '../EventCalendarView';
 import { formatWibEventRange, isEventPassed, formatDeadlineWib, getDeadlineStatus } from '../../utils/dateUtils';
 import { getUnifiedEventAttendees } from '../../utils/quotaUtils';
 import { Button, Card, Chip, Container, Dialog, EmptyState, SectionHeader, Segmented, cn } from '../../ui';
+import PrivacyHint from '../privacy/PrivacyHint';
 
 type AppItem = Record<string, any>;
 const EVENTS_PER_PAGE = 8;
@@ -443,8 +444,9 @@ export default function EventsPage(props: AppItem) {
                             Catatan <span className="sr-only">(opsional)</span>
                             <input type="text" maxLength={500} value={rsvpNotes} placeholder="Opsional" onChange={(e) => setRsvpNotes(e.target.value)} className={fieldClass} />
                           </label>
-                          <div className="sm:col-span-2">
-                            <Button type="submit" variant="primary" loading={isSubmittingRsvp} icon={<Send size={15} aria-hidden="true" />}>Konfirmasi kehadiran saya</Button>
+                          <div className="flex flex-col gap-2 sm:col-span-2">
+                            <PrivacyHint>Nama dan departemen hanya dilihat panitia, sesuai</PrivacyHint>
+                            <Button type="submit" variant="primary" className="self-start" loading={isSubmittingRsvp} icon={<Send size={15} aria-hidden="true" />}>Konfirmasi kehadiran saya</Button>
                           </div>
                         </form>
                       </>

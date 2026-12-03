@@ -6,6 +6,7 @@ import type { ChipTone } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
 import { AdminEmpty, AdminField, AdminPanel, AdminSearch, AdminSelect, RowAction, StatusChip, fieldProps } from '../AdminUi';
 import { storageDownloadUrl } from '../../utils/urlUtils';
+import { PRIVACY_CONSENT_KEY, PRIVACY_CONSENT_LABEL } from '../../components/dynamic-form/dynamicFormShared';
 
 const STATUS_META: Record<string, { label: string; tone: ChipTone }> = {
   Submitted: { label: 'Baru masuk', tone: 'navy' },
@@ -39,12 +40,17 @@ export default function SubmissionsTab() {
   const resolveFormTitle = (sub: any) => forms.find((f: any) => f.id === sub?.formId)?.title || sub?.formTitle || 'Formulir';
   const resolveFormTenure = (sub: any) => sub?.tenureId || forms.find((f: any) => f.id === sub?.formId)?.tenureId || '';
   const labelFromAnyForm = (k: string) => {
+    if (k === PRIVACY_CONSENT_KEY) return PRIVACY_CONSENT_LABEL;
     for (const f of forms) {
       const m = f.fields?.find((fld: any) => fld.id === k || fld.id === `f-${k}`);
       if (m?.label) return m.label;
     }
     return null;
   };
+
+  // The consent key holds an ISO time; show it as a WIB timestamp like the submit time
+  const displayValue = (k: string, val: any) => (k === PRIVACY_CONSENT_KEY && typeof val === 'string'
+    ? `Disetujui ${formatWibTimestamp(val).exact || val}` : val);
 
   const filtered = submissions.filter((s: any) => {
     const matchesTenure = subTenureFilter === 'all' || resolveFormTenure(s) === subTenureFilter;
@@ -70,7 +76,7 @@ export default function SubmissionsTab() {
     const headerRow = ['ID Berkas', 'Judul Formulir', 'Status Seleksi', 'Catatan Admin', 'Waktu Submit', ...dynamicKeys.map(header), 'Lampiran File'].map(escapeCsv).join(',');
     const dataRows = filtered.map((s: any) => {
       const base = [s.id, resolveFormTitle(s), s.status || 'Submitted', s.adminNotes || '', formatWibTimestamp(s.createdAt || s.submittedAt).exact || s.submittedAt || s.createdAt || ''];
-      const fieldCols = dynamicKeys.map((k) => (s.data ? s.data[k] ?? '' : s[k] ?? ''));
+      const fieldCols = dynamicKeys.map((k) => (s.data ? displayValue(k, s.data[k] ?? '') : s[k] ?? ''));
       const fileCol = s.files ? Object.values(s.files as Record<string, any>).map((f) => f.name).join('; ') : '';
       return [...base, ...fieldCols, fileCol].map(escapeCsv).join(',');
     });
@@ -182,7 +188,7 @@ export default function SubmissionsTab() {
 
                 <dl className="m-0 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {orderedKeys.map((key) => {
-                    const val = sub.data[key];
+                    const val = displayValue(key, sub.data[key]);
                     return (
                       <div key={key} className="min-w-0 rounded-xl bg-subtle px-3 py-2">
                         <dt className="text-[0.76rem] font-semibold text-muted">{getLabel(key)}</dt>

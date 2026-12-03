@@ -77,7 +77,7 @@ export default function StatusTracker() {
           )}
           {showResults && !isTracking && matchedSubmissions.map((sub: any) => {
             const status = submissionStatus(sub.status || 'Baru Masuk');
-            const identity = Object.values(sub.data || {}).slice(0, 3).map((v) => String(v)).filter(Boolean).join(' · ');
+            const identity = Object.entries(sub.data || {}).filter(([k]) => !k.startsWith('_')).map(([, v]) => v).slice(0, 3).map((v) => String(v)).filter(Boolean).join(' · ');
             const submittedAt = formatWibTimestamp(sub.createdAt || sub.submittedAt).exact || sub.submittedAt || sub.createdAt;
             const subForm = forms.find((f: any) => f.id === sub.formId);
             const forEvent = Boolean(subForm?.isEventConnected) && !['Rejected', 'Ditolak'].includes(sub.status);

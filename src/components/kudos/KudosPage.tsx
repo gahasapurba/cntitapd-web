@@ -6,6 +6,7 @@ import {
   fieldClass, type DivisionAccent
 } from '../../ui';
 import { KUDOS_PER_PAGE, useKudos } from './useKudos';
+import PrivacyHint from '../privacy/PrivacyHint';
 
 type K = Record<string, any>;
 const valueKey = (v: string) => akhlakTone(v) as DivisionAccent;
@@ -189,6 +190,7 @@ function KudosForm({ k }: { k: K }) {
             onChange={(e) => { setMessage(e.target.value); clearError('message'); }} className={fieldClass(Boolean(kudosErrors.message), 'resize-y leading-relaxed')} />
           <FieldError id="kudos-message-err" text={kudosErrors.message} />
         </div>
+        <PrivacyHint>Kudos yang tayang tampil publik beserta nama pengirim dan penerima. Selengkapnya di</PrivacyHint>
         <Button type="submit" variant="gold" size="lg" className="w-full" icon={<Send size={17} aria-hidden="true" />}>Kirim kudos</Button>
       </form>
     </Card>

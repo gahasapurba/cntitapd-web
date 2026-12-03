@@ -1,6 +1,6 @@
 // Logic of DynamicFormSection, moved verbatim from the component. Returns every value the view uses.
 import React, { useState, useEffect, useMemo } from 'react';
-import { TEXT_MAX_LENGTH, TEXTAREA_MAX_LENGTH, MAX_FILE_BYTES, DEFAULT_FILE_ACCEPT, isFileAccepted } from './dynamicFormShared';
+import { TEXT_MAX_LENGTH, TEXTAREA_MAX_LENGTH, MAX_FILE_BYTES, DEFAULT_FILE_ACCEPT, isFileAccepted, PRIVACY_CONSENT_KEY } from './dynamicFormShared';
 import { useAppNavigate } from '../../lib/appNavigation';
 import confetti from 'canvas-confetti';
 import { uploadMediaToCloud, isSubmissionValueTaken, trackSubmissions, fetchAcceptedSubmissions } from '../../lib/supabase';
@@ -104,6 +104,12 @@ export function useDynamicForm({
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [honeypotVal, setHoneypotVal] = useState('');
+  // UU PDP: registration needs explicit consent; the tick time is stored with the answers
+  const [privacyConsent, setPrivacyConsentState] = useState(false);
+  const setPrivacyConsent = (checked) => {
+    setPrivacyConsentState(checked);
+    if (checked) setErrors(prev => ({ ...prev, [PRIVACY_CONSENT_KEY]: null }));
+  };
   const [acceptedPage, setAcceptedPage] = useState(1);
 
   // Self-Service Status Tracker state
@@ -302,8 +308,12 @@ export function useDynamicForm({
       }
     });
 
+    if (!privacyConsent) {
+      newErrors[PRIVACY_CONSENT_KEY] = 'Centang persetujuan pemrosesan data pribadi untuk mengirim pendaftaran';
+    }
+
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return Object.values(newErrors).every((msg) => !msg);
   };
 
   const getExactTimestamp = () => {
@@ -369,7 +379,7 @@ export function useDynamicForm({
 
     let newSubId;
     try {
-      newSubId = await onSubmitSubmission({ formId: currentForm.id, data: { ...formData }, files: uploadedFiles });
+      newSubId = await onSubmitSubmission({ formId: currentForm.id, data: { ...formData, [PRIVACY_CONSENT_KEY]: new Date().toISOString() }, files: uploadedFiles });
     } catch (err) {
       console.error(err);
       setIsSubmitting(false);
@@ -395,6 +405,7 @@ export function useDynamicForm({
 
     setLastSubmittedId(newSubId);
     setPendingFiles({});
+    setPrivacyConsentState(false);
     setIsConfirmOpen(false);
     setIsSubmitted(true);
     setTimeout(() => setIsSubmitting(false), 600);
@@ -483,6 +494,8 @@ export function useDynamicForm({
     getExactTimestamp,
     getFormDirectUrl,
     handleConfirmSubmit,
+    privacyConsent,
+    setPrivacyConsent,
     handleCopyFormLink,
     handleCopySubId,
     handleDownloadQrPoster,

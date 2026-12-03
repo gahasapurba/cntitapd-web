@@ -2,9 +2,34 @@ import { AlertCircle, CalendarClock, Check, CheckCircle2, ExternalLink, Lock, Me
 import { formatDeadlineWib, getDeadlineStatus } from '../../../utils/dateUtils';
 import { getUnifiedFormQuota } from '../../../utils/quotaUtils';
 import { Button, Card, Chip, Eyebrow, Notice, cn, fieldClass } from '../../../ui';
-import { DEFAULT_FILE_ACCEPT, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../dynamicFormShared';
+import { DEFAULT_FILE_ACCEPT, PRIVACY_CONSENT_KEY, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../dynamicFormShared';
 import { useDynamicFormContext } from '../DynamicFormContext';
 import RegistrationQr from '../../shared/RegistrationQr';
+
+/** Required consent (UU PDP) before a registration can be sent; the tick time is stored with the answers. */
+function PrivacyConsentField() {
+  const { errors, privacyConsent, setPrivacyConsent } = useDynamicFormContext();
+  const error = errors[PRIVACY_CONSENT_KEY];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="form-privacy-consent" className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-subtle px-4 py-3 text-[0.9rem] leading-relaxed text-ink">
+        <input id="form-privacy-consent" type="checkbox" checked={Boolean(privacyConsent)} onChange={(e) => setPrivacyConsent(e.target.checked)}
+          aria-invalid={error ? true : undefined} aria-describedby={error ? 'form-privacy-consent-error' : undefined}
+          className="mt-1 size-4 shrink-0 accent-navy" />
+        <span>
+          Saya menyetujui pemrosesan data pribadi saya untuk keperluan pendaftaran ini sesuai{' '}
+          <a href="/#privasi" target="_blank" rel="noopener noreferrer" className="font-bold text-navy-ink underline underline-offset-2">Pemberitahuan Privasi</a>.
+          <span className="text-loyal-ink" aria-hidden="true"> *</span>
+        </span>
+      </label>
+      {error && (
+        <p id="form-privacy-consent-error" className="m-0 flex items-center gap-1.5 text-[0.84rem] font-semibold text-loyal-ink">
+          <AlertCircle size={14} aria-hidden="true" />{error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /** Instructions the committee wrote for after submitting (e.g. a WhatsApp group link). */
 function PostSubmissionNotes() {
@@ -334,6 +359,7 @@ export default function FormEntry() {
                   <input type="text" name="mandiri_corp_security_check" tabIndex={-1} autoComplete="off" value={honeypotVal} onChange={(e) => setHoneypotVal(e.target.value)} />
                 </div>
                 {(currentForm.fields || []).map((field: any) => <FormField key={field.id} field={field} />)}
+                <PrivacyConsentField />
                 <Button type="submit" variant="gold" size="lg" className="mt-2 w-full" icon={<Send size={18} aria-hidden="true" />}>
                   Kirim pendaftaran
                 </Button>

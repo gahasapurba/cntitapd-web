@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, HelpCircle, Search } from 'lucide-react';
 import { Button, Card, Container, EmptyState, Eyebrow, SectionHeader, cn } from '../../ui';
+import PrivacyHint from '../privacy/PrivacyHint';
 
 type AppItem = Record<string, any>;
 
@@ -199,6 +200,7 @@ export default function FaqPage({ faqs, onSubmitFaqQuestion }: FaqPageProps) {
                   <div><dt className="text-dim">Kategori</dt><dd className="m-0 text-ink">{askCat}</dd></div>
                   <div><dt className="text-dim">Pertanyaan</dt><dd className="m-0 whitespace-pre-line text-ink">{askText.trim()}</dd></div>
                 </dl>
+                <PrivacyHint>Pertanyaan tampil publik setelah dijawab. Data diproses sesuai</PrivacyHint>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="primary" loading={sending} onClick={send}>Kirim pertanyaan</Button>
                   <Button variant="secondary" onClick={() => setConfirming(false)} disabled={sending}>Ubah</Button>

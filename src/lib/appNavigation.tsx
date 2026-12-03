@@ -24,7 +24,8 @@ export function isPageVisible(pageVisibility: Record<string, unknown>, id: strin
   if (id === 'aspirasi' && pageVisibility.aspirasi === undefined) return pageVisibility.kudos !== false;
   return pageVisibility[id] !== false;
 }
-export const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'sertifikat'];
+// 'privasi' (privacy notice) is reached from the footer and the forms, not from the main menu, and is never hidden
+export const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'sertifikat', 'privasi'];
 
 export interface LocationLike {
   pathname: string;

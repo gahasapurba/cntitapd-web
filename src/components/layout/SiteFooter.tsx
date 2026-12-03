@@ -28,7 +28,10 @@ export default function SiteFooter({ theme }: { theme: 'light' | 'dark' }) {
         </div>
         <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-5 text-[0.82rem] text-muted">
           <span>© {CURRENT_YEAR_WIB} Culture Network Team · Group IT Application Delivery, Bank Mandiri</span>
-          <span>Satu Hati, Satu Mandiri.</span>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a href="/#privasi" className="font-semibold text-navy-ink underline-offset-2 hover:underline">Pemberitahuan privasi</a>
+            <span>Satu Hati, Satu Mandiri.</span>
+          </span>
         </div>
       </Container>
     </footer>

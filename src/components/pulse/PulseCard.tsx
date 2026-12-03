@@ -90,7 +90,10 @@ function PulseForm({ survey, departments }: { survey: PulseSurvey; departments: 
 
           <p className="m-0 inline-flex items-start gap-2 text-[0.84rem] text-muted">
             <Lock size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
-            Tanpa nama, email, atau alamat IP. Hasil per departemen hanya ditampilkan bila ada minimal 5 jawaban.
+            <span>
+              Tanpa nama, email, atau alamat IP. Hasil per departemen hanya ditampilkan bila ada minimal 5 jawaban.{' '}
+              <a href="/#privasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-ink underline underline-offset-2">Pemberitahuan Privasi</a>
+            </span>
           </p>
           {error && <p id="pulse-error" role="alert" className="m-0 text-[0.9rem] font-semibold text-loyal-ink">{error}</p>}
           <div>

@@ -4,7 +4,7 @@ import { formatLastUpdatedWib, formatWibTimestamp } from '../../utils/dateUtils'
 import { useState } from 'react';
 import { Button, Pagination, Segmented, akhlakTone, type ChipTone } from '../../ui';
 import { kudosStatusOf, type KudosStatus } from '../../components/kudos/kudosStatus';
-import { ASPIRASI_CATEGORIES, ASPIRASI_STATUSES, normalizeAspirasiStatus } from '../../components/aspirasi/useAspirasi';
+import { ASPIRASI_CATEGORIES, ASPIRASI_STATUSES, isPrivateAspirasi, normalizeAspirasiStatus } from '../../components/aspirasi/useAspirasi';
 import { useAdminPortal } from '../AdminPortalContext';
 import { AdminEmpty, AdminList, AdminListHeader, AdminPanel, AdminRow, AdminSearch, AdminSelect, RowAction, StatusChip, Switch, fieldProps } from '../AdminUi';
 
@@ -164,7 +164,9 @@ function AspirasiSection() {
         <AdminList label="Daftar aspirasi">
           {items.map((a: any) => {
             const status = normalizeAspirasiStatus(a.status);
-            const isPub = a.isPublic !== false;
+            // Personal-data requests are private by design: they cannot be put on the public board
+            const isPrivateRequest = isPrivateAspirasi(a);
+            const isPub = a.isPublic !== false && !isPrivateRequest;
             const ui = STATUS_UI[status] || STATUS_UI['Menunggu Review'];
             return (
               <AdminRow key={a.id} muted={!isPub} actions={<>
@@ -173,8 +175,10 @@ function AspirasiSection() {
                   onChange={(e) => { if (onUpdateAspirasi) { onUpdateAspirasi({ ...a, status: e.target.value }); showToast(`Status aspirasi diubah menjadi "${e.target.value}"`); } }}>
                   {ASPIRASI_STATUSES.map((s: string) => <option key={s} value={s}>{STATUS_UI[s].label}</option>)}
                 </select>
-                <RowAction onClick={() => { if (onUpdateAspirasi) { onUpdateAspirasi({ ...a, isPublic: !isPub }); showToast(!isPub ? 'Aspirasi ditampilkan di Papan Publik' : 'Aspirasi disembunyikan dari publik'); } }}
-                  icon={isPub ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}>{isPub ? 'Sembunyikan' : 'Tampilkan'}</RowAction>
+                {!isPrivateRequest && (
+                  <RowAction onClick={() => { if (onUpdateAspirasi) { onUpdateAspirasi({ ...a, isPublic: !isPub }); showToast(!isPub ? 'Aspirasi ditampilkan di Papan Publik' : 'Aspirasi disembunyikan dari publik'); } }}
+                    icon={isPub ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}>{isPub ? 'Sembunyikan' : 'Tampilkan'}</RowAction>
+                )}
                 {onDeleteAspirasi && (
                   <RowAction danger onClick={() => setDeleteConfirm({ type: 'aspirasi', id: a.id, name: `Aspirasi "${a.title || a.description || 'Kotak Saran'}" dari ${a.sender || 'Anonim'}` })}
                     icon={<Trash2 size={14} aria-hidden="true" />} label={`Hapus aspirasi: ${a.title || a.description}`}>Hapus</RowAction>
@@ -183,7 +187,9 @@ function AspirasiSection() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusChip tone="neutral">{ASPIRASI_CATEGORIES.find((c: any) => c.value === a.category)?.label || a.category || 'Usulan budaya'}</StatusChip>
                   <StatusChip tone={ui.tone}>{ui.label}</StatusChip>
-                  {!isPub && <StatusChip tone="danger">Disembunyikan</StatusChip>}
+                  {isPrivateRequest
+                    ? <StatusChip tone="danger">Privat · tanggapi ≤ 3 × 24 jam</StatusChip>
+                    : !isPub && <StatusChip tone="danger">Disembunyikan</StatusChip>}
                 </div>
                 <h4 className="m-0 mt-2 text-[1rem] font-extrabold leading-snug text-ink">{a.title || a.description}</h4>
                 {a.description && a.description !== a.title && <p className="m-0 mt-1 whitespace-pre-line text-[0.9rem] leading-relaxed text-muted">{a.description}</p>}

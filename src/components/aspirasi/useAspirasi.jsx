@@ -9,8 +9,23 @@ export const ASPIRASI_CATEGORIES = [
   { value: 'Olahraga & Wellness', label: 'Olahraga, e-sports & wellness' },
   { value: 'Fasilitas & Ruang Kerja', label: 'Fasilitas & kenyamanan kerja' },
   { value: 'Sharing & Pengembangan', label: 'Tech sharing & pengembangan diri' },
-  { value: 'Sosial & Kerohanian', label: 'Sosial, CSR & kerohanian' }
+  { value: 'Sosial & Kerohanian', label: 'Sosial, CSR & kerohanian' },
+  { value: 'Permintaan Data Pribadi', label: 'Permintaan data pribadi (tidak tampil publik)' }
 ];
+/**
+ * Requests about one's personal data (UU PDP rights, see the privacy notice): always sent as private,
+ * never shown on the public board, and the sender must say who they are so the data can be found.
+ */
+export const PRIVATE_ASPIRASI_CATEGORY = 'Permintaan Data Pribadi';
+export const PUBLIC_ASPIRASI_CATEGORIES = ASPIRASI_CATEGORIES.filter((c) => c.value !== PRIVATE_ASPIRASI_CATEGORY);
+export const isPrivateAspirasi = (a) => a?.category === PRIVATE_ASPIRASI_CATEGORY;
+
+/** /?kategori=data-pribadi#aspirasi (link from the privacy notice) preselects the private category. */
+function initialCategory() {
+  if (typeof window === 'undefined') return 'Kegiatan & Event';
+  const fromUrl = new URLSearchParams(window.location.search).get('kategori');
+  return fromUrl === 'data-pribadi' ? PRIVATE_ASPIRASI_CATEGORY : 'Kegiatan & Event';
+}
 export const ASPIRASI_STATUSES = ['Menunggu Review', 'Masuk Rencana Event', 'Sudah Direalisasikan'];
 
 /** Older rows used "Masuk Rencana Proker"; empty means not reviewed yet. */
@@ -23,7 +38,8 @@ export function normalizeAspirasiStatus(status) {
 export function useAspirasi({ aspirasiList = [], onAddAspirasi }) {
   const [ideaSender, setIdeaSender] = useState('');
   const [ideaTitle, setIdeaTitle] = useState('');
-  const [ideaCategory, setIdeaCategory] = useState('Kegiatan & Event');
+  const [ideaCategory, setIdeaCategory] = useState(initialCategory);
+  const [lastWasPrivate, setLastWasPrivate] = useState(false);
   const [ideaDesc, setIdeaDesc] = useState('');
   const [ideaSuccess, setIdeaSuccess] = useState(false);
   const [ideaErrors, setIdeaErrors] = useState({});
@@ -37,6 +53,9 @@ export function useAspirasi({ aspirasiList = [], onAddAspirasi }) {
   const clearError = (key) => { if (ideaErrors[key]) setIdeaErrors(prev => ({ ...prev, [key]: null })); };
   const validateIdea = () => {
     const errs = {};
+    if (ideaCategory === PRIVATE_ASPIRASI_CATEGORY && ideaSender.trim().length < 3) {
+      errs.ideaSender = 'Tulis nama Anda serta NIP atau ID pendaftaran agar permintaan bisa diproses';
+    }
     if (!ideaTitle.trim()) errs.ideaTitle = 'Judul ide atau usulan wajib diisi';
     if (!ideaDesc.trim() || ideaDesc.trim().length < 15) errs.ideaDesc = 'Jelaskan deskripsi usulan minimal 15 karakter';
     setIdeaErrors(errs);
@@ -52,7 +71,7 @@ export function useAspirasi({ aspirasiList = [], onAddAspirasi }) {
     setIsSubmittingAspirasi(true);
     if (onAddAspirasi) {
       try {
-        await onAddAspirasi({ title: ideaTitle.trim(), category: ideaCategory, description: ideaDesc.trim(), sender: ideaSender.trim(), isPublic: true });
+        await onAddAspirasi({ title: ideaTitle.trim(), category: ideaCategory, description: ideaDesc.trim(), sender: ideaSender.trim(), isPublic: ideaCategory !== PRIVATE_ASPIRASI_CATEGORY });
       } catch (err) {
         console.error(err);
         setIsSubmittingAspirasi(false);
@@ -62,6 +81,7 @@ export function useAspirasi({ aspirasiList = [], onAddAspirasi }) {
       }
     }
     confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 }, disableForReducedMotion: true });
+    setLastWasPrivate(ideaCategory === PRIVATE_ASPIRASI_CATEGORY);
     setIdeaSuccess(true);
     setIdeaSender('');
     setIdeaTitle('');
@@ -72,7 +92,7 @@ export function useAspirasi({ aspirasiList = [], onAddAspirasi }) {
     setTimeout(() => setIdeaSuccess(false), 4000);
   };
 
-  const publicAspirasi = (aspirasiList || []).filter(a => a.isPublic !== false);
+  const publicAspirasi = (aspirasiList || []).filter(a => a.isPublic !== false && !isPrivateAspirasi(a));
   const statusCounts = Object.fromEntries(ASPIRASI_STATUSES.map(s => [s, publicAspirasi.filter(a => normalizeAspirasiStatus(a.status) === s).length]));
   const filteredAspirasi = publicAspirasi.filter(a => {
     const q = aspirasiSearchQuery.trim().toLowerCase();
@@ -98,7 +118,7 @@ export function useAspirasi({ aspirasiList = [], onAddAspirasi }) {
 
   return {
     aspirasiCategoryFilter, aspirasiSearchQuery, aspirasiStatusFilter, changeCategory, changeSearch, changeStatus, clearError,
-    confirmAspirasiOpen, filteredAspirasi, handleFinalSubmitAspirasi, handleOpenConfirmAspirasi, ideaCategory, ideaDesc, ideaErrors,
+    confirmAspirasiOpen, filteredAspirasi, handleFinalSubmitAspirasi, handleOpenConfirmAspirasi, ideaCategory, ideaDesc, ideaErrors, lastWasPrivate,
     ideaSender, ideaSuccess, ideaTitle, isSubmittingAspirasi, paginatedAspirasi, publicAspirasi, resetFilters, safeAspirasiPage,
     setAspirasiPage, setConfirmAspirasiOpen, setIdeaCategory, setIdeaDesc, setIdeaSender, setIdeaTitle, statusCounts, totalAspirasiPages
   };

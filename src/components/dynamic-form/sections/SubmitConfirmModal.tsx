@@ -44,7 +44,8 @@ export default function SubmitConfirmModal() {
           })}
         </dl>
         <p className="m-0 text-[0.86rem] leading-relaxed text-muted">
-          Data pendaftaran diteruskan ke panitia penyelenggara dan disimpan di sistem Culture Network Team.
+          Data pendaftaran diteruskan ke panitia penyelenggara dan disimpan di sistem Culture Network Team sesuai{' '}
+          <a href="/#privasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-ink underline underline-offset-2">Pemberitahuan Privasi</a>.
         </p>
       </div>
     </Dialog>

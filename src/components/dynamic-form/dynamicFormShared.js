@@ -19,3 +19,8 @@ export function isFileAccepted(file, accept) {
     return type === rule;
   });
 }
+
+// Key under submissions.data that records when the registrant ticked the privacy-consent box (ISO time).
+// Leading underscore: never a form-builder field id, and the portal shows it with its own label.
+export const PRIVACY_CONSENT_KEY = '_privacyConsentAt';
+export const PRIVACY_CONSENT_LABEL = 'Persetujuan privasi';
