@@ -2,6 +2,9 @@
 
 Menjalankan Vite di port 5179 (terhubung ke Supabase produksi lewat `.env`), membuka Chrome headless, lalu mematikan keduanya. **Tidak menulis data** (pengunjung biasa; login salah saja).
 
+
+**Hemat egress Supabase (Des 2026):** semua skrip memasang `storageGuard.mjs`. Setiap GET berkas storage publik (foto, thumbnail, aset) dijawab di browser dengan JPEG abu-abu 267 byte, jadi tidak ada foto produksi yang diunduh. Dulu run uji berulang mendorong Cached Egress paket Free ke 156% (7,8/5 GB). Jalankan dengan `REAL_PHOTOS=1` hanya bila sebuah uji benar-benar butuh foto asli (memakai kuota). Skrip baru wajib memanggil `guardStorage(browser)` setelah `puppeteer.launch`.
+
 ```bash
 npm i --no-save puppeteer-core axe-core     # sekali per laptop
 node scripts/ui/ui-smoke.mjs       # 15 cek pengunjung

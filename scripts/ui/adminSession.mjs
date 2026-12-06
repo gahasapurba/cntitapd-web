@@ -15,6 +15,7 @@ export const SUPABASE_URL = env.VITE_SUPABASE_URL;
 const ANON = env.VITE_SUPABASE_ANON_KEY;
 const PROJECT_REF = new URL(SUPABASE_URL).hostname.split('.')[0];
 const FAKE_USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'admin.uji@example.invalid', app_metadata: {}, user_metadata: {} };
+const MEMBER_PUBLIC_COLUMNS = 'id,tenure_id,division_id,role_id,name,image,motto,responsibilities,sort_order,created_at,updated_at';
 const PRIVATE = ['submissions', 'event_rsvps', 'lucky_draws', 'aspirasi', 'kudos_likes', 'admin_activity_log', 'pulse_surveys', 'pulse_responses'];
 
 async function anonGet(path) {
@@ -141,8 +142,18 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
     // Real public data, fetched with the anon key instead of the fake token
     try {
       const headers = { ...req.headers(), apikey: ANON, authorization: `Bearer ${ANON}` };
-      const res = await fetch(url, { method: req.method(), headers, body: req.postData() });
+      // members: anon may read the public columns only (migration 20261204030000, whatsapp is admin-only)
+      let fetchUrl = url;
+      if (table === 'members' && isRead) {
+        const u = new URL(url);
+        u.searchParams.set('select', MEMBER_PUBLIC_COLUMNS);
+        fetchUrl = u.toString();
+      }
+      const res = await fetch(fetchUrl, { method: req.method(), headers, body: req.postData() });
       let body = await res.text();
+      if (fetchUrl !== url && res.ok) {
+        try { body = JSON.stringify(JSON.parse(body).map((r) => ({ whatsapp: '', ...r }))); } catch { /* not a list */ }
+      }
       if (overrideRow && table && res.ok && !isRpc) {
         const rows = JSON.parse(body);
         if (Array.isArray(rows)) body = JSON.stringify(rows.map((r) => overrideRow(table, r) || r));

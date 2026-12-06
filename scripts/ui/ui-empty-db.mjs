@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { guardStorage } from './storageGuard.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const require = createRequire(REPO + '/');
@@ -100,6 +101,7 @@ async function inspect(page, label, m) {
 }
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   for (const m of MATRICES) {

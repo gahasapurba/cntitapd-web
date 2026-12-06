@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdtempSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { guardStorage } from './storageGuard.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
@@ -28,6 +29,7 @@ const isWrite = (req) => {
 const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 await new Promise(r => vite.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 const downloads = mkdtempSync(join(tmpdir(), 'cnt-kudos-'));
 
 async function open(path, width) {

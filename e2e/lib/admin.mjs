@@ -7,6 +7,7 @@
 //    overlay that later reads see. So add → list → edit → delete flows run end to end and nothing ever
 //    reaches the database. `ctx.writes` records them for assertions.
 import { SUPABASE_URL, ANON, PROJECT_REF } from './env.mjs';
+const MEMBER_PUBLIC_COLUMNS = 'id,tenure_id,division_id,role_id,name,image,motto,responsibilities,sort_order,created_at,updated_at';
 import { openPage } from './browser.mjs';
 import { adminSession, hasAdminCredentials } from './session.mjs';
 import { buildFixtures } from '../../scripts/ui/adminSession.mjs';
@@ -135,10 +136,18 @@ export async function openAdminPage(browser, matrix, { mode, signedIn = true, do
     if (!isRpc && PRIVATE.includes(table)) rows = fx[table] || [];
     else {
       try {
-        const res = await fetch(url, { method, headers: { ...req.headers(), apikey: ANON, authorization: `Bearer ${ANON}` }, body: req.postData() });
+        // members: anon may read the public columns only (migration 20261204030000, whatsapp is admin-only)
+        let fetchUrl = url;
+        if (table === 'members' && !isRpc && (method === 'GET' || method === 'HEAD')) {
+          const u = new URL(url);
+          u.searchParams.set('select', MEMBER_PUBLIC_COLUMNS);
+          fetchUrl = u.toString();
+        }
+        const res = await fetch(fetchUrl, { method, headers: { ...req.headers(), apikey: ANON, authorization: `Bearer ${ANON}` }, body: req.postData() });
         status = res.status; contentType = res.headers.get('content-type') || contentType; range = res.headers.get('content-range');
         const text = await res.text();
         try { rows = JSON.parse(text); } catch { return req.respond({ status, contentType, headers: cors(req), body: text }); }
+        if (fetchUrl !== url && Array.isArray(rows)) rows = rows.map((r) => ({ whatsapp: '', ...r }));
       } catch { return req.continue(); }
     }
     if (!isRpc && Array.isArray(rows) && table) {

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { guardStorage } from './storageGuard.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, ''); // decode: path boleh berisi spasi
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
@@ -9,6 +10,7 @@ const [out, ...pages] = process.argv.slice(2);
 const vite = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 await new Promise(r => vite.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 const errors = [];
 try {
   for (const spec of pages) {

@@ -9,6 +9,10 @@ Menjalankan skenario master checklist (94 baris, lihat `checklist.mjs`; #88–94
 | Mobile Light | `mobile-light` | 440×956 @3x (iPhone 17 Pro Max, UA iPhone) | terang |
 | Mobile Dark | `mobile-dark` | 440×956 @3x | gelap |
 
+## Hemat egress Supabase
+
+`lib/browser.mjs` memasang `scripts/ui/storageGuard.mjs`: foto/berkas storage produksi tidak diunduh, diganti JPEG abu-abu di browser. Tanpa ini, satu run 4 matriks (tiap halaman di konteks incognito baru, cache mati) mengunduh ribuan foto; pada 2–3 Des itu menghabiskan Cached Egress paket Free (7,8/5 GB). `REAL_PHOTOS=1` untuk mematikan pengaman (memakai kuota).
+
 ## Persiapan
 
 ```bash

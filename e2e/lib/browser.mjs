@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO } from './env.mjs';
+import { guardStorage } from '../../scripts/ui/storageGuard.mjs';
 
 const require = createRequire(REPO + '/');
 const puppeteer = require('puppeteer-core');
@@ -10,7 +11,10 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launch({ headed = false } = {}) {
   const executablePath = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  return puppeteer.launch({ executablePath, headless: !headed, defaultViewport: null, args: ['--window-size=1440,1000'] });
+  const browser = await puppeteer.launch({ executablePath, headless: !headed, defaultViewport: null, args: ['--window-size=1440,1000'] });
+  // No production photo downloads (Supabase Cached Egress), see scripts/ui/storageGuard.mjs; REAL_PHOTOS=1 to opt out
+  browser.storageGuard = guardStorage(browser);
+  return browser;
 }
 
 /**

@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { buildFixtures, useAdminSession } from './adminSession.mjs';
+import { guardStorage } from './storageGuard.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
@@ -18,6 +19,7 @@ const check = (name, ok, info = '') => { results.push(ok); console.log(`${ok ? '
 const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 await new Promise(r => vite.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 
 /** Puts a generated phone-sized JPEG (4032×3024) into the file input matched by `selector`; returns its size. */
 const pickBigPhoto = (page, selector, name) => page.evaluate(async (sel, fileName) => {
@@ -86,7 +88,7 @@ try {
   const before = faked.length;
   await page.click('aside [data-admin-tab="members"]');
   await sleep(500);
-  await page.evaluate(() => [...document.querySelectorAll('.admin-portal-wrapper section li button')].find(b => b.textContent.trim() === 'Edit')?.click());
+  await page.evaluate(() => [...document.querySelectorAll('.admin-portal-wrapper button[aria-label^="Edit personel:"]')][0]?.click());
   await page.waitForSelector('[role=dialog]', { timeout: 4000 });
   const memberOriginal = await pickBigPhoto(page, '[role=dialog] input[type=file][accept="image/*"]', 'profil.jpg');
   await sleep(400);

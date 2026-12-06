@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { guardStorage } from './storageGuard.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, ''); // decode: path boleh berisi spasi
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
@@ -26,6 +27,7 @@ const browser = await puppeteer.launch({
   headless: true,
   args: ['--no-first-run', '--no-default-browser-check']
 });
+guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1366, height: 900 });
