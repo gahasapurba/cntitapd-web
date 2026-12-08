@@ -25,23 +25,37 @@ function EntryDetail({ entry }: { entry: ActivityEntry }) {
   if (!detail.oldData && !detail.newData) return <p className="m-0 text-[0.84rem] text-muted">Nilai tidak tersedia: catatan ini dibuat sebelum log menyimpan nilai (8 Des 2026).</p>;
   const rows = detailRows(entry, detail);
   if (!rows.length) return <p className="m-0 text-[0.84rem] text-muted">Tidak ada kolom berisi.</p>;
+  const beforeLabel = entry.action === 'update' ? 'Sebelum' : 'Data yang dihapus';
+  const afterLabel = entry.action === 'update' ? 'Sesudah' : 'Data baru';
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[0.82rem]">
+    <div>
+      {/* Phones: stacked (three table columns would split words at 390px) */}
+      <dl className="m-0 text-[0.82rem] sm:hidden" data-activity-detail-stacked>
+        {rows.map((r) => (
+          <div key={r.column} className="border-t border-line py-2 first:border-t-0 first:pt-0">
+            <dt className="font-semibold text-muted">{fieldLabel(r.column)}</dt>
+            <dd className="m-0 mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1">
+              {entry.action !== 'insert' && <><span className="text-[0.72rem] font-bold uppercase tracking-[0.06em] text-muted">{beforeLabel}</span><span className="[overflow-wrap:anywhere] text-ink">{formatLogValue(r.before)}</span></>}
+              {entry.action !== 'delete' && <><span className="text-[0.72rem] font-bold uppercase tracking-[0.06em] text-muted">{afterLabel}</span><span className="[overflow-wrap:anywhere] text-ink">{formatLogValue(r.after)}</span></>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <table className="hidden w-full border-collapse text-[0.82rem] sm:table">
         <caption className="sr-only">Rincian perubahan {TABLE_LABELS[entry.table] || entry.table} {entry.label}</caption>
         <thead>
           <tr className="text-left text-[0.72rem] uppercase tracking-[0.06em] text-muted">
             <th scope="col" className="w-40 pb-1.5 pr-3 font-bold">Kolom</th>
-            {entry.action !== 'insert' && <th scope="col" className="pb-1.5 pr-3 font-bold">{entry.action === 'update' ? 'Sebelum' : 'Data yang dihapus'}</th>}
-            {entry.action !== 'delete' && <th scope="col" className="pb-1.5 font-bold">{entry.action === 'update' ? 'Sesudah' : 'Data baru'}</th>}
+            {entry.action !== 'insert' && <th scope="col" className="pb-1.5 pr-3 font-bold">{beforeLabel}</th>}
+            {entry.action !== 'delete' && <th scope="col" className="pb-1.5 font-bold">{afterLabel}</th>}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.column} className="border-t border-line align-top">
               <th scope="row" className="py-1.5 pr-3 text-left font-semibold text-muted">{fieldLabel(r.column)}</th>
-              {entry.action !== 'insert' && <td className="break-all py-1.5 pr-3 text-ink">{formatLogValue(r.before)}</td>}
-              {entry.action !== 'delete' && <td className="break-all py-1.5 text-ink">{formatLogValue(r.after)}</td>}
+              {entry.action !== 'insert' && <td className="[overflow-wrap:anywhere] py-1.5 pr-3 text-ink">{formatLogValue(r.before)}</td>}
+              {entry.action !== 'delete' && <td className="[overflow-wrap:anywhere] py-1.5 text-ink">{formatLogValue(r.after)}</td>}
             </tr>
           ))}
         </tbody>
