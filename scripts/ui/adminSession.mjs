@@ -75,13 +75,14 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
  * Turns `page` into a signed-in super admin. Returns { blocked, faked }: write requests that were aborted,
  * and writes answered locally as successful.
  * `overrideRow(table, row)` may adjust public rows in memory (e.g. enable lucky draw on a form).
+ * `isOwner` (default true): whether the fake super admin is the Pemilik (owner) in Kelola admin.
  * `fakeWrites` lists tables (or 'storage' for file uploads) whose writes get a local success answer
  * instead of being aborted, to test success paths. Such requests never leave the browser; `faked`
  * records them ({ method, path, table, body } or { method, path, bytes, type }).
  * `fakeRpc` maps an RPC name (write or read) to a function (body) => ({ data } | { error: 'CODE' }); the call is answered
  * locally and recorded in `faked` as { rpc, body }.
  */
-export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites = [], fakeRpc = {} } = {}) {
+export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites = [], fakeRpc = {}, isOwner = true } = {}) {
   const blocked = [];
   const faked = [];
   const session = {
@@ -136,7 +137,18 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
     }
     if ((!isRead && !isRpc) || writeRpc) { blocked.push(`${req.method()} ${path.split('?')[0]}`); return req.abort(); }
     if (table === 'admin_profiles') {
-      return json(req, [{ user_id: FAKE_USER.id, email: FAKE_USER.email, display_name: 'Admin Uji', role: 'super_admin', division_id: null, created_at: new Date().toISOString() }]);
+      // The signed-in fake super admin (Pemilik unless isOwner=false), plus another super admin and a
+      // division admin for the Kelola admin list. A user_id filter (own role lookup) gets one row.
+      const t = new Date().toISOString();
+      const all = [
+        { user_id: FAKE_USER.id, email: FAKE_USER.email, display_name: 'Admin Uji', role: 'super_admin', division_id: null, is_owner: isOwner, created_at: t },
+        { user_id: '00000000-0000-4000-8000-0000000000e2', email: 'super.lain@example.invalid', display_name: 'Super Lain Uji', role: 'super_admin', division_id: null, is_owner: !isOwner, created_at: t },
+        { user_id: '00000000-0000-4000-8000-0000000000e3', email: 'divisi@example.invalid', display_name: 'Admin Divisi Uji', role: 'division_admin', division_id: fixtures.divisions?.[0]?.id || null, is_owner: false, created_at: t }
+      ];
+      const uid = (new URL(url).searchParams.get('user_id') || '').replace(/^eq\./, '');
+      const rows = uid ? all.filter((r) => r.user_id === uid) : all;
+      if ((req.headers().accept || '').includes('vnd.pgrst.object')) return json(req, rows[0] || null);
+      return json(req, rows);
     }
     if (table === 'admin_activity_log') {
       // Honour the filters the log uses: one entry by id (rincian), and the time range (created_at=gte.)

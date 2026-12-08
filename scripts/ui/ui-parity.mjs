@@ -1,6 +1,7 @@
 // Features brought over from Bapekkris (8 Des 2026), on the PRODUCTION build (`vite preview`, real CSP):
 //   admin (fake super-admin session): Statistik pengunjung, log aktivitas (rentang waktu + rincian
-//   sebelum/sesudah), urutan FAQ, Ekspor CSV pengurus, ringkasan terlipat di ponsel;
+//   sebelum/sesudah), urutan FAQ, Ekspor CSV pengurus, ringkasan terlipat di ponsel, akun Pemilik
+//   di Kelola admin (lencana + tombol cabut sesuai aturan);
 //   public (visitor): judul & meta per halaman, canonical, noindex admin, manifest PWA + ikon,
 //   robots.txt, font dari situs sendiri (tanpa Google Fonts), pemberitahuan offline,
 //   tidak ada hitungan kunjungan dari browser otomatis; 4 matriks tanpa scroll horizontal.
@@ -46,7 +47,7 @@ const VISITS = [
   { day: wibDay(1), page: 'home', views: 8 }, { day: wibDay(3), page: 'kudos', views: 7 }, { day: wibDay(20), page: 'faq', views: 3 }
 ];
 
-async function openAdmin({ width = 1440, theme = 'light' } = {}) {
+async function openAdmin({ width = 1440, theme = 'light', isOwner = true } = {}) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -55,6 +56,7 @@ async function openAdmin({ width = 1440, theme = 'light' } = {}) {
   await page.evaluateOnNewDocument(RECORD);
   const session = await useAdminSession(page, await buildFixtures({ formId: 'form-1794929428146', eventId: 'evt-1794928132198' }), {
     fakeWrites: ['faqs'],
+    isOwner,
     fakeRpc: { get_page_view_stats: (body) => ({ data: VISITS.filter((v) => v.day > wibDay(Number(body.p_days) || 30)) }) }
   });
   await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle2', timeout: 45000 });
@@ -174,6 +176,25 @@ try {
     if (SHOT_DIR) await page.screenshot({ path: join(SHOT_DIR, `parity-${label}.png`), fullPage: true });
     const csp = await page.evaluate(() => window.__csp);
     check(`${label}: visitor stats without horizontal scroll, no CSP/page errors`, ok && csp.length === 0 && errors.length === 0, JSON.stringify([...csp, ...errors]).slice(0, 200));
+    await page.close();
+  }
+
+  // ---------------- Kelola admin: akun Pemilik (9 Des) ----------------
+  for (const isOwner of [true, false]) {
+    const { page, errors, blocked } = await openAdmin({ isOwner });
+    await goTab(page, 'admins');
+    await page.waitForFunction(() => /Super Lain Uji/.test(document.querySelector('#admin-accounts')?.innerText || ''), { timeout: 8000 }).catch(() => {});
+    const st = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#admin-accounts li')];
+      const row = (name) => rows.find((r) => r.innerText.includes(name));
+      const info = (name) => { const r = row(name); return r ? { owner: /Pemilik/.test(r.innerText), revoke: Boolean(r.querySelector('button[aria-label^="Cabut akses"]')) } : null; };
+      return { me: info('Admin Uji'), other: info('Super Lain Uji'), div: info('Admin Divisi Uji'), note: /hanya Pemilik yang dapat mencabut/i.test(document.querySelector('#admin-accounts')?.innerText || '') };
+    });
+    const label = isOwner ? 'owner' : 'super admin (not owner)';
+    check(`admins as ${label}: Pemilik badge on the right account`, st.me?.owner === isOwner && st.other?.owner === !isOwner && st.div?.owner === false, JSON.stringify(st));
+    check(`admins as ${label}: no revoke button on self or on the Pemilik`, st.me?.revoke === false && (isOwner || st.other?.revoke === false), JSON.stringify(st));
+    check(`admins as ${label}: ${isOwner ? 'can revoke the other super admin' : 'can still revoke a division admin'}`, isOwner ? st.other?.revoke === true && st.div?.revoke === true : st.div?.revoke === true, JSON.stringify(st));
+    check(`admins as ${label}: panel explains the owner rule; nothing written`, st.note && blocked.length === 0 && errors.length === 0, JSON.stringify({ blocked, errors }));
     await page.close();
   }
 

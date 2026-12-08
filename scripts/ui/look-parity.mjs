@@ -117,7 +117,7 @@ try {
     });
     check(`${m} admin log: no word in the rincian is split over two lines`, split.length === 0, JSON.stringify(split));
     await inspect(page, `${m}-admin-log-rincian`, errors);
-    for (const t of ['faqs', 'members', 'visitors', 'wellbeing']) { await go(t); await inspect(page, `${m}-admin-${t}`, errors); }
+    for (const t of ['faqs', 'members', 'visitors', 'wellbeing', 'admins']) { await go(t); await inspect(page, `${m}-admin-${t}`, errors); }
     await page.close();
 
     // ---------- public ----------
