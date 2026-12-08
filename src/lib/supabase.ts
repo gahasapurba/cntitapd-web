@@ -1242,6 +1242,14 @@ export function revokeAdminRole(userId: string) {
   return callRpc('revoke_admin_role', { p_user_id: userId });
 }
 
+/**
+ * Catat kartu Social Wellbeing yang diunduh/dibagikan di Log aktivitas (jenis + cara kirim saja; nama di
+ * kartu tidak dikirim). Tidak pernah melempar: pencatatan yang gagal tidak boleh menghalangi unduhan.
+ */
+export async function logWellbeingCard(kind: string, channel: 'download' | 'share'): Promise<void> {
+  try { await callRpc('log_wellbeing_card', { p_kind: kind, p_channel: channel }); } catch { /* best effort */ }
+}
+
 // ============================================================================
 // MEDIA STORAGE (bucket cnt-media)
 // ============================================================================
@@ -1416,7 +1424,8 @@ export interface ActivityEntry {
   id: number;
   createdAt: string;
   actorEmail: string;
-  action: 'insert' | 'update' | 'delete';
+  /** 'generate' = kartu Social Wellbeing dibuat (diunduh/dibagikan), tanpa nilai. */
+  action: 'insert' | 'update' | 'delete' | 'generate';
   table: string;
   rowId: string;
   label: string;

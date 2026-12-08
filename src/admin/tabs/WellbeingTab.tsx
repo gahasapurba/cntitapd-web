@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import { Baby, Cake, Download, Flower2, Heart, ImagePlus, RotateCcw, Share2, Trash2, type LucideIcon } from 'lucide-react';
 import { Button, Notice, Segmented, cn } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
+import { logWellbeingCard } from '../../lib/supabase';
 import { AdminField, AdminFilePick, AdminPanel, fieldProps } from '../AdminUi';
 import {
   DEFAULT_PHOTO, buildLayout, canvasToPngBlob, clampPhoto, dragToOffset, photoBounds, preloadLayout, renderWellbeing,
@@ -163,6 +164,7 @@ export default function WellbeingTab() {
       document.body.appendChild(a); a.click(); a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setStatus({ tone: 'success', text: `Gambar diunduh: ${fileName} (1588 × 1119 px).` });
+      logWellbeingCard(kind, 'download');
     } catch {
       setStatus({ tone: 'danger', text: 'Gambar gagal dibuat. Coba lagi.' });
     } finally { setBusy(false); }
@@ -175,6 +177,7 @@ export default function WellbeingTab() {
     try {
       await navigator.share({ files: [new File([blob], fileName, { type: 'image/png' })] });
       setStatus({ tone: 'success', text: 'Gambar dikirim ke menu berbagi.' });
+      logWellbeingCard(kind, 'share');
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') setStatus({ tone: 'danger', text: 'Berbagi tidak tersedia, gunakan Unduh lalu kirim dari galeri.' });
     }

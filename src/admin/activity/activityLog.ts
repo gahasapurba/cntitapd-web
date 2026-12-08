@@ -4,9 +4,10 @@ import type { ActivityEntry } from '../../lib/supabase';
 export const TABLE_LABELS: Record<string, string> = {
   tenures: 'Periode', tenure_roles: 'Jabatan', departments: 'Departemen', divisions: 'Divisi', members: 'Pengurus', events: 'Acara',
   galleries: 'Galeri', kudos: 'Kudos', aspirasi: 'Aspirasi', forms: 'Formulir', submissions: 'Pendaftaran', lucky_draws: 'Undian',
-  event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset', page_settings: 'Pengaturan', admin_profiles: 'Akun admin', pulse_surveys: 'Pulse survey'
+  event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset', page_settings: 'Pengaturan', admin_profiles: 'Akun admin', pulse_surveys: 'Pulse survey',
+  wellbeing: 'Social Wellbeing'
 };
-export const ACTION_LABELS: Record<ActivityEntry['action'], string> = { insert: 'Tambah', update: 'Ubah', delete: 'Hapus' };
+export const ACTION_LABELS: Record<ActivityEntry['action'], string> = { insert: 'Tambah', update: 'Ubah', delete: 'Hapus', generate: 'Buat kartu' };
 const FIELD_LABELS: Record<string, string> = {
   title: 'judul', name: 'nama', status: 'status', description: 'deskripsi', sort_order: 'urutan', is_open: 'buka/tutup',
   photos: 'foto', fields: 'pertanyaan', admin_notes: 'catatan', message: 'pesan', image: 'foto', role: 'peran', value: 'nilai',

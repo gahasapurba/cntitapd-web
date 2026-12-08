@@ -2,7 +2,7 @@ import { ShieldCheck } from 'lucide-react';
 import { ButtonLink, Card, Container, Notice, SectionHeader } from '../../ui';
 
 /** Date this notice takes effect; change it (and the text) together whenever the processing changes. */
-export const PRIVACY_EFFECTIVE_DATE = '8 Desember 2026';
+export const PRIVACY_EFFECTIVE_DATE = '9 Desember 2026';
 
 const COLLECTED: { feature: string; data: string; visibility: string }[] = [
   {
@@ -125,7 +125,9 @@ export default function PrivacyPage() {
             <li>
               Akses ke data peserta dibatasi di tingkat database: hanya admin yang login dengan peran yang sesuai yang dapat membaca isian,
               RSVP, dan lampiran. Setiap perubahan oleh admin tercatat di log aktivitas, termasuk nilai sebelum dan sesudah perubahan
-              (misalnya isian pendaftaran yang dikoreksi admin); log ini hanya bisa dibaca super admin.
+              (misalnya isian pendaftaran yang dikoreksi admin); log ini hanya bisa dibaca super admin. Pembuatan kartu ucapan (Social
+              Wellbeing) juga tercatat, tetapi hanya akun admin, jenis kartu, dan waktunya: nama yang diketik di kartu tidak dikirim ke
+              server dan tidak disimpan.
             </li>
             <li>Backup harian dienkripsi (AES-256) dan terhapus otomatis setelah 30 hari.</li>
           </ul>

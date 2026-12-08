@@ -7,7 +7,7 @@ import { AdminEmpty, AdminListHeader, AdminPanel, AdminSearch, AdminSelect, Stat
 import { ACTION_LABELS, ACTIVITY_RANGES, TABLE_LABELS, detailRows, fieldLabel, filterActivity, formatLogValue, groupByWibDay, rangeStart } from '../activity/activityLog';
 
 const PAGE = 500;
-const ACTION_TONE: Record<ActivityEntry['action'], ChipTone> = { insert: 'success', update: 'navy', delete: 'danger' };
+const ACTION_TONE: Record<ActivityEntry['action'], ChipTone> = { insert: 'success', update: 'navy', delete: 'danger', generate: 'gold' };
 const dayLabel = (day: string) => new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
 
@@ -158,12 +158,15 @@ export default function ActivityLogTab() {
                     oleh {e.actorEmail || 'akun tanpa profil'}
                     {e.changedFields.length > 0 && <> · mengubah {e.changedFields.map(fieldLabel).join(', ')}</>}
                   </p>
+                  {/* Kartu Wellbeing tidak punya nilai sebelum/sesudah */}
+                  {e.action !== 'generate' && (
                   <button type="button" aria-expanded={expanded === e.id} aria-controls={`admin-activity-detail-${e.id}`}
                     onClick={() => setExpanded(expanded === e.id ? null : e.id)}
                     className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent p-0 [font:inherit] text-[0.8rem] font-bold text-navy-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
                     {expanded === e.id ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                     {expanded === e.id ? 'Tutup rincian' : 'Lihat rincian'}
                   </button>
+                  )}
                   {expanded === e.id && <div id={`admin-activity-detail-${e.id}`} className="mt-2 rounded-xl border border-line bg-subtle p-3"><EntryDetail entry={e} /></div>}
                 </div>
               </li>
