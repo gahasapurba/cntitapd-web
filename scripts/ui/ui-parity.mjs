@@ -99,7 +99,7 @@ try {
     await page.select('#admin-activity-range', '1');
     await sleep(800);
     const count1 = await page.$$eval('#admin-activity ol > li', (els) => els.length);
-    check('activity: "24 jam terakhir" hides entries from two days ago', count30 === 5 && count1 === 3, `30d=${count30} 24h=${count1}`);
+    check('activity: "24 jam terakhir" hides entries from two days ago', count30 === 6 && count1 === 3, `30d=${count30} 24h=${count1}`);
     await page.select('#admin-activity-range', '30');
     await sleep(800);
     const detailBtn = await page.$('#admin-activity ol > li button[aria-expanded]');
@@ -176,6 +176,22 @@ try {
     if (SHOT_DIR) await page.screenshot({ path: join(SHOT_DIR, `parity-${label}.png`), fullPage: true });
     const csp = await page.evaluate(() => window.__csp);
     check(`${label}: visitor stats without horizontal scroll, no CSP/page errors`, ok && csp.length === 0 && errors.length === 0, JSON.stringify([...csp, ...errors]).slice(0, 200));
+    await page.close();
+  }
+
+  // ---------------- Log aktivitas: kartu Social Wellbeing (9 Des) ----------------
+  {
+    const { page, errors } = await openAdmin();
+    await goTab(page, 'activity');
+    await page.waitForFunction(() => /Social Wellbeing/.test(document.querySelector('#admin-activity')?.innerText || ''), { timeout: 8000 }).catch(() => {});
+    const card = await page.evaluate(() => {
+      const li = [...document.querySelectorAll('#admin-activity li')].find((x) => /Social Wellbeing/.test(x.innerText));
+      return li ? { text: li.innerText.replace(/\s+/g, ' ').trim(), detail: Boolean(li.querySelector('button[aria-controls^="admin-activity-detail-"]')) } : null;
+    });
+    check('activity: a Social Wellbeing card shows as "Buat kartu" with type + channel, without a rincian button',
+      Boolean(card) && /Buat kartu/.test(card.text) && /Social Wellbeing · Ucapan duka cita · diunduh/.test(card.text) && card.detail === false && errors.length === 0, JSON.stringify(card));
+    const opts = await page.$$eval('#admin-activity-action option', (o) => o.map((x) => x.textContent));
+    check('activity: the action filter offers "Buat kartu"', opts.includes('Buat kartu'), JSON.stringify(opts));
     await page.close();
   }
 

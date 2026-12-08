@@ -48,14 +48,16 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
     id: `rsvp-uji-${i + 1}`, event_id: eventId, department_id: departments[i % departments.length].id, attendee_name: `Tamu Uji ${i + 1}`,
     attendance_mode: 'Hadir Onsite', notes: '', sort_order: i, created_at: new Date(now - i * 1800_000).toISOString(), updated_at: null
   }));
-  // Synthetic activity log, newest first (the app orders by id desc): two WIB days, three actions, two admins.
+  // Synthetic activity log, newest first (the app orders by id desc): two WIB days, four actions (incl. a
+  // Social Wellbeing card), two admins.
   const day = 86400_000;
   const admin_activity_log = [
     { id: 5, created_at: new Date(now - 600_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'events', row_id: eventId, label: 'Townhall IT APD', changed_fields: ['status', 'title', 'image'], old_data: { status: 'Upcoming', title: 'Townhall Uji Lama', image: 'https://example.invalid/storage/v1/object/public/uji/acara/townhall-uji-otomatis-sampul-lama.webp' }, new_data: { status: 'Completed', title: 'Townhall IT APD', image: 'https://example.invalid/storage/v1/object/public/uji/acara/townhall-uji-otomatis-sampul-baru.webp' } },
     { id: 4, created_at: new Date(now - 1200_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'delete', table_name: 'kudos', row_id: 'kd-uji', label: 'Kudos untuk Rekan Uji', changed_fields: [] },
     { id: 3, created_at: new Date(now - 1800_000).toISOString(), actor_id: null, actor_email: 'divisi.uji@example.invalid', action: 'insert', table_name: 'members', row_id: 'mem-uji', label: 'Anggota Uji', changed_fields: [] },
     { id: 2, created_at: new Date(now - 2 * day).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'submissions', row_id: 'sub-uji-01', label: `Pendaftaran formulir ${formId}`, changed_fields: ['draw_excluded', 'draw_excluded_at'] },
-    { id: 1, created_at: new Date(now - 2 * day - 60_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'page_settings', row_id: 'kudos_moderation', label: 'Pengaturan kudos_moderation', changed_fields: ['value'], old_data: null, new_data: null }
+    { id: 1, created_at: new Date(now - 2 * day - 60_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'page_settings', row_id: 'kudos_moderation', label: 'Pengaturan kudos_moderation', changed_fields: ['value'], old_data: null, new_data: null },
+    { id: 0, created_at: new Date(now - 2 * day - 120_000).toISOString(), actor_id: null, actor_email: 'divisi.uji@example.invalid', action: 'generate', table_name: 'wellbeing', row_id: 'condolence', label: 'Ucapan duka cita · diunduh', changed_fields: [], old_data: null, new_data: null },
   ];
   // Synthetic pulse surveys: one open (12 answers: 6 in the first department, 2 in the second, 4 without),
   // one closed from last month (3 answers). Scores are fixed so the expected eNPS is known.
@@ -107,7 +109,7 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
     const table = m?.[1];
     const isRead = req.method() === 'GET' || req.method() === 'HEAD';
     const isRpc = path.startsWith('/rest/v1/rpc/');
-    const writeRpc = isRpc && /submit_|like_|pray_|check_in|undo_check|assign_|revoke_|delete_|reset_|draw|track_/.test(path);
+    const writeRpc = isRpc && /submit_|like_|pray_|check_in|undo_check|assign_|revoke_|delete_|reset_|draw|track_|log_/.test(path);
     if (path.startsWith('/storage/v1/object') && !isRead) {
       if (fakeWrites.includes('storage')) {
         const body = req.hasPostData() ? (await req.fetchPostData()) || '' : '';

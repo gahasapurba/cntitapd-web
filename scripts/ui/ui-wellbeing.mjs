@@ -1,7 +1,7 @@
 // Social Wellbeing Generator (admin tab "Social Wellbeing") with a fake super-admin session,
 // served by `vite preview` so the strict production CSP applies to the fonts and template images.
 // Checks: labels, validation, preview rendering, photo upload/zoom/drag (local only, nothing sent
-// to Supabase), gender/role switches, PNG download size (1588 × 1119), phone layout, no CSP errors.
+// to Supabase except the card log: type + channel, answered locally), gender/role switches, PNG download size (1588 × 1119), phone layout, no CSP errors.
 //   node scripts/ui/ui-wellbeing.mjs [--no-build]      (SHOT_DIR=/tmp/x saves screenshots for visual review)
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -51,7 +51,8 @@ async function openAdmin({ width = 1440, theme = 'light' } = {}) {
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument((t) => localStorage.setItem('cnt_theme_choice', t), theme);
   await page.evaluateOnNewDocument(RECORD);
-  const { blocked, faked } = await useAdminSession(page, await buildFixtures({ formId: 'form-1794929428146', eventId: 'evt-1794928132198' }));
+  // The card log RPC is answered locally (nothing written); everything else that writes is blocked
+  const { blocked, faked } = await useAdminSession(page, await buildFixtures({ formId: 'form-1794929428146', eventId: 'evt-1794928132198' }), { fakeRpc: { log_wellbeing_card: () => ({ data: null }) } });
   await page.goto(`http://localhost:${PORT}/admin`, { waitUntil: 'networkidle2', timeout: 45000 });
   await page.waitForSelector('[data-admin-tab], [data-admin-menu-toggle]', { timeout: 20000 }).catch(() => {});
   return { page, errors, blocked, faked, bigPosts };
@@ -179,7 +180,9 @@ try {
   check('birthday: downloads a 1588 × 1119 PNG', Boolean(s3?.png && s3.w === 1588 && s3.h === 1119), dl3?.name);
   if (SHOT_DIR && dl3) writeFileSync(join(SHOT_DIR, dl3.name), dl3.buf);
 
-  check('nothing is sent to Supabase while generating (no writes, no uploads)', blocked.length === 0 && faked.length === 0 && bigPosts.length === 0, JSON.stringify({ blocked, faked, bigPosts }));
+  const logs = faked.filter((f) => f.rpc === 'log_wellbeing_card');
+  check('nothing else is sent to Supabase while generating (no writes, no uploads)', blocked.length === 0 && faked.length === logs.length && bigPosts.length === 0, JSON.stringify({ blocked, faked: faked.filter((f) => f.rpc !== 'log_wellbeing_card'), bigPosts }));
+  check('each download is logged with the card type and channel only (no names)', logs.length > 0 && logs.every((l) => JSON.stringify(Object.keys(l.body || {}).sort()) === '["p_channel","p_kind"]' && l.body.p_channel === 'download' && ['condolence', 'wedding', 'baby', 'birthday'].includes(l.body.p_kind)), JSON.stringify(logs.map((l) => l.body)));
   check('no CSP violations', (await page.evaluate(() => window.__csp)).length === 0, JSON.stringify(await page.evaluate(() => window.__csp)));
   check('no page errors (web)', errors.length === 0, JSON.stringify(errors));
 
