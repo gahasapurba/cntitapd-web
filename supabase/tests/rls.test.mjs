@@ -144,6 +144,14 @@ await asRole('authenticated', NOBODY, async () => {
 
 // --- division admin (div-cm) ---
 await asRole('authenticated', DIV, async () => {
+  // A division admin can never take away (or touch) a super admin's access, nor raise their own role
+  await expectErr('division admin cannot revoke super admin', `SELECT revoke_admin_role('${SUPER}')`, /NOT_AUTHORIZED/);
+  await expectErr('division admin cannot demote super admin', `SELECT assign_admin_role('super@x.id','division_admin','div-cm')`, /NOT_AUTHORIZED/);
+  await expectErr('division admin cannot promote self', `SELECT assign_admin_role('div@x.id','super_admin')`, /NOT_AUTHORIZED/);
+  const del = await db.query(`DELETE FROM admin_profiles WHERE user_id = '${SUPER}' RETURNING user_id`);
+  const upd = await db.query(`UPDATE admin_profiles SET role = 'super_admin', division_id = NULL WHERE user_id = '${DIV}' RETURNING user_id`);
+  const seen = (await db.query('SELECT user_id FROM admin_profiles')).rows.map(r => r.user_id);
+  ok('division admin cannot delete/raise admin rows directly (sees only own row)', del.rows.length === 0 && upd.rows.length === 0 && seen.length === 1 && seen[0] === DIV, JSON.stringify({ del: del.rows.length, upd: upd.rows.length, seen }));
   const ev = (await db.query('SELECT id FROM events ORDER BY id')).rows.map(r => r.id);
   ok('division admin sees draft events', ev.includes('evt-draft'));
   const u1 = await db.query("UPDATE events SET title='ok' WHERE id='evt-draft' RETURNING id");

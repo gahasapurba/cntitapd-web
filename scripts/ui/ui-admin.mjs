@@ -329,7 +329,7 @@ try {
   }));
   check('activity: entries are grouped by WIB day, newest first', (act.days.length === 2 || act.days.length === 3) && act.rows.length === 5, JSON.stringify(act.days));
   check('activity: a row shows time, action, section, data, admin and changed fields in Indonesian',
-    /^\d\d:\d\d Ubah Acara · Townhall IT APD oleh admin\.uji@example\.invalid · mengubah status, judul( Lihat rincian)?$/.test(act.rows[0] || ''), JSON.stringify(act.rows[0]));
+    /^\d\d:\d\d Ubah Acara · Townhall IT APD oleh admin\.uji@example\.invalid · mengubah status, judul, foto( Lihat rincian)?$/.test(act.rows[0] || ''), JSON.stringify(act.rows[0]));
   check('activity: field names are translated (draw exclusion)', act.rows.some(r => /mengubah pengecualian undian/.test(r)));
   await page.select('#admin-activity-action', 'delete');
   await sleep(200);
