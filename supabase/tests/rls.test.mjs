@@ -504,5 +504,33 @@ await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false); UPDATE adm
 ok('owner: SQL console (no JWT) can change the owner flag', true);
 await db.exec(`DELETE FROM admin_profiles WHERE user_id = '${S2}'; DELETE FROM auth.users WHERE id IN ('${S2}','${S3}');`);
 
+// ---- 9 Des: pembuatan kartu Social Wellbeing tercatat (tanpa nama) ----
+await asRole('anon', null, async () => {
+  await expectErr('wellbeing log: anon cannot log a card', `SELECT log_wellbeing_card('condolence','download')`, /permission denied/);
+});
+await asRole('authenticated', NOBODY, async () => {
+  await expectErr('wellbeing log: a signed-in non-admin cannot log a card', `SELECT log_wellbeing_card('condolence','download')`, /NOT_AUTHORIZED/);
+});
+await asRole('authenticated', DIV, async () => {
+  await db.query(`SELECT log_wellbeing_card('condolence','download')`);
+  await db.query(`SELECT log_wellbeing_card('condolence','download')`);
+  await db.query(`SELECT log_wellbeing_card('condolence','share')`);
+  await db.query(`SELECT log_wellbeing_card('birthday')`);
+  await expectErr('wellbeing log: unknown card type is rejected', `SELECT log_wellbeing_card('lainnya','download')`, /INVALID_INPUT/);
+  await expectErr('wellbeing log: unknown channel is rejected', `SELECT log_wellbeing_card('wedding','email')`, /INVALID_INPUT/);
+  await expectErr('wellbeing log: admins still cannot write the log directly', `INSERT INTO admin_activity_log (action, table_name, label) VALUES ('generate','wellbeing','palsu')`, /permission denied/);
+});
+await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false);`);
+{
+  const rows = (await db.query(`SELECT action, row_id, label, actor_email, changed_fields, old_data, new_data FROM admin_activity_log WHERE table_name = 'wellbeing' ORDER BY id`)).rows;
+  ok('wellbeing log: division admin card downloads/shares are logged once per minute each', JSON.stringify(rows.map(r => r.label)) === JSON.stringify(['Ucapan duka cita · diunduh', 'Ucapan duka cita · dibagikan', 'Happy Birthday · diunduh']), JSON.stringify(rows.map(r => r.label)));
+  ok('wellbeing log: entry holds who/type/channel only (no names, no values)', rows.every(r => r.action === 'generate' && r.actor_email === 'div@x.id' && r.changed_fields.length === 0 && r.old_data === null && r.new_data === null) && rows[0].row_id === 'condolence', JSON.stringify(rows[0]));
+}
+await expectErr('wellbeing log: other actions are still rejected by the check', `INSERT INTO admin_activity_log (action, table_name) VALUES ('hapus-semua','x')`, /admin_activity_log_action_check/);
+await asRole('authenticated', SUPER, async () => {
+  const n = (await db.query(`SELECT count(*) n FROM admin_activity_log WHERE action = 'generate'`)).rows[0].n;
+  ok('wellbeing log: super admin reads the card entries', Number(n) === 3, n);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
