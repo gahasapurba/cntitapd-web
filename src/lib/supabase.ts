@@ -991,6 +991,9 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   USER_NOT_FOUND: 'Email belum terdaftar di Supabase Authentication. Buat akunnya terlebih dahulu.',
   CANNOT_DEMOTE_SELF: 'Anda tidak dapat menurunkan peran akun Anda sendiri.',
   CANNOT_REVOKE_SELF: 'Anda tidak dapat mencabut akses akun Anda sendiri.',
+  OWNER_PROTECTED: 'Akun Pemilik tidak dapat dicabut atau diturunkan perannya.',
+  OWNER_FLAG_LOCKED: 'Status Pemilik tidak dapat diubah dari portal.',
+  ONLY_OWNER_MANAGES_SUPER_ADMIN: 'Hanya Pemilik yang dapat mencabut atau menurunkan Super Admin lain.',
   SURVEY_CLOSED: 'Survei ini sudah ditutup. Terima kasih atas minat Anda.',
   ALREADY_RESPONDED: 'Perangkat ini sudah mengisi survei ini. Satu perangkat hanya bisa menjawab sekali.'
 };
@@ -1159,6 +1162,8 @@ export interface AdminProfile {
   displayName: string;
   role: string;
   divisionId: string | null;
+  /** Pemilik portal: tidak bisa dicabut/diturunkan; satu-satunya yang boleh mencabut super admin lain. */
+  isOwner: boolean;
 }
 
 function mapAdminProfile(row: Tables<'admin_profiles'>): AdminProfile {
@@ -1167,7 +1172,8 @@ function mapAdminProfile(row: Tables<'admin_profiles'>): AdminProfile {
     email: row.email,
     displayName: row.display_name || '',
     role: row.role,
-    divisionId: row.division_id || null
+    divisionId: row.division_id || null,
+    isOwner: row.is_owner === true
   };
 }
 

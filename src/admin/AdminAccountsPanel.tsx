@@ -61,6 +61,9 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
   }, [loadAdmins]);
 
   const divisionName = (id: string | null) => divisions.find(d => d.id === id)?.name || '-';
+  // The database enforces the same rules (migration 20261209000000); this only hides buttons that would be refused.
+  const iAmOwner = admins.some(a => a.userId === currentUserId && a.isOwner);
+  const canRevoke = (admin: AdminProfile) => admin.userId !== currentUserId && !admin.isOwner && (admin.role !== 'super_admin' || iAmOwner);
 
   const handleAssign = handleSubmit(
     async ({ email, displayName, role: selectedRole, divisionId }) => {
@@ -96,7 +99,7 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
 
   return (
     <AdminPanel id="admin-accounts" title="Kelola admin"
-      description="Buat akun terlebih dahulu di Supabase → Authentication → Users, lalu berikan perannya di sini. Admin Divisi hanya dapat mengelola pengurus, acara, formulir, pendaftaran, dan galeri divisinya.">
+      description="Buat akun terlebih dahulu di Supabase → Authentication → Users, lalu berikan perannya di sini. Admin Divisi hanya dapat mengelola pengurus, acara, formulir, pendaftaran, dan galeri divisinya. Akun Pemilik tidak dapat dicabut, dan hanya Pemilik yang dapat mencabut atau menurunkan Super Admin lain.">
       <AdminFormBox title="Beri akses admin" onSubmit={handleAssign}>
         <div className="grid gap-4 md:grid-cols-2">
           <AdminField id="admin-acc-email" label="Email akun" required error={emailError}>
@@ -129,12 +132,13 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
         {isLoading ? <AdminEmpty>Memuat daftar admin…</AdminEmpty> : admins.length === 0 ? <AdminEmpty>Belum ada admin.</AdminEmpty> : (
           <AdminList label="Daftar admin">
             {admins.map(admin => (
-              <AdminRow key={admin.userId} actions={admin.userId !== currentUserId && (
+              <AdminRow key={admin.userId} actions={canRevoke(admin) && (
                 <RowAction danger icon={<Trash2 size={14} aria-hidden="true" />} label={`Cabut akses ${admin.email}`} onClick={() => setRevoking(admin)}>Cabut akses</RowAction>
               )}>
                 <div className="flex flex-wrap items-center gap-2">
                   <h4 className="m-0 text-[1rem] font-extrabold leading-snug text-ink">{admin.displayName || admin.email}</h4>
                   <StatusChip tone={admin.role === 'super_admin' ? 'gold' : 'navy'}>{ROLE_LABELS[admin.role] || admin.role}</StatusChip>
+                  {admin.isOwner && <StatusChip tone="success">Pemilik</StatusChip>}
                   {admin.userId === currentUserId && <StatusChip tone="neutral">Anda</StatusChip>}
                 </div>
                 <p className="m-0 mt-1 break-all text-[0.9rem] text-muted">
