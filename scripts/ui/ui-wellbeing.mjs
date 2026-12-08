@@ -77,6 +77,36 @@ async function downloadOnce(page) {
   }
   return null;
 }
+// Longest inputs the form accepts (maxLength 80): a long multi-word name and one word without spaces.
+const LONG_WORDS = 'Muhammad Abdurrahman Wicaksono Putra Pratama Kusumawardhana Nugroho Setiawan Adi Uji';
+const LONG_WORD = 'A'.repeat(90);
+async function longInputs(page, tag) {
+  const lengths = [];
+  for (const [n, text] of [[0, LONG_WORDS], [1, LONG_WORD]]) {
+    for (const kind of ['condolence', 'wedding', 'baby', 'birthday']) {
+      await pick(page, kind);
+      if (kind === 'birthday') await segment(page, 'Department Head');
+      const ids = { condolence: ['wb-parentName', 'wb-employee'], wedding: ['wb-employee', 'wb-spouse'], baby: ['wb-babyName', 'wb-employee'], birthday: ['wb-leaderName'] }[kind];
+      for (const id of ids) await type(page, id, text);
+      if (await page.$('#wb-departmentChoice')) {
+        await page.select('#wb-departmentChoice', '__other__');
+        await page.waitForSelector('#wb-department', { timeout: 3000 });
+        await type(page, 'wb-department', text);
+      }
+      await sleep(500);
+      lengths.push(...await page.$$eval('#admin-wellbeing input[type=text]', (els) => els.map((e) => e.value.length)));
+      if (n === 0 && SHOT_DIR) await (await page.$('[data-wellbeing-preview]')).screenshot({ path: join(SHOT_DIR, `wellbeing-long-${tag}-${kind}.png`) });
+    }
+  }
+  check(`${tag}: long inputs are capped at 80 characters`, lengths.length > 0 && Math.max(...lengths) === 80, `(max ${Math.max(...lengths)})`);
+  const blank = await page.evaluate(() => {
+    const c = document.querySelector('[data-wellbeing-preview]');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let lit = 0; for (let i = 0; i < d.length; i += 4 * 97) if (d[i] + d[i + 1] + d[i + 2] > 30) lit++;
+    return lit < 100;
+  });
+  check(`${tag}: preview still draws with the longest inputs`, !blank);
+}
 const pick = (page, kind) => page.click(`[data-wellbeing-kind="${kind}"]`).then(() => sleep(500));
 const segment = (page, text) => page.evaluate((t) => [...document.querySelectorAll('#admin-wellbeing [role=group] button')].find(b => b.textContent.includes(t))?.click(), text).then(() => sleep(400));
 const type = async (page, id, value) => { await page.$eval(`#${id}`, (el) => { el.focus(); el.select(); }); await page.keyboard.press('Backspace'); await page.type(`#${id}`, value); };
@@ -187,7 +217,7 @@ try {
   check('no page errors (web)', errors.length === 0, JSON.stringify(errors));
 
   // Dark theme and phone layouts
-  for (const [width, theme] of [[1440, 'dark'], [390, 'light'], [390, 'dark']]) {
+  for (const [width, theme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']]) {
     const m = await openAdmin({ width, theme });
     if (width < 1024) {
       await m.page.click('[data-admin-menu-toggle]');
@@ -204,6 +234,10 @@ try {
     check(`${tag}: no horizontal scroll`, overflow <= 0, `(${overflow}px)`);
     check(`${tag}: no page errors or CSP violations`, m.errors.length === 0 && (await m.page.evaluate(() => window.__csp)).length === 0, JSON.stringify(m.errors));
     if (SHOT_DIR) await (await m.page.$('#admin-wellbeing')).screenshot({ path: join(SHOT_DIR, `wellbeing-${tag}.png`) });
+    await longInputs(m.page, tag);
+    const overflowLong = await m.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check(`${tag}: no horizontal scroll with the longest inputs`, overflowLong <= 0, `(${overflowLong}px)`);
+    check(`${tag}: no page errors with the longest inputs`, m.errors.length === 0 && (await m.page.evaluate(() => window.__csp)).length === 0, JSON.stringify(m.errors));
     await m.page.close();
   }
 } finally {
