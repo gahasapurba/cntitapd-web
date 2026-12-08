@@ -47,7 +47,9 @@ const tables = [
   'admin_activity_log',
   // Fase 4C-5: pulse survey (jawaban anonim; respondent_key = hash, ikut agar pemulihan tetap mencegah jawaban ganda)
   'pulse_surveys',
-  'pulse_responses'
+  'pulse_responses',
+  // 8 Des: statistik pengunjung (hanya jumlah per halaman per hari, tanpa data pribadi)
+  'page_view_daily'
 ];
 
 async function downloadFile(url, destPath) {

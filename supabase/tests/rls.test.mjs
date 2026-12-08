@@ -239,7 +239,7 @@ await asRole('authenticated', SUPER, async () => {
   const rows = (await db.query('SELECT actor_email, action, table_name, row_id, label, changed_fields FROM admin_activity_log ORDER BY id')).rows;
   ok('4C-3: no-op update is not logged; real changes are, with actor email', rows.length === 3 && rows.every(r => r.actor_email === 'super@x.id'), JSON.stringify(rows.map(r => [r.action, r.table_name])));
   ok('4C-3: update records changed field names only (not updated_at)', JSON.stringify(rows[0].changed_fields) === '["title"]' && rows[0].label === 'Judul baru', JSON.stringify(rows[0]));
-  ok('4C-3: submission entries carry no personal data', rows[1].table_name === 'submissions' && /^Pendaftaran formulir /.test(rows[1].label) && JSON.stringify(rows[1].changed_fields) === '["status"]', JSON.stringify(rows[1]));
+  ok('4C-3: submission entry label carries no personal data', rows[1].table_name === 'submissions' && /^Pendaftaran formulir /.test(rows[1].label) && JSON.stringify(rows[1].changed_fields) === '["status"]', JSON.stringify(rows[1]));
   ok('4C-3: deletes are logged', rows[2].action === 'delete' && rows[2].row_id === 'kd-hid', JSON.stringify(rows[2]));
   await expectErr('4C-3: super admin cannot edit the log', "UPDATE admin_activity_log SET label = 'x'", /permission denied/);
   await expectErr('4C-3: super admin cannot delete the log', 'DELETE FROM admin_activity_log', /permission denied/);
@@ -401,5 +401,48 @@ await asRole('authenticated', SUPER, async () => {
   ok('members: super admin still reads whatsapp', r[0]?.whatsapp === '081200000000');
 });
 await db.exec(`RESET ROLE; DELETE FROM public.members WHERE id = 'mem-wa';`);
+
+// ---- 8 Des: nilai sebelum/sesudah di log aktivitas ----
+await db.exec('RESET ROLE; TRUNCATE public.admin_activity_log;');
+await asRole('authenticated', SUPER, async () => {
+  await db.exec("INSERT INTO faqs (id, question, answer, category) VALUES ('faq-log', 'Pertanyaan log', 'Jawaban awal', 'Umum')");
+  await db.exec("UPDATE faqs SET answer = 'Jawaban baru', updated_at = now() WHERE id = 'faq-log'");
+  await db.exec("DELETE FROM faqs WHERE id = 'faq-log'");
+  const rows = (await db.query(`SELECT action, changed_fields, old_data, new_data FROM admin_activity_log WHERE row_id = 'faq-log' ORDER BY id`)).rows;
+  ok('log values: insert stores the new row without timestamps', rows[0]?.action === 'insert' && rows[0].old_data === null && rows[0].new_data?.answer === 'Jawaban awal' && !('updated_at' in (rows[0].new_data || {})) && !('created_at' in (rows[0].new_data || {})), JSON.stringify(rows[0]));
+  ok('log values: update stores only the changed columns, before and after', rows[1]?.action === 'update' && JSON.stringify(rows[1].old_data) === '{"answer":"Jawaban awal"}' && JSON.stringify(rows[1].new_data) === '{"answer":"Jawaban baru"}', JSON.stringify(rows[1]));
+  ok('log values: delete stores the removed row', rows[2]?.action === 'delete' && rows[2].new_data === null && rows[2].old_data?.question === 'Pertanyaan log', JSON.stringify(rows[2]));
+});
+await asRole('authenticated', DIV, async () => {
+  const n = (await db.query('SELECT count(*) n FROM admin_activity_log')).rows[0].n;
+  ok('log values: division admins still cannot read the log', Number(n) === 0, n);
+});
+await asRole('anon', null, async () => {
+  await expectErr('log values: anon cannot read old/new data', 'SELECT old_data FROM admin_activity_log', /permission denied/);
+});
+
+// ---- 8 Des: statistik pengunjung ----
+await asRole('anon', null, async () => {
+  await db.query(`SELECT track_page_view('home')`);
+  await db.query(`SELECT track_page_view('home')`);
+  await db.query(`SELECT track_page_view('event')`);
+  await db.query(`SELECT track_page_view('admin')`);
+  await db.query(`SELECT track_page_view(NULL)`);
+  await expectErr('visitors: anon cannot read the counts table', 'SELECT * FROM page_view_daily', /permission denied/);
+  await expectErr('visitors: anon cannot write the counts table directly', "INSERT INTO page_view_daily (day, page, views) VALUES (current_date, 'home', 999)", /permission denied/);
+  await expectErr('visitors: anon cannot read the stats', 'SELECT * FROM get_page_view_stats(30)', /NOT_AUTHORIZED|permission denied/);
+});
+const pv = (await db.query(`SELECT page, views FROM page_view_daily ORDER BY page`)).rows;
+ok('visitors: counts per page per WIB day, unknown pages ignored', JSON.stringify(pv) === '[{"page":"event","views":1},{"page":"home","views":2}]', JSON.stringify(pv));
+await asRole('authenticated', DIV, async () => {
+  await expectErr('visitors: division admin cannot read the stats', 'SELECT * FROM get_page_view_stats(30)', /NOT_AUTHORIZED/);
+});
+await asRole('authenticated', SUPER, async () => {
+  const r = (await db.query(`SELECT page, views FROM get_page_view_stats(7) ORDER BY page`)).rows;
+  ok('visitors: super admin reads the stats', r.length === 2 && r.find(x => x.page === 'home')?.views === 2, JSON.stringify(r));
+  const clamp = (await db.query(`SELECT count(*) n FROM get_page_view_stats(100000)`)).rows[0].n;
+  ok('visitors: range is clamped (no error on huge values)', Number(clamp) === 2, clamp);
+});
+await db.exec(`RESET ROLE; DELETE FROM public.page_view_daily;`);
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
