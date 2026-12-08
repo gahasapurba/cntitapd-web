@@ -452,5 +452,57 @@ await asRole('authenticated', SUPER, async () => {
   ok('visitors: range is clamped (no error on huge values)', Number(clamp) === 2, clamp);
 });
 await db.exec(`RESET ROLE; DELETE FROM public.page_view_daily;`);
+
+// ---- 9 Des: akun Pemilik dilindungi ----
+{
+  const ownerMigration = migrationPaths.find((p) => p.endsWith('_owner_protection.sql'));
+  // Admins were inserted after the migrations ran: running it again (as the SQL console, no JWT)
+  // picks the earliest super admin
+  await db.exec(`RESET ROLE; SELECT set_config('request.jwt.claim.sub', '', false);`);
+  await db.exec(fs.readFileSync(ownerMigration, 'utf8'));
+  const owners = (await db.query('SELECT user_id FROM admin_profiles WHERE is_owner')).rows.map(r => r.user_id);
+  ok('owner: earliest super admin becomes the only owner', owners.length === 1 && owners[0] === SUPER, JSON.stringify(owners));
+  await db.exec(fs.readFileSync(ownerMigration, 'utf8'));
+  ok('owner: running the migration again keeps one owner', Number((await db.query('SELECT count(*) n FROM admin_profiles WHERE is_owner')).rows[0].n) === 1);
+}
+const S2 = '00000000-0000-0000-0000-0000000000d2', S3 = '00000000-0000-0000-0000-0000000000d3';
+await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false); INSERT INTO auth.users VALUES ('${S2}','s2@x.id'), ('${S3}','s3@x.id');
+               INSERT INTO public.admin_profiles (user_id, email, role) VALUES ('${S2}','s2@x.id','super_admin'), ('${S3}','s3@x.id','super_admin');`);
+await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false);`);
+await expectErr('owner: must be a super admin (constraint)', `UPDATE admin_profiles SET is_owner = true WHERE user_id = '${DIV}'`, /owner_must_be_super_admin|admin_profiles_single_owner/);
+await asRole('authenticated', S2, async () => {
+  // A super admin who is not the owner
+  await expectErr('owner: another super admin cannot revoke the owner', `SELECT revoke_admin_role('${SUPER}')`, /OWNER_PROTECTED/);
+  await expectErr('owner: another super admin cannot demote the owner', `SELECT assign_admin_role('super@x.id','division_admin','div-cm')`, /OWNER_PROTECTED/);
+  await expectErr('owner: cannot delete the owner row directly', `DELETE FROM admin_profiles WHERE user_id = '${SUPER}'`, /OWNER_PROTECTED/);
+  await expectErr('owner: cannot clear the owner flag', `UPDATE admin_profiles SET is_owner = false WHERE user_id = '${SUPER}'`, /OWNER_PROTECTED/);
+  await expectErr('owner: cannot take the owner flag', `UPDATE admin_profiles SET is_owner = true WHERE user_id = '${S2}'`, /OWNER_FLAG_LOCKED/);
+  await expectErr('owner: only the owner revokes a super admin', `SELECT revoke_admin_role('${S3}')`, /ONLY_OWNER_MANAGES_SUPER_ADMIN/);
+  await expectErr('owner: only the owner demotes a super admin', `SELECT assign_admin_role('s3@x.id','division_admin','div-cm')`, /ONLY_OWNER_MANAGES_SUPER_ADMIN/);
+  await expectErr('owner: only the owner demotes a super admin (direct update)', `UPDATE admin_profiles SET role = 'division_admin', division_id = 'div-cm' WHERE user_id = '${S3}'`, /ONLY_OWNER_MANAGES_SUPER_ADMIN/);
+  // Division admins stay manageable by any super admin
+  await db.query(`SELECT assign_admin_role('nobody@x.id','division_admin','div-exp','Nobody')`);
+  await db.query(`SELECT revoke_admin_role('${NOBODY}')`);
+  ok('owner: a super admin still grants and revokes division admins', Number((await db.query(`SELECT count(*) n FROM admin_profiles WHERE user_id = '${NOBODY}'`)).rows[0].n) === 0);
+  const oc = (await db.query('SELECT is_owner() o')).rows[0].o;
+  ok('owner: is_owner() is false for another super admin', oc === false);
+});
+await asRole('authenticated', SUPER, async () => {
+  ok('owner: is_owner() is true for the owner', (await db.query('SELECT is_owner() o')).rows[0].o === true);
+  await expectErr('owner: the owner flag cannot be given on insert', `INSERT INTO admin_profiles (user_id, email, role, is_owner) VALUES ('${NOBODY}','nobody@x.id','super_admin', true)`, /OWNER_FLAG_LOCKED/);
+  await expectErr('owner: still cannot demote self', `SELECT assign_admin_role('super@x.id','division_admin','div-exp')`, /CANNOT_DEMOTE_SELF/);
+  await db.query(`SELECT assign_admin_role('super@x.id','super_admin', NULL, 'Pemilik Uji')`);
+  const me = (await db.query(`SELECT is_owner, display_name FROM admin_profiles WHERE user_id = '${SUPER}'`)).rows[0];
+  ok('owner: renaming self keeps the owner flag', me.is_owner === true && me.display_name === 'Pemilik Uji', JSON.stringify(me));
+  await db.query(`SELECT assign_admin_role('s2@x.id','division_admin','div-cm')`);
+  await db.query(`SELECT revoke_admin_role('${S3}')`);
+  const left = (await db.query(`SELECT user_id, role FROM admin_profiles WHERE user_id IN ('${S2}','${S3}')`)).rows;
+  ok('owner: the owner demotes and revokes other super admins', left.length === 1 && left[0].role === 'division_admin', JSON.stringify(left));
+});
+// SQL console (no JWT) can still move ownership if ever needed
+await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false); UPDATE admin_profiles SET is_owner = false WHERE user_id = '${SUPER}'; UPDATE admin_profiles SET is_owner = true WHERE user_id = '${SUPER}';`);
+ok('owner: SQL console (no JWT) can change the owner flag', true);
+await db.exec(`DELETE FROM admin_profiles WHERE user_id = '${S2}'; DELETE FROM auth.users WHERE id IN ('${S2}','${S3}');`);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
