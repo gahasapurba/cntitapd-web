@@ -4,7 +4,7 @@ League Spartan dan Glacial Indifference (memiliki Reserved Font Name) disertakan
 Font lain (tanpa Reserved Font Name) disubset ke huruf Latin dan dikonversi ke woff2 untuk web.
 
 - leaguespartan-bold.woff2: League Spartan Bold 1.000 (webfont resmi dari https://github.com/theleagueof/league-spartan, tag 1.000; versi yang dipakai Canva). Copyright (c) 2014 Micah Rich, with Reserved Font Name "League Spartan".
-- GlacialIndifference-Regular.otf: Glacial Indifference Regular. Copyright © 2020 by Alfredo Marco Pradil. All rights reserved.
+- GlacialIndifference-Regular.otf: Glacial Indifference Regular, Version 1.01 2015 (paket OFL dari 1001fonts.com; versi yang dipakai Canva, lebar glyph identik dengan font yang tertanam di ekspor PDF Canva). Copyright (c) 2015 by Alfredo Marco Pradil, with Reserved Font Name "Glacial Indifference".
 - cormorant-garamond-700-italic.woff2: Cormorant Garamond Bold Italic. Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
 - open-sauce-one-700.woff2: Open Sauce One Bold. Copyright (c) 2020 The Open Sauce One Authors (https://github.com/marcologous/Open-Sauce-Fonts)
 - patrick-hand-sc-400.woff2: Patrick Hand SC Regular. Copyright 2012 The Patrick Hand Authors (mail@patrickwagesreiter.at)

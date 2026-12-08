@@ -30,7 +30,8 @@ export function condolenceDescription(g: Gender, employee: string, department: s
 
 export function condolencePrayer(g: Gender): string {
   return [
-    'Kami turut berduka cita yang sedalam-dalamnya.',
+    // The Canva line ends with a space that counts when it is centred; a no-break space survives wrapping.
+    'Kami turut berduka cita yang sedalam-dalamnya.\u00a0',
     `Semoga ${condolenceWords(g).deceased} mendapatkan tempat terbaik di`,
     'sisi-Nya, dan keluarga yang ditinggalkan diberikan kekuatan serta ketabahan.',
     'Amin.'
@@ -39,11 +40,12 @@ export function condolencePrayer(g: Gender): string {
 
 export const babyAdjective = (g: Gender) => (g === 'L' ? 'handsome' : 'beautiful');
 
+/** Same wording and breaks as the Canva templates: the boy card starts a new line after "baby!", the girl card does not. */
 export function babyDescription(g: Gender, employee: string): string {
   return [
     `Congratulations to ${cleanName(employee)} and spouse on the arrival of your ${babyAdjective(g)} baby!`,
     'May this little one bring endless happiness to your family and grow up to be kind, strong, and full of love. Wishing you all a lifetime of cherished moments together.'
-  ].join('\n');
+  ].join(g === 'L' ? '\n' : ' ');
 }
 
 /** Download name, e.g. `ucapan-duka-cita-budi-santoso.png`. */
@@ -84,6 +86,13 @@ export function wrapText(text: string, maxWidth: number, size: number, measure: 
       const next = line ? `${line} ${w}` : w;
       if (!line || measure(next, size) <= maxWidth) line = next;
       else { out.push(line); line = w; }
+      // A word wider than the box (e.g. a long name without spaces) is broken between characters.
+      while (measure(line, size) > maxWidth && line.length > 1) {
+        let cut = line.length - 1;
+        while (cut > 1 && measure(line.slice(0, cut), size) > maxWidth) cut--;
+        out.push(line.slice(0, cut));
+        line = line.slice(cut);
+      }
     }
     out.push(line);
   }
@@ -115,8 +124,24 @@ export function fitText(text: string, measure: Measure, o: FitOptions): FitResul
     const lines = wrapText(text, o.maxWidth, s, measure);
     if (fits(lines, s)) return { size: s, lines, overflow: false };
   }
-  return { size: o.minSize, lines: wrapText(text, o.maxWidth, o.minSize, measure), overflow: true };
+  return lastResort(text, measure, o);
 }
+
+/**
+ * Text that does not fit even at minSize (the 80-character input limit allows it) keeps shrinking
+ * below minSize, wrapping as needed, so it never leaves its box or covers the next text.
+ */
+function lastResort(text: string, measure: Measure, o: FitOptions): FitResult {
+  for (let s = o.minSize * 0.95; s >= MIN_EMERGENCY_SIZE; s *= 0.95) {
+    const lines = wrapText(text, o.maxWidth, s, measure);
+    const tallOk = o.maxHeight === undefined || lines.length * s * o.lineHeight <= o.maxHeight + 0.01;
+    if (lines.length <= o.maxLines && tallOk && lines.every((l) => measure(l, s) <= o.maxWidth + 0.01)) return { size: s, lines, overflow: true };
+  }
+  const s = MIN_EMERGENCY_SIZE;
+  return { size: s, lines: wrapText(text, o.maxWidth, s, measure).slice(0, o.maxLines), overflow: true };
+}
+
+const MIN_EMERGENCY_SIZE = 4;
 
 /**
  * Like fitText but for paragraphs that are meant to wrap (descriptions): wraps at the design size,
@@ -131,7 +156,7 @@ export function fitParagraph(text: string, measure: Measure, o: FitOptions): Fit
     const tallOk = o.maxHeight === undefined || lines.length * s * o.lineHeight <= o.maxHeight + 0.01;
     if (lines.length <= o.maxLines && tallOk && lines.every((l) => measure(l, s) <= o.maxWidth + 0.01)) return { size: s, lines, overflow: false };
   }
-  return { size: o.minSize, lines: wrapText(text, o.maxWidth, o.minSize, measure), overflow: true };
+  return lastResort(text, measure, o);
 }
 
 export const NAME_MAX_LENGTH = 80;

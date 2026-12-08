@@ -41,7 +41,8 @@ describe('wording', () => {
 describe('fitting', () => {
   it('wraps greedily per paragraph and keeps hard breaks', () => {
     expect(wrapText('aa bb cc\ndd', 5, 2, mono)).toEqual(['aa bb', 'cc', 'dd']);
-    expect(wrapText('superlongword x', 3, 2, mono)).toEqual(['superlongword', 'x']);
+    // A word wider than the box is broken between characters instead of running out of it.
+    expect(wrapText('superlongword x', 3, 2, mono)).toEqual(['sup', 'erl', 'ong', 'wor', 'd x']);
   });
 
   it('keeps a short name at full size on one line', () => {
@@ -68,7 +69,21 @@ describe('fitting', () => {
   it('respects the height budget and reports overflow when nothing fits', () => {
     const r = fitText('a b c d e f g h', mono, { maxWidth: 10, size: 20, minSize: 18, maxLines: 2, maxHeight: 30, lineHeight: 1.2 });
     expect(r.overflow).toBe(true);
-    expect(r.size).toBe(18);
+    expect(r.size).toBeLessThan(18);
+    expect(r.lines.length).toBeLessThanOrEqual(2);
+  });
+
+  it('an 80-character input always ends up inside its box, even as a single word', () => {
+    const scaled: Measure = (t, size) => t.length * size * 0.6;
+    const o = { maxWidth: 320, size: 45.5, minSize: 24, maxLines: 2, maxHeight: 66, lineHeight: 1.02 };
+    for (const text of ['A'.repeat(80), 'Nama Sangat Panjang '.repeat(4).trim().slice(0, 80)]) {
+      for (const r of [fitText(text, scaled, o), fitParagraph(text, scaled, o)]) {
+        expect(r.lines.length).toBeLessThanOrEqual(o.maxLines);
+        expect(r.lines.length * r.size * o.lineHeight).toBeLessThanOrEqual(o.maxHeight + 0.01);
+        r.lines.forEach((l) => expect(scaled(l, r.size)).toBeLessThanOrEqual(o.maxWidth + 0.01));
+        expect(r.lines.join('').replace(/ /g, '')).toBe(text.replace(/ /g, ''));
+      }
+    }
   });
 
   it('paragraphs wrap at full size and shrink only when too tall', () => {

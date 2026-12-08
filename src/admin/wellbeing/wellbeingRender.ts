@@ -37,9 +37,13 @@ interface TextBlock {
   /** Box left edge and width (Canva px). For centred text the line is centred in this box. */
   left: number;
   width: number;
-  /** Top of the first line box, or the vertical centre of the block when `anchor` is 'middle'. */
+  /** Top of the Canva text box. */
   top: number;
+  /** First-line baseline in the Canva export at `size` (read from the template's PDF export). */
+  baseline: number;
+  /** 'top': the box grows downwards like in Canva (paragraphs). 'middle': a shrunk or wrapped name stays centred on the original line. */
   anchor?: 'top' | 'middle';
+  /** Line pitch in em, as measured between baselines in the Canva export. */
   lineHeight: number;
   /** Letter spacing in em. */
   letterSpacing?: number;
@@ -83,11 +87,11 @@ export function buildLayout(i: WellbeingInput): Layout {
         background: 'condolence-bg.webp',
         texts: [
           { text: cleanName(i.parentName), font: 'spartan', size: 26.96, minSize: 17, color: '#ffffff', opacity: 0.85, align: 'center', left: 119.82, width: 554.06,
-            top: 226.36 + (26.96 * 1.4) / 2, anchor: 'middle', lineHeight: 1.25, letterSpacing: 0.07, maxLines: 2, maxHeight: 52, mode: 'name' },
+            top: 226.36, baseline: 250.0, anchor: 'middle', lineHeight: 1.25, letterSpacing: 0.07, maxLines: 2, maxHeight: 52, mode: 'name' },
           { text: condolenceDescription(g, i.employee || '', i.department || ''), font: 'glacial', size: 15.1, minSize: 10.5, color: '#ffffff', opacity: 0.85, align: 'center',
-            left: 111.41, width: 570.88, top: 281.97, lineHeight: 1.4, maxLines: 3, maxHeight: 15.1 * 1.4 * 3 + 0.5, mode: 'name' },
+            left: 111.41, width: 570.88, top: 281.97, baseline: 295.51, lineHeight: 20.986 / 15.1, maxLines: 3, maxHeight: 15.1 * 1.4 * 3 + 0.5, mode: 'name' },
           { text: condolencePrayer(g), font: 'glacial', size: 13.76, minSize: 10, color: '#ffffff', opacity: 0.85, align: 'center', left: 165.94, width: 461.81,
-            top: 365.95, lineHeight: 1.4, letterSpacing: 0.063, maxLines: 6, maxHeight: 112, mode: 'paragraph' }
+            top: 365.95, baseline: 378.57, lineHeight: 18.987 / 13.76, letterSpacing: 0.05, maxLines: 6, maxHeight: 112, mode: 'paragraph' }
         ]
       };
     }
@@ -96,9 +100,9 @@ export function buildLayout(i: WellbeingInput): Layout {
         background: 'wedding-bg.webp', foreground: 'wedding-fg.webp', photo: WEDDING_SLOT,
         texts: [
           { text: cleanName(i.employee), font: 'cormorant', size: 29.73, minSize: 19, color: '#bd4f83', align: 'center', left: 562.6 - 170, width: 340,
-            top: 202.23 + (29.73 * 0.9) / 2, anchor: 'middle', lineHeight: 0.95, maxLines: 2, maxHeight: 46, mode: 'name' },
+            top: 202.23, baseline: 228.829, anchor: 'middle', lineHeight: 0.95, maxLines: 2, maxHeight: 46, mode: 'name' },
           { text: cleanName(i.spouse), font: 'cormorant', size: 29.73, minSize: 19, color: '#bd4f83', align: 'center', left: 562.6 - 170, width: 340,
-            top: 307.51 + (29.73 * 0.9) / 2, anchor: 'middle', lineHeight: 0.95, maxLines: 2, maxHeight: 46, mode: 'name' }
+            top: 307.51, baseline: 334.3, anchor: 'middle', lineHeight: 0.95, maxLines: 2, maxHeight: 46, mode: 'name' }
         ]
       };
     case 'baby': {
@@ -108,10 +112,10 @@ export function buildLayout(i: WellbeingInput): Layout {
         texts: [
           // Bottom of the name sits on the underline at y 236.8; long names shrink, never wrap.
           { text: cleanName(i.babyName), font: 'patrick', size: 22.38, minSize: 12, color: '#ba8233', align: 'center', left: 584 - 130, width: 260,
-            top: 209.16 + (22.38 * 1.2) / 2, anchor: 'middle', lineHeight: 1.2, maxLines: 1, mode: 'name', stroke: 0.55, uppercase: true },
-          // Mali is wider than Canva's "lulu": 13.1 px keeps the original line breaks; the line pitch stays 20.45 px.
-          { text: babyDescription(g, i.employee || ''), font: 'mali', size: 13.1, minSize: 10, color: '#475a66', align: 'center', left: 423.42, width: 321.12,
-            top: 262.74, lineHeight: 20.45 / 13.1, maxLines: 7, maxHeight: 132, mode: 'paragraph' }
+            top: 209.16, baseline: 232.235, anchor: 'middle', lineHeight: 1.2, maxLines: 1, mode: 'name', stroke: 0.55, uppercase: true },
+          // Mali is wider than Canva's "lulu": at 13.26 px both templates break their lines exactly like Canva; baselines and pitch (20.145 px) are Canva's.
+          { text: babyDescription(g, i.employee || ''), font: 'mali', size: 13.26, minSize: 10, color: '#475a66', align: 'center', left: 423.42, width: 321.12,
+            top: 262.74, baseline: 278.032, lineHeight: 20.145 / 13.26, maxLines: 7, maxHeight: 132, mode: 'paragraph' }
         ]
       };
     }
@@ -119,11 +123,11 @@ export function buildLayout(i: WellbeingInput): Layout {
       const dh = i.role === 'DH';
       const texts: TextBlock[] = [
         { text: cleanName(i.leaderName), font: 'spartan', size: 45.5, minSize: 24, color: '#fff2d5', align: 'left', left: dh ? 70.6 : 62.71, width: 320,
-          top: (dh ? 263.75 : 262.87) + (45.5 * 1.2) / 2, anchor: 'middle', lineHeight: 1.02, letterSpacing: -0.02, maxLines: 2, maxHeight: 66, mode: 'name' }
+          top: dh ? 263.75 : 262.87, baseline: dh ? 302.31 : 301.42, anchor: 'middle', lineHeight: 1.02, letterSpacing: -0.02, maxLines: 2, maxHeight: 66, mode: 'name' }
       ];
       if (dh) {
         texts.push({ text: cleanName(i.department), font: 'sauce', size: 17.83, minSize: 11, color: '#ffffff', align: 'left', left: 81.58, width: 322,
-          top: 368.14, lineHeight: 1.15, letterSpacing: -0.02, maxLines: 2, maxHeight: 36, mode: 'name' });
+          top: 368.14, baseline: 385.48, lineHeight: 1.15, letterSpacing: -0.02, maxLines: 2, maxHeight: 36, mode: 'name' });
       }
       return { background: dh ? 'birthday-dh-bg.webp' : 'birthday-gh-bg.webp', foreground: dh ? 'birthday-dh-fg.webp' : 'birthday-gh-fg.webp', photo: BIRTHDAY_SLOT, texts };
     }
@@ -200,6 +204,8 @@ type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
 function setFont(ctx: Ctx, b: TextBlock, size: number) {
   ctx.font = fontString(b.font, size);
+  // Canva lays text out without kerning (advance widths + letter spacing only).
+  if ('fontKerning' in ctx) ctx.fontKerning = 'none';
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${(b.letterSpacing || 0) * size}px`;
 }
 
@@ -239,28 +245,58 @@ function drawText(ctx: Ctx, b: TextBlock) {
   const fit = b.mode === 'name' ? fitText(text, measure, opts) : fitParagraph(text, measure, opts);
 
   setFont(ctx, b, fit.size);
-  const m = ctx.measureText('Hg');
-  const asc = m.fontBoundingBoxAscent ?? fit.size * 0.8;
-  const desc = m.fontBoundingBoxDescent ?? fit.size * 0.2;
   const lh = fit.size * b.lineHeight;
-  const blockH = lh * fit.lines.length;
-  const top = b.anchor === 'middle' ? b.top - blockH / 2 : b.top;
+  // At full size the first baseline is exactly Canva's. A shrunk name keeps its optical centre
+  // (about 0.35 em above the baseline) and a wrapped name is centred on the original line; a
+  // paragraph keeps the box top, as Canva does.
+  const first = b.anchor === 'middle'
+    ? b.baseline + 0.35 * (fit.size - b.size) - ((fit.lines.length - 1) * lh) / 2
+    : b.top + ((b.baseline - b.top) * fit.size) / b.size;
 
-  ctx.save();
-  ctx.globalAlpha = b.opacity ?? 1;
-  ctx.fillStyle = b.color;
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = b.align === 'center' ? 'center' : 'left';
-  if (b.stroke) { ctx.strokeStyle = b.color; ctx.lineWidth = b.stroke; ctx.lineJoin = 'round'; }
+  // Text is drawn on a 3x offscreen canvas and scaled down. Canva's export draws glyph outlines
+  // without the platform's font smoothing (which thickens canvas text, notably on macOS); the
+  // supersampled result matches its stroke weight and is the same on every device.
+  const F = SUPERSAMPLE;
+  const scale = ctx.getTransform().a || 1;
+  const pad = fit.size * 0.6 + (b.stroke || 0);
+  const bx = b.left - pad;
+  const by = first - fit.size * 1.25;
+  const bw = b.width + pad * 2;
+  const bh = (fit.lines.length - 1) * lh + fit.size * 1.75;
+  const pw = Math.ceil(bw * scale * F);
+  const ph = Math.ceil(bh * scale * F);
+  const off = makeCanvas(pw, ph);
+  const o = off.getContext('2d') as Ctx | null;
+  if (!o) return;
+  o.setTransform(scale * F, 0, 0, scale * F, -bx * scale * F, -by * scale * F);
+  setFont(o, b, fit.size);
+  o.fillStyle = b.color;
+  o.textBaseline = 'alphabetic';
+  o.textAlign = b.align === 'center' ? 'center' : 'left';
+  if (b.stroke) { o.strokeStyle = b.color; o.lineWidth = b.stroke; o.lineJoin = 'round'; }
   const x = b.align === 'center' ? b.left + b.width / 2 : b.left;
   fit.lines.forEach((line, n) => {
-    const baseline = top + n * lh + (lh - (asc + desc)) / 2 + asc;
+    const baseline = first + n * lh;
     // Canvas adds letter spacing after the last glyph too; shift centred lines back by half of it.
     const lsShift = b.align === 'center' ? ((b.letterSpacing || 0) * fit.size) / 2 : 0;
-    if (b.stroke) ctx.strokeText(line, x + lsShift, baseline);
-    ctx.fillText(line, x + lsShift, baseline);
+    if (b.stroke) o.strokeText(line, x + lsShift, baseline);
+    o.fillText(line, x + lsShift, baseline);
   });
+  ctx.save();
+  ctx.globalAlpha = b.opacity ?? 1;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off as CanvasImageSource, bx, by, pw / (scale * F), ph / (scale * F));
   ctx.restore();
+}
+
+const SUPERSAMPLE = 3;
+
+function makeCanvas(w: number, h: number): HTMLCanvasElement | OffscreenCanvas {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
 }
 
 export interface RenderOptions {
