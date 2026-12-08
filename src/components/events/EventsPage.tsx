@@ -10,6 +10,7 @@ import { formatWibEventRange, isEventPassed, formatDeadlineWib, getDeadlineStatu
 import { getUnifiedEventAttendees } from '../../utils/quotaUtils';
 import { Button, Card, Chip, Container, Dialog, EmptyState, SectionHeader, Segmented, cn } from '../../ui';
 import PrivacyHint from '../privacy/PrivacyHint';
+import { downloadIcs, googleCalendarUrl } from './calendarExport';
 
 type AppItem = Record<string, any>;
 const EVENTS_PER_PAGE = 8;
@@ -21,56 +22,6 @@ function connectedFormOf(forms: AppItem[], evt: AppItem): AppItem | undefined {
     const evtId = f.eventId || f.fields?.[0]?._eventId;
     return Boolean(isConn) && String(evtId) === String(evt.id);
   });
-}
-
-// Calendar export (unchanged behaviour from the previous page)
-function calendarDates(evt: AppItem) {
-  const defaultIso = new Date().toISOString().slice(0, 10);
-  const sRaw = (evt.startDate || defaultIso).replace(/-/g, '');
-  const eDateObj = new Date(evt.endDate || evt.startDate || defaultIso);
-  eDateObj.setDate(eDateObj.getDate() + 1);
-  const eRaw = eDateObj.toISOString().split('T')[0].replace(/-/g, '');
-  return { sRaw, eRaw };
-}
-
-function downloadIcs(evt: AppItem) {
-  const { sRaw, eRaw } = calendarDates(evt);
-  const icsContent = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//CNT IT APD Bank Mandiri//ID',
-    'BEGIN:VEVENT',
-    `UID:${evt.id}@cntitapd.netlify.app`,
-    `DTSTAMP:${sRaw}T010000Z`,
-    `DTSTART;VALUE=DATE:${sRaw}`,
-    `DTEND;VALUE=DATE:${eRaw}`,
-    `SUMMARY:${evt.title} - CNT IT APD`,
-    `DESCRIPTION:${(evt.description || '').replace(/\n/g, '\\n')}`,
-    `LOCATION:${evt.location || 'Plaza Mandiri'}`,
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].join('\r\n');
-  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `${String(evt.title).replace(/\s+/g, '_')}.ics`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
-function googleCalendarUrl(evt: AppItem) {
-  const { sRaw, eRaw } = calendarDates(evt);
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: `${evt.title} (CNT IT APD)`,
-    dates: `${sRaw}/${eRaw}`,
-    details: evt.description || '',
-    location: evt.location || 'Plaza Mandiri'
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
 const fieldClass = 'w-full min-h-11 rounded-xl border border-field-line bg-field px-4 text-[0.95rem] text-ink';
@@ -470,7 +421,7 @@ export default function EventsPage(props: AppItem) {
               )}
 
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" onClick={() => downloadIcs(evt)} icon={<Download size={14} aria-hidden="true" />}>Simpan ke Outlook (.ics)</Button>
+                <Button variant="secondary" size="sm" onClick={() => downloadIcs(evt)} icon={<Download size={14} aria-hidden="true" />} title="File kalender (.ics) dengan pengingat H-1 dan 1 jam sebelum acara">Simpan ke Outlook (.ics)</Button>
                 <a href={googleCalendarUrl(evt)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-[0.82rem] font-bold text-ink">
                   <ExternalLink size={14} aria-hidden="true" />Google Calendar
                 </a>

@@ -72,6 +72,9 @@ import {
 import { formatDeadlineWib, isEventPassed } from './utils/dateUtils';
 import { getDivisionLead } from './utils/memberQuotaUtils';
 import { deriveRegistrationCounts } from './utils/quotaUtils';
+import { useTrackPageView } from './lib/analytics';
+import { buildPageMeta, useDocumentMeta } from './lib/seo';
+import OfflineNotice from './components/layout/OfflineNotice';
 
 const EMPTY_ROLE_QUOTAS = {};
 
@@ -1082,6 +1085,14 @@ export default function App() {
           : (isPageVisible(currentTab)
               ? (currentTab === 'program' ? 'event' : currentTab === 'oprec' ? 'form' : currentTab)
               : visiblePublicPages[0]));
+  // Privacy-friendly visit counts; admins browsing the site are not counted
+  useTrackPageView(effectiveTab, { enabled: adminSession.status === 'signedOut' });
+  // Per-page title, description, canonical URL, Open Graph and structured data (same as Bapekkris)
+  const seoEvent = activeEventIdFromUrl ? events.find(e => e.id === activeEventIdFromUrl && e.isPublic === true) : null;
+  const seoForm = activeFormIdFromUrl ? forms.find(f => f.id === activeFormIdFromUrl) : null;
+  const seoGallery = activeGalleryIdFromUrl ? galleries.find(g => g.id === activeGalleryIdFromUrl) : null;
+  const upcomingPublicEvents = useMemo(() => events.filter(e => e.isPublic === true && e.status !== 'Completed'), [events]);
+  useDocumentMeta(buildPageMeta(effectiveTab, { event: seoEvent, form: seoForm, gallery: seoGallery, events: upcomingPublicEvents }));
 
   return (
     <AppNavigationContext.Provider value={navigateTo}>
@@ -1102,6 +1113,7 @@ export default function App() {
           onOpenQuickSearch={() => setIsQuickSearchOpen(true)}
         />
       )}
+      <OfflineNotice />
 
       {/* LIVE ANNOUNCEMENT / TOP RUNNING BANNER */}
       {announcementBar?.isActive && !isBannerDismissed && effectiveTab !== 'admin' && effectiveTab !== 'all-hidden' && (

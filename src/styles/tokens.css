@@ -8,6 +8,15 @@
  * unless noted.
  */
 
+/* Self-hosted (as in Bapekkris): no request to Google Fonts; OFL licence in public/fonts/LICENSE.txt. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-wght.woff2') format('woff2');
+}
+
 :root {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;

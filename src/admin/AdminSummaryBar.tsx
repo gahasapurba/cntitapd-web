@@ -94,8 +94,8 @@ export default function AdminSummaryBar() {
           { label: 'Kudos & aspirasi', value: `${kudosList.length} · ${aspirasiList.length}`, unit: 'kudos · ide', accent: 'border-t-loyal',
             detail: pendingKudos ? `${pendingKudos} menunggu tinjauan · Terbanyak: ${topKudosRecipient}` : `Terbanyak: ${topKudosRecipient}` }
         ];
-        return (
-          <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        const tileList = (
+          <>
             {tiles.map((t, i) => (
               <div key={t.label} className={`flex min-w-0 flex-col gap-1 rounded-[20px] border border-line border-t-4 bg-surface p-4 ${t.accent} ${i === 0 ? 'col-span-2 md:col-span-1' : ''}`}>
                 <p className="m-0 text-[0.74rem] font-bold uppercase tracking-[0.06em] text-muted">{t.label}</p>
@@ -105,7 +105,21 @@ export default function AdminSummaryBar() {
                 <p className="m-0 line-clamp-3 text-[0.8rem] leading-snug text-muted" title={t.detail}>{t.detail}</p>
               </div>
             ))}
-          </section>
+          </>
+        );
+        return (
+          <>
+            {/* Desktop: always visible. Phones and tablets: folded so each tab's content starts near the top (as in Bapekkris). */}
+            <section aria-label={`Ringkasan periode ${tenureLabel}`} className="hidden grid-cols-3 gap-3 lg:grid xl:grid-cols-5">{tileList}</section>
+            <details data-admin-summary-fold className="group rounded-[20px] border border-line bg-surface lg:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[0.92rem] font-extrabold text-ink [&::-webkit-details-marker]:hidden">
+                <span>Ringkasan periode {tenureLabel}</span>
+                <span className="text-[0.82rem] font-bold text-navy-ink group-open:hidden">Tampilkan</span>
+                <span className="hidden text-[0.82rem] font-bold text-navy-ink group-open:inline">Sembunyikan</span>
+              </summary>
+              <div className="grid grid-cols-2 gap-3 border-t border-line p-3 md:grid-cols-3">{tileList}</div>
+            </details>
+          </>
         );
       })()}
     </>

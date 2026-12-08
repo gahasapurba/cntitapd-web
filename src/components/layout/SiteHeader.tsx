@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ClipboardList, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { getDeadlineStatus } from '../../utils/dateUtils';
 import { AkhlakBand, cn } from '../../ui';
+import { APD_LOGO, logoFor } from '../../lib/brandLogos';
 
 type AppItem = Record<string, any>;
 
@@ -124,7 +125,7 @@ export default function SiteHeader({
       <div className="mx-auto flex h-[68px] w-full max-w-[1440px] items-center gap-4 px-4 sm:px-6">
         <button type="button" onClick={goHome} className="flex shrink-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0">
           <img
-            src={isDark ? '/assets/apd-logo-white.png' : '/assets/CNT_IT_APD_LOGO_SUITE/main-apd-delivery-horizontal-logo.png'}
+            {...logoFor(APD_LOGO, isDark)}
             alt=""
             className="h-8 w-auto"
           />

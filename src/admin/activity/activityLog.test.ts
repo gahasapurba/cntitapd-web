@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldLabel, filterActivity, groupByWibDay, wibDayKey } from './activityLog';
+import { detailRows, fieldLabel, filterActivity, formatLogValue, groupByWibDay, rangeStart, wibDayKey } from './activityLog';
 import type { ActivityEntry } from '../../lib/supabase';
 
 const e = (id: number, createdAt: string, extra: Partial<ActivityEntry> = {}): ActivityEntry =>
@@ -26,5 +26,21 @@ describe('activity log helpers', () => {
   });
   it('names fields in Indonesian, falling back to spaced column names', () => {
     expect([fieldLabel('title'), fieldLabel('draw_excluded'), fieldLabel('hero_headline')]).toEqual(['judul', 'pengecualian undian', 'hero headline']);
+  });
+  it('builds before/after rows: changed columns on update, filled columns on insert/delete', () => {
+    expect(detailRows({ action: 'update', changedFields: ['title'] }, { oldData: { title: 'Lama' }, newData: { title: 'Baru' } }))
+      .toEqual([{ column: 'title', before: 'Lama', after: 'Baru' }]);
+    expect(detailRows({ action: 'insert', changedFields: [] }, { oldData: null, newData: { id: 'x', title: 'A', note: '', photos: [], updated_at: 't' } }))
+      .toEqual([{ column: 'id', after: 'x' }, { column: 'title', after: 'A' }]);
+    expect(detailRows({ action: 'delete', changedFields: [] }, { oldData: { id: 'y' }, newData: null })).toEqual([{ column: 'id', before: 'y' }]);
+    expect(detailRows({ action: 'update', changedFields: ['title'] }, { oldData: null, newData: null })).toEqual([{ column: 'title', before: undefined, after: undefined }]);
+  });
+  it('formats values and range starts', () => {
+    expect(formatLogValue(null)).toBe('—');
+    expect(formatLogValue(true)).toBe('Ya');
+    expect(formatLogValue({ a: 1 })).toBe('{"a":1}');
+    expect(formatLogValue('x'.repeat(300))).toHaveLength(218);
+    expect(rangeStart(0)).toBeNull();
+    expect(rangeStart(1, Date.parse('2026-12-08T00:00:00Z'))).toBe('2026-12-07T00:00:00.000Z');
   });
 });

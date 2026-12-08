@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, HelpCircle, Search } from 'lucide-react';
 import { Button, Card, Container, EmptyState, Eyebrow, SectionHeader, cn } from '../../ui';
 import PrivacyHint from '../privacy/PrivacyHint';
+import { orderFaqs } from '../../admin/faq/faqOrder';
 
 type AppItem = Record<string, any>;
 
@@ -14,7 +15,7 @@ interface FaqPageProps {
 }
 
 export default function FaqPage({ faqs, onSubmitFaqQuestion }: FaqPageProps) {
-  const published = useMemo(() => faqs.filter((f) => f.isPublished !== false), [faqs]);
+  const published = useMemo(() => orderFaqs(faqs).filter((f) => f.isPublished !== false), [faqs]);
   const categories = useMemo(() => ['Semua', ...Array.from(new Set(published.map((f) => f.category || 'Umum')))], [published]);
   const [category, setCategory] = useState('Semua');
   const [query, setQuery] = useState('');

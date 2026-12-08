@@ -2,7 +2,7 @@ import { ShieldCheck } from 'lucide-react';
 import { ButtonLink, Card, Container, Notice, SectionHeader } from '../../ui';
 
 /** Date this notice takes effect; change it (and the text) together whenever the processing changes. */
-export const PRIVACY_EFFECTIVE_DATE = '3 Desember 2026';
+export const PRIVACY_EFFECTIVE_DATE = '8 Desember 2026';
 
 const COLLECTED: { feature: string; data: string; visibility: string }[] = [
   {
@@ -92,6 +92,8 @@ export default function PrivacyPage() {
             <strong>Data teknis.</strong> Situs ini tidak memakai cookie pelacak atau iklan. Peramban Anda menyimpan pilihan tema,
             ID perangkat acak (untuk membatasi satu apresiasi kudos dan satu jawaban survei per perangkat), dan sesi login admin.
             Untuk mencegah spam, server menyimpan sidik acak (hash) dari alamat IP dan tanggal selama 24 jam; alamat IP aslinya tidak disimpan.
+            Untuk statistik pengunjung, server hanya menambah <strong>jumlah kunjungan per halaman per hari</strong> (satu kali per halaman
+            per sesi peramban); tidak ada cookie, alamat IP, atau penanda pengunjung yang disimpan.
           </p>
         </Section>
 
@@ -122,7 +124,8 @@ export default function PrivacyPage() {
             <li>Situs disajikan melalui Netlify. Semua koneksi memakai HTTPS.</li>
             <li>
               Akses ke data peserta dibatasi di tingkat database: hanya admin yang login dengan peran yang sesuai yang dapat membaca isian,
-              RSVP, dan lampiran. Setiap perubahan oleh admin tercatat di log aktivitas.
+              RSVP, dan lampiran. Setiap perubahan oleh admin tercatat di log aktivitas, termasuk nilai sebelum dan sesudah perubahan
+              (misalnya isian pendaftaran yang dikoreksi admin); log ini hanya bisa dibaca super admin.
             </li>
             <li>Backup harian dienkripsi (AES-256) dan terhapus otomatis setelah 30 hari.</li>
           </ul>

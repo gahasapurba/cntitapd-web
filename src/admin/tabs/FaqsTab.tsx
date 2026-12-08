@@ -1,4 +1,5 @@
-import { Edit2, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Edit2, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { moveFaq, orderFaqs } from '../faq/faqOrder';
 import { formatLastUpdatedWib, formatWibTimestamp } from '../../utils/dateUtils';
 import { Button, Pagination } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
@@ -14,7 +15,8 @@ export default function FaqsTab() {
   } = useAdminPortal();
   if (activeTab !== 'faqs') return null;
 
-  const filtered = faqs.filter((f: any) => {
+  const ordered = orderFaqs(faqs as any[]);
+  const filtered = ordered.filter((f: any) => {
     const q = faqSearchQuery.trim().toLowerCase();
     const matchesSearch = !q || (f.question || '').toLowerCase().includes(q) || (f.answer || '').toLowerCase().includes(q);
     return matchesSearch && (faqCatFilter === 'all' || f.category === faqCatFilter);
@@ -23,10 +25,11 @@ export default function FaqsTab() {
   const page = Math.min(Math.max(1, adminFaqPage), totalPages);
   const items = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const err = (k: string) => formErrors?.[k] || null;
+  const move = (f: any, dir: -1 | 1) => moveFaq(ordered, filtered, f, dir).forEach((changed) => onUpdateFaq && onUpdateFaq(changed));
 
   return (
     <AdminPanel id="admin-faqs" title="Pertanyaan umum (FAQ)"
-      description="Pertanyaan seputar kegiatan, operasional, aspirasi, dan pendaftaran. Pertanyaan dari pengunjung masuk sebagai draf dan tampil setelah dijawab.">
+      description="Pertanyaan seputar kegiatan, operasional, aspirasi, dan pendaftaran. Pertanyaan dari pengunjung masuk sebagai draf dan tampil setelah dijawab. Urutan di daftar ini sama dengan urutan di halaman FAQ; pakai tombol panah untuk mengubahnya.">
       <AdminFormBox title="Tambah pertanyaan" onSubmit={handleCreateFaq}>
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <AdminField id="admin-faq-category" label="Kategori" required error={err('faqCategory')}>
@@ -65,6 +68,8 @@ export default function FaqsTab() {
               const published = f.isPublished !== false;
               return (
                 <AdminRow key={f.id} muted={!published} actions={<>
+                  <RowAction onClick={() => move(f, -1)} disabled={filtered.indexOf(f) === 0} icon={<ArrowUp size={14} aria-hidden="true" />} label={`Naikkan urutan: ${f.question}`}>Naikkan</RowAction>
+                  <RowAction onClick={() => move(f, 1)} disabled={filtered.indexOf(f) === filtered.length - 1} icon={<ArrowDown size={14} aria-hidden="true" />} label={`Turunkan urutan: ${f.question}`}>Turunkan</RowAction>
                   <RowAction onClick={() => onUpdateFaq && onUpdateFaq({ ...f, isPublished: !published })}
                     icon={published ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}>
                     {published ? 'Sembunyikan' : 'Tampilkan'}

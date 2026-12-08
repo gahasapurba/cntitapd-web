@@ -1417,9 +1417,12 @@ export interface ActivityEntry {
   changedFields: string[];
 }
 
-/** Newest first, `limit` rows starting after the `offset` newest. */
-export async function fetchActivityLog(offset = 0, limit = 500): Promise<ActivityEntry[]> {
-  const { data, error } = await dynamicDb.from('admin_activity_log').select('*').order('id', { ascending: false }).range(offset, offset + limit - 1);
+/** Newest first, `limit` rows starting after the `offset` newest; `since` (ISO time) limits the range. */
+export async function fetchActivityLog(offset = 0, limit = 500, since: string | null = null): Promise<ActivityEntry[]> {
+  // The before/after values are read per entry (fetchActivityDetail) so the list stays light.
+  let query = dynamicDb.from('admin_activity_log').select('id, created_at, actor_email, action, table_name, row_id, label, changed_fields');
+  if (since) query = query.gte('created_at', since);
+  const { data, error } = await query.order('id', { ascending: false }).range(offset, offset + limit - 1);
   if (error) throw new Error(`Gagal memuat log aktivitas: ${error.message}`);
   return (data || []).map((r: Record<string, any>) => ({
     id: Number(r.id),
@@ -1431,6 +1434,15 @@ export async function fetchActivityLog(offset = 0, limit = 500): Promise<Activit
     label: r.label || '',
     changedFields: Array.isArray(r.changed_fields) ? r.changed_fields : []
   }));
+}
+
+export interface ActivityDetail { oldData: Record<string, unknown> | null; newData: Record<string, unknown> | null }
+
+/** Before/after values of one entry (null for entries logged before values were stored, 8 Dec 2026). */
+export async function fetchActivityDetail(id: number): Promise<ActivityDetail> {
+  const { data, error } = await dynamicDb.from('admin_activity_log').select('old_data, new_data').eq('id', id).maybeSingle();
+  if (error) throw new Error(`Gagal memuat rincian perubahan: ${error.message}`);
+  return { oldData: (data as any)?.old_data ?? null, newData: (data as any)?.new_data ?? null };
 }
 
 // ============================================================================

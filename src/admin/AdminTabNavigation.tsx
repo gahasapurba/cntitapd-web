@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Activity, BarChart3, Building2, CalendarDays, History, CalendarRange, ClipboardList, Download, Eye, FileCheck2, Heart, Image as ImageIcon, Layers, Menu, MessageSquare,
-  HeartHandshake, Shield, ShieldCheck, Users, type LucideIcon
+  HeartHandshake, LineChart, Shield, ShieldCheck, Users, type LucideIcon
 } from 'lucide-react';
 import { Dialog, cn } from '../ui';
 import { DIVISION_ADMIN_TABS } from './adminShared';
@@ -37,7 +37,11 @@ function useTabGroups(): { title: string; items: TabItem[] }[] {
       { id: 'pulse', label: 'Pulse survey', icon: Activity },
       { id: 'visibility', label: 'Visibilitas halaman', icon: Eye }
     ] },
-    { title: 'Sistem', items: [{ id: 'admins', label: 'Kelola admin', icon: ShieldCheck }, { id: 'activity', label: 'Log aktivitas', icon: History }] }
+    { title: 'Sistem', items: [
+      { id: 'visitors', label: 'Statistik pengunjung', icon: LineChart },
+      { id: 'activity', label: 'Log aktivitas', icon: History },
+      { id: 'admins', label: 'Kelola admin', icon: ShieldCheck }
+    ] }
   ];
   return groups
     .map((g) => ({ ...g, items: g.items.filter((t) => isSuperAdmin || DIVISION_ADMIN_TABS.includes(t.id)) }))

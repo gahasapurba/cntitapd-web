@@ -41,3 +41,39 @@ export function groupByWibDay(list: ActivityEntry[]): { day: string; items: Acti
   }
   return groups;
 }
+
+/** Time ranges offered by the log (days; 0 = all time). */
+export const ACTIVITY_RANGES = [
+  { days: 1, label: '24 jam terakhir' }, { days: 7, label: '7 hari terakhir' }, { days: 30, label: '30 hari terakhir' },
+  { days: 90, label: '90 hari terakhir' }, { days: 0, label: 'Semua waktu' }
+] as const;
+
+/** ISO start of a range, or null for all time. */
+export function rangeStart(days: number, now = Date.now()): string | null {
+  return days > 0 ? new Date(now - days * 86_400_000).toISOString() : null;
+}
+
+/** Columns that only add noise to a change summary. */
+const HIDDEN_COLUMNS = new Set(['updated_at', 'created_at']);
+
+/** A logged value as short readable text. */
+export function formatLogValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Ya' : 'Tidak';
+  if (Array.isArray(value) && value.length === 0) return '—';
+  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return text.length > 220 ? `${text.slice(0, 217)}…` : text;
+}
+
+export interface DetailRow { column: string; before?: unknown; after?: unknown }
+
+/** Rows of the before/after table: changed columns for an update, filled columns for an insert/delete. */
+export function detailRows(entry: Pick<ActivityEntry, 'action' | 'changedFields'>, detail: { oldData: Record<string, unknown> | null; newData: Record<string, unknown> | null }): DetailRow[] {
+  if (entry.action === 'update') {
+    return entry.changedFields.map((column) => ({ column, before: detail.oldData?.[column], after: detail.newData?.[column] }));
+  }
+  const source = (entry.action === 'insert' ? detail.newData : detail.oldData) || {};
+  return Object.entries(source)
+    .filter(([c, v]) => !HIDDEN_COLUMNS.has(c) && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0))
+    .map(([column, value]) => (entry.action === 'insert' ? { column, after: value } : { column, before: value }));
+}

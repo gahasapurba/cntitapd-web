@@ -45,6 +45,13 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^6.2.0",
-    "vitest": "^5.1.2"
+    "vite-plugin-pwa": "^0.21.2",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.0"
+    }
   }
 }

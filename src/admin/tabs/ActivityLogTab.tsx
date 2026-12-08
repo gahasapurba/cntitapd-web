@@ -1,15 +1,54 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, History, RefreshCw } from 'lucide-react';
-import { fetchActivityLog, type ActivityEntry } from '../../lib/supabase';
+import { ChevronDown, ChevronUp, Download, History, RefreshCw } from 'lucide-react';
+import { fetchActivityDetail, fetchActivityLog, type ActivityDetail, type ActivityEntry } from '../../lib/supabase';
 import { Button, Notice, type ChipTone } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
 import { AdminEmpty, AdminListHeader, AdminPanel, AdminSearch, AdminSelect, StatusChip } from '../AdminUi';
-import { ACTION_LABELS, TABLE_LABELS, fieldLabel, filterActivity, groupByWibDay } from '../activity/activityLog';
+import { ACTION_LABELS, ACTIVITY_RANGES, TABLE_LABELS, detailRows, fieldLabel, filterActivity, formatLogValue, groupByWibDay, rangeStart } from '../activity/activityLog';
 
 const PAGE = 500;
 const ACTION_TONE: Record<ActivityEntry['action'], ChipTone> = { insert: 'success', update: 'navy', delete: 'danger' };
 const dayLabel = (day: string) => new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
 const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':');
+
+/** Before/after values of one entry, loaded when the row is expanded. */
+function EntryDetail({ entry }: { entry: ActivityEntry }) {
+  const [detail, setDetail] = useState<ActivityDetail | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetchActivityDetail(entry.id).then((d) => { if (alive) setDetail(d); }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [entry.id]);
+  if (failed) return <p role="alert" className="m-0 text-[0.84rem] text-danger">Rincian perubahan gagal dimuat.</p>;
+  if (!detail) return <p className="m-0 text-[0.84rem] text-muted">Memuat rincian…</p>;
+  if (!detail.oldData && !detail.newData) return <p className="m-0 text-[0.84rem] text-muted">Nilai tidak tersedia: catatan ini dibuat sebelum log menyimpan nilai (8 Des 2026).</p>;
+  const rows = detailRows(entry, detail);
+  if (!rows.length) return <p className="m-0 text-[0.84rem] text-muted">Tidak ada kolom berisi.</p>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-[0.82rem]">
+        <caption className="sr-only">Rincian perubahan {TABLE_LABELS[entry.table] || entry.table} {entry.label}</caption>
+        <thead>
+          <tr className="text-left text-[0.72rem] uppercase tracking-[0.06em] text-muted">
+            <th scope="col" className="w-40 pb-1.5 pr-3 font-bold">Kolom</th>
+            {entry.action !== 'insert' && <th scope="col" className="pb-1.5 pr-3 font-bold">{entry.action === 'update' ? 'Sebelum' : 'Data yang dihapus'}</th>}
+            {entry.action !== 'delete' && <th scope="col" className="pb-1.5 font-bold">{entry.action === 'update' ? 'Sesudah' : 'Data baru'}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.column} className="border-t border-line align-top">
+              <th scope="row" className="py-1.5 pr-3 text-left font-semibold text-muted">{fieldLabel(r.column)}</th>
+              {entry.action !== 'insert' && <td className="break-all py-1.5 pr-3 text-ink">{formatLogValue(r.before)}</td>}
+              {entry.action !== 'delete' && <td className="break-all py-1.5 text-ink">{formatLogValue(r.after)}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** Who changed what and when (super admins only). Entries are written by database triggers. */
 export default function ActivityLogTab() {
@@ -22,13 +61,15 @@ export default function ActivityLogTab() {
   const [action, setAction] = useState('all');
   const [actor, setActor] = useState('all');
   const [query, setQuery] = useState('');
+  const [days, setDays] = useState(30);
+  const [expanded, setExpanded] = useState<number | null>(null);
   const open = activeTab === 'activity' && isSuperAdmin;
 
   const load = useCallback(async (offset: number) => {
     setState('loading');
     setError('');
     try {
-      const rows = await fetchActivityLog(offset, PAGE);
+      const rows = await fetchActivityLog(offset, PAGE, rangeStart(days));
       setEntries((prev) => (offset === 0 ? rows : [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]));
       setHasMore(rows.length === PAGE);
       setState('idle');
@@ -36,7 +77,7 @@ export default function ActivityLogTab() {
       setError((err as Error).message);
       setState('error');
     }
-  }, []);
+  }, [days]);
   useEffect(() => { if (open) load(0); }, [open, load]);
 
   const actors = useMemo(() => [...new Set(entries.map((e) => e.actorEmail).filter(Boolean))].sort(), [entries]);
@@ -59,13 +100,16 @@ export default function ActivityLogTab() {
 
   return (
     <AdminPanel id="admin-activity" title="Log aktivitas"
-      description="Catatan otomatis setiap perubahan data oleh admin: siapa, kapan, dan bagian apa. Isi data pendaftar tidak dicatat. Log tidak bisa diubah atau dihapus dan disimpan selama satu tahun."
+      description="Catatan otomatis setiap perubahan data oleh admin: siapa, kapan, bagian apa, serta nilai sebelum dan sesudahnya (buka rincian di tiap catatan). Log tidak bisa diubah atau dihapus dan disimpan selama satu tahun."
       actions={<div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={() => load(0)} loading={state === 'loading'} icon={<RefreshCw size={15} aria-hidden="true" />}>Muat ulang</Button>
         <Button size="sm" variant="secondary" onClick={exportCsv} disabled={!filtered.length} icon={<Download size={15} aria-hidden="true" />}>Ekspor CSV</Button>
       </div>}>
       <AdminListHeader title={<span id="admin-activity-list" className="inline-flex items-center gap-2"><History size={17} aria-hidden="true" /> {filtered.length} dari {entries.length} catatan</span>}>
         <AdminSearch id="admin-activity-search" label="Cari di log aktivitas" value={query} placeholder="Cari data, ID, atau admin" onChange={setQuery} />
+        <AdminSelect id="admin-activity-range" label="Rentang waktu" value={String(days)} onChange={(v) => { setDays(Number(v)); setExpanded(null); }}>
+          {ACTIVITY_RANGES.map((r) => <option key={r.days} value={r.days}>{r.label}</option>)}
+        </AdminSelect>
         <AdminSelect id="admin-activity-table" label="Saring bagian" value={table} onChange={setTable}>
           <option value="all">Semua bagian</option>
           {Object.entries(TABLE_LABELS).sort((a, b) => a[1].localeCompare(b[1], 'id')).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -100,6 +144,13 @@ export default function ActivityLogTab() {
                     oleh {e.actorEmail || 'akun tanpa profil'}
                     {e.changedFields.length > 0 && <> · mengubah {e.changedFields.map(fieldLabel).join(', ')}</>}
                   </p>
+                  <button type="button" aria-expanded={expanded === e.id} aria-controls={`admin-activity-detail-${e.id}`}
+                    onClick={() => setExpanded(expanded === e.id ? null : e.id)}
+                    className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent p-0 [font:inherit] text-[0.8rem] font-bold text-navy-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+                    {expanded === e.id ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                    {expanded === e.id ? 'Tutup rincian' : 'Lihat rincian'}
+                  </button>
+                  {expanded === e.id && <div id={`admin-activity-detail-${e.id}`} className="mt-2 rounded-xl border border-line bg-subtle p-3"><EntryDetail entry={e} /></div>}
                 </div>
               </li>
             ))}

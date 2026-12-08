@@ -1,5 +1,5 @@
 import { safeImageSrc } from '../../utils/urlUtils';
-import { Edit2, MessageCircle, Plus, Trash2, Upload, UserRound } from 'lucide-react';
+import { Download, Edit2, MessageCircle, Plus, Trash2, Upload, UserRound } from 'lucide-react';
 import { LEVEL_OPTIONS, findMatchingRole, getCategoryFromLevel, getTenureRoles } from '../../utils/memberQuotaUtils';
 import { formatLastUpdatedWib } from '../../utils/dateUtils';
 import { formatWaPhone } from '../adminShared';
@@ -24,7 +24,7 @@ export default function MembersTab() {
     formErrors, handleCreateMember, handleDeleteMemberClick, handleMemberPhotoUpload, memDivisionId, memImage, memMotto, memName, memRole, memRoleId,
     memTenureId, memWhatsapp, members, roleQuotas, setAdminMemCatFilter, setAdminMemDivFilter, setAdminMemPage, setAdminMemSearch, setAdminMemTenureFilter,
     setEditingItem, setMemCategory, setMemDivisionId, setMemImage, setMemMotto, setMemName, setMemRole, setMemRoleId, setMemTenureId, setMemWhatsapp,
-    setPendingMemberPhoto, tenureRoles, tenures
+    setPendingMemberPhoto, showToast, tenureRoles, tenures
   } = useAdminPortal();
   if (activeTab !== 'members') return null;
 
@@ -89,9 +89,34 @@ export default function MembersTab() {
     return divObj && !roleName.toLowerCase().includes(divObj.name.toLowerCase()) ? `${roleName} · ${divObj.name}` : roleName;
   };
 
+  // Exports the members matching the current filters (WhatsApp included: admins only)
+  const exportCsv = () => {
+    const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['Nama', 'Jabatan', 'Divisi', 'Periode', 'WhatsApp', 'Motto', 'Tanggung jawab'].map(q).join(',');
+    const rows = filtered.map((m: any) => [
+      m.name,
+      (findMatchingRole(m, tenureRoles) as any)?.name || m.role || '',
+      divisions.find((d: any) => d.id === m.divisionId)?.name || '',
+      tenures.find((t: any) => t.id === m.tenureId)?.code || '',
+      m.whatsapp || '',
+      m.motto || '',
+      Array.isArray(m.responsibilities) ? m.responsibilities.join('; ') : (m.responsibilities || '')
+    ].map(q).join(','));
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + [header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `daftar_pengurus_cnt_it_apd_${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Berhasil mengunduh ${filtered.length} data pengurus.`);
+  };
+
   return (
     <AdminPanel id="admin-members" title={`Pengurus & anggota (${members.length})`}
-      description="Pembina, pimpinan, pimpro, dan anggota divisi pada bagan organisasi. Jabatan dan divisi mengikuti periode yang dipilih, dan kuota jabatan dicek saat menyimpan.">
+      description="Pembina, pimpinan, pimpro, dan anggota divisi pada bagan organisasi. Jabatan dan divisi mengikuti periode yang dipilih, dan kuota jabatan dicek saat menyimpan."
+      actions={filtered.length > 0 && <Button size="sm" variant="secondary" onClick={exportCsv} icon={<Download size={15} aria-hidden="true" />}>Ekspor CSV</Button>}>
       <AdminFormBox title="Tambah pengurus" onSubmit={handleCreateMember}>
         <div className="grid gap-4 md:grid-cols-2">
           <AdminField id="admin-mem-name" label="Nama lengkap" required error={err('memName')}>

@@ -5,6 +5,7 @@ import { getEventDirectUrl } from '../../utils/urlUtils';
 import { prepareWaShareImage, shareToWhatsApp } from '../../utils/shareWa';
 import { eventShare } from '../../utils/shareTargets';
 import { fetchEventAttendees } from '../../lib/supabase';
+import { sortEventsForList } from '../../utils/eventOrder';
 
 export function useProgram({
   events = [],
@@ -113,6 +114,12 @@ export function useProgram({
 
   const [eventNotFound, setEventNotFound] = useState(false);
   const [eventDraftHidden, setEventDraftHidden] = useState(false);
+
+  // Keep an open event modal in step with fresh data: a deep link can open it from the
+  // localStorage copy before the network refetch lands (old dates would close RSVP wrongly).
+  useEffect(() => {
+    setRsvpModalEvent((prev) => (prev ? (events.find((e) => e.id === prev.id) ?? prev) : prev));
+  }, [events]);
 
   // Handle initial event from direct deep link only once
   useEffect(() => {
@@ -265,7 +272,8 @@ export function useProgram({
     }
   }, [tenureFilter, activeTenure?.id, divisions]);
 
-  const filteredEvents = scopedEvents.filter((evt) => {
+  // Upcoming first (soonest first), then finished ones (most recent first), as in Bapekkris
+  const filteredEvents = sortEventsForList(scopedEvents).filter((evt) => {
     const matchesDiv = filterDiv === 'all' || evt.divisionId === filterDiv;
     const matchesTab = activeTab === 'all' || (activeTab === 'upcoming' && evt.status !== 'Completed');
     return matchesDiv && matchesTab;

@@ -2,9 +2,7 @@
   command = "npm run build"
   publish = "dist"
 
-[[edge_functions]]
-  function = "og-preview"
-  path = "/*"
+# Edge functions declare their own paths (export const config): og-preview on "/", sitemap on /sitemap.xml.
 
 # Reverse proxy for Supabase Storage to ensure same-origin downloads & avoid corporate CORS/firewall blocks
 [[redirects]]
@@ -31,4 +29,10 @@
     Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
     # Scripts only from this site (no inline/eval). Styles allow inline because html2canvas/jsPDF exports inject them.
     # Images may be any https URL (admins can paste external photo links); data/connect only to Supabase.
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' data: blob: https://xarcxbfgeoetyhpqsick.supabase.co wss://xarcxbfgeoetyhpqsick.supabase.co; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' data: blob: https://xarcxbfgeoetyhpqsick.supabase.co wss://xarcxbfgeoetyhpqsick.supabase.co; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests"
+
+# Self-hosted fonts never change under the same name (a new version gets a new file name)
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
