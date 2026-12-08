@@ -40,8 +40,8 @@ try {
   const groups = await page.evaluate(() => [...document.querySelectorAll('aside nav[aria-label="Menu admin"] > div > p')].map(p => p.textContent));
   check('sidebar groups the tabs', JSON.stringify(groups) === JSON.stringify(['Organisasi', 'Acara & formulir', 'Konten', 'Sistem']), JSON.stringify(groups));
   const tabCount = await page.evaluate(() => document.querySelectorAll('aside [data-admin-tab]').length);
-  check('super admin sees all 18 tabs', tabCount === 18, `(${tabCount})`);
-  const summary = await page.evaluate(() => document.querySelectorAll('section[aria-label="Ringkasan"] > div').length);
+  check('super admin sees all 19 tabs', tabCount === 19, `(${tabCount})`);
+  const summary = await page.evaluate(() => document.querySelectorAll('section[aria-label^="Ringkasan"] > div').length);
   check('summary shows 5 tiles', summary === 5, `(${summary})`);
 
   await page.click('aside [data-admin-tab="faqs"]');
@@ -329,7 +329,7 @@ try {
   }));
   check('activity: entries are grouped by WIB day, newest first', (act.days.length === 2 || act.days.length === 3) && act.rows.length === 5, JSON.stringify(act.days));
   check('activity: a row shows time, action, section, data, admin and changed fields in Indonesian',
-    /^\d\d:\d\d Ubah Acara · Townhall IT APD oleh admin\.uji@example\.invalid · mengubah status, judul$/.test(act.rows[0] || ''), JSON.stringify(act.rows[0]));
+    /^\d\d:\d\d Ubah Acara · Townhall IT APD oleh admin\.uji@example\.invalid · mengubah status, judul( Lihat rincian)?$/.test(act.rows[0] || ''), JSON.stringify(act.rows[0]));
   check('activity: field names are translated (draw exclusion)', act.rows.some(r => /mengubah pengecualian undian/.test(r)));
   await page.select('#admin-activity-action', 'delete');
   await sleep(200);
@@ -384,7 +384,7 @@ try {
   await m.page.click('[data-admin-menu-toggle]');
   await m.page.waitForSelector('[role=dialog] [data-admin-tab]', { timeout: 5000 }).catch(() => {});
   const inMenu = await m.page.evaluate(() => document.querySelectorAll('[role=dialog] [data-admin-tab]').length);
-  check('phone: menu opens with every tab', inMenu === 18, `(${inMenu})`);
+  check('phone: menu opens with every tab', inMenu === 19, `(${inMenu})`);
   await m.page.click('[role=dialog] [data-admin-tab="gallery"]');
   await sleep(500);
   const picked = await m.page.evaluate(() => ({ open: Boolean(document.querySelector('[role=dialog]')), label: document.querySelector('[data-admin-menu-toggle]')?.innerText }));

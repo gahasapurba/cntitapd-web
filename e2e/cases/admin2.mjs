@@ -781,7 +781,7 @@ export default [
     no: 36, admin: true, run: async (t) => {
       const ctx = await openTab(t, null);
       const { page } = ctx;
-      const tiles = await page.$$eval('section[aria-label="Ringkasan"] > div', (d) => d.map((x) => x.innerText.replace(/\s+/g, ' ')));
+      const tiles = await page.$$eval('section[aria-label^="Ringkasan"] > div', (d) => d.map((x) => x.innerText.replace(/\s+/g, ' ')));
       t.check(tiles.length >= 5, `kartu ringkasan: ${tiles.length}`);
       const active = (await anonGet('tenures?select=id&is_active=eq.true'))[0];
       const members = await anonGet(`members?select=id&tenure_id=eq.${active.id}`);

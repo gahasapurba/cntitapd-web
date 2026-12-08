@@ -51,11 +51,11 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
   // Synthetic activity log, newest first (the app orders by id desc): two WIB days, three actions, two admins.
   const day = 86400_000;
   const admin_activity_log = [
-    { id: 5, created_at: new Date(now - 600_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'events', row_id: eventId, label: 'Townhall IT APD', changed_fields: ['status', 'title'] },
+    { id: 5, created_at: new Date(now - 600_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'events', row_id: eventId, label: 'Townhall IT APD', changed_fields: ['status', 'title'], old_data: { status: 'Upcoming', title: 'Townhall Uji Lama' }, new_data: { status: 'Completed', title: 'Townhall IT APD' } },
     { id: 4, created_at: new Date(now - 1200_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'delete', table_name: 'kudos', row_id: 'kd-uji', label: 'Kudos untuk Rekan Uji', changed_fields: [] },
     { id: 3, created_at: new Date(now - 1800_000).toISOString(), actor_id: null, actor_email: 'divisi.uji@example.invalid', action: 'insert', table_name: 'members', row_id: 'mem-uji', label: 'Anggota Uji', changed_fields: [] },
     { id: 2, created_at: new Date(now - 2 * day).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'submissions', row_id: 'sub-uji-01', label: `Pendaftaran formulir ${formId}`, changed_fields: ['draw_excluded', 'draw_excluded_at'] },
-    { id: 1, created_at: new Date(now - 2 * day - 60_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'page_settings', row_id: 'kudos_moderation', label: 'Pengaturan kudos_moderation', changed_fields: ['value'] }
+    { id: 1, created_at: new Date(now - 2 * day - 60_000).toISOString(), actor_id: FAKE_USER.id, actor_email: FAKE_USER.email, action: 'update', table_name: 'page_settings', row_id: 'kudos_moderation', label: 'Pengaturan kudos_moderation', changed_fields: ['value'], old_data: null, new_data: null }
   ];
   // Synthetic pulse surveys: one open (12 answers: 6 in the first department, 2 in the second, 4 without),
   // one closed from last month (3 answers). Scores are fixed so the expected eNPS is known.
@@ -106,7 +106,7 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
     const table = m?.[1];
     const isRead = req.method() === 'GET' || req.method() === 'HEAD';
     const isRpc = path.startsWith('/rest/v1/rpc/');
-    const writeRpc = isRpc && /submit_|like_|pray_|check_in|undo_check|assign_|revoke_|delete_|reset_|draw/.test(path);
+    const writeRpc = isRpc && /submit_|like_|pray_|check_in|undo_check|assign_|revoke_|delete_|reset_|draw|track_/.test(path);
     if (path.startsWith('/storage/v1/object') && !isRead) {
       if (fakeWrites.includes('storage')) {
         const body = req.hasPostData() ? (await req.fetchPostData()) || '' : '';
@@ -137,6 +137,17 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
     if ((!isRead && !isRpc) || writeRpc) { blocked.push(`${req.method()} ${path.split('?')[0]}`); return req.abort(); }
     if (table === 'admin_profiles') {
       return json(req, [{ user_id: FAKE_USER.id, email: FAKE_USER.email, display_name: 'Admin Uji', role: 'super_admin', division_id: null, created_at: new Date().toISOString() }]);
+    }
+    if (table === 'admin_activity_log') {
+      // Honour the filters the log uses: one entry by id (rincian), and the time range (created_at=gte.)
+      const u = new URL(url);
+      let rows = fixtures.admin_activity_log || [];
+      const id = (u.searchParams.get('id') || '').replace(/^eq\./, '');
+      if (id) rows = rows.filter((r) => String(r.id) === id);
+      const since = (u.searchParams.get('created_at') || '').replace(/^gte\./, '');
+      if (since) rows = rows.filter((r) => r.created_at >= since);
+      if ((req.headers().accept || '').includes('vnd.pgrst.object')) return json(req, rows[0] || null);
+      return json(req, rows);
     }
     if (PRIVATE.includes(table)) return json(req, fixtures[table] || []);
     // Real public data, fetched with the anon key instead of the fake token

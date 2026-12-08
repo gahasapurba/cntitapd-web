@@ -49,7 +49,7 @@ try {
   });
   await page.goto(`http://localhost:${PORT}/admin`, { waitUntil: 'networkidle2', timeout: 45000 });
   await page.waitForSelector('aside [data-admin-tab]', { timeout: 20000 });
-  check('summary tile mentions the kudos waiting for review', /1 menunggu tinjauan/.test(await page.evaluate(() => document.querySelector('section[aria-label="Ringkasan"]')?.innerText || '')));
+  check('summary tile mentions the kudos waiting for review', /1 menunggu tinjauan/.test(await page.evaluate(() => document.querySelector('section[aria-label^="Ringkasan"]')?.innerText || '')));
   await page.click('aside [data-admin-tab="kudos"]');
   await sleep(500);
 
