@@ -35,4 +35,5 @@ Status, keputusan, dan riwayat insiden: **`docs/HANDOFF.md` (baca dulu)**.
 ## Peta kode singkat
 - `src/App.jsx` memuat data (TanStack Query, `src/lib/queries.ts`) dan handler; navigasi tab di `src/lib/appNavigation.tsx` (`/#tab`, deep link `/?event=`, `/?form=`, `/?gallery=`, `/?stats=`, `/admin`).
 - Halaman publik di `src/components/<fitur>/`; portal admin di `src/admin/` (`tabs/`, `modals/`), konteks `AdminPortalContext`.
+- Social Wellbeing Generator (tab admin `wellbeing`): `src/admin/wellbeing/` (teks murni + render canvas) dan aset statis `public/wellbeing/` (latar WebP + font berlisensi OFL, `fonts/LICENSES.txt`); semua diproses di browser, tanpa tabel/storage.
 - Kiriman publik lewat RPC (`submit_form`, `submit_rsvp`, `submit_kudos`, `submit_aspirasi`, `submit_pulse`) yang didefinisikan di migrasi; pesan error RPC dipetakan di `src/lib/supabase.ts`.

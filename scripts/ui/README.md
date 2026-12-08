@@ -20,6 +20,7 @@ node scripts/ui/ui-share-wa.mjs             # 30 cek tombol WhatsApp galeri/acar
 node scripts/ui/ui-csp.mjs [--no-build]     # 37 cek CSP pada BUILD PRODUKSI dengan header asli netlify.toml (vite preview): semua halaman, admin, statistik, sertifikat + ekspor PDF/PNG, poster QR, .ics, lightbox, CSV; 0 pelanggaran
 node scripts/ui/ui-empty-db.mjs              # situs dengan DATABASE KOSONG (semua bacaan dijawab kosong, tulis dibatalkan), halaman publik + tab admin, 4 matriks
 node scripts/ui/look-stats.mjs <folder> [light|dark] [lebar]   # screenshot statistik + undian (sesi admin tiruan)
+node scripts/ui/ui-wellbeing.mjs [--no-build] # 33 cek Social Wellbeing Generator pada build produksi + CSP asli: 4 jenis kartu, validasi, dropdown departemen, unggah foto (berkas uji sintetis) + perbesar/geser, unduh PNG 1588×1119 + nama berkas, templat bayi biru/merah muda, GH/DH; tidak ada tulis ke Supabase; 4 matriks (SHOT_DIR=folder untuk screenshot)
 node scripts/ui/ui-admin.mjs                 # 94 cek Admin portal (sesi admin tiruan): kerangka, konten (B), organisasi (C), acara & galeri (D), formulir & data pendaftaran (E), dialog edit/hapus/LPJ/kelola admin (F): label, validasi tanpa tulis, opsi bersyarat, filter, mode cetak
 node scripts/ui/ui-axe.mjs [--only public|admin] [--verbose]   # 108 audit axe WCAG 2.2 A/AA: halaman publik, tab & dialog admin, statistik; terang/gelap, desktop/ponsel
 node scripts/ui/look-admin.mjs <folder> <light|dark> <lebar> [awalan-label-tab ... | all | dialogs]   # screenshot Admin portal (dialogs = semua dialog, atas & bawah)

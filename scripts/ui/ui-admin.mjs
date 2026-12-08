@@ -40,7 +40,7 @@ try {
   const groups = await page.evaluate(() => [...document.querySelectorAll('aside nav[aria-label="Menu admin"] > div > p')].map(p => p.textContent));
   check('sidebar groups the tabs', JSON.stringify(groups) === JSON.stringify(['Organisasi', 'Acara & formulir', 'Konten', 'Sistem']), JSON.stringify(groups));
   const tabCount = await page.evaluate(() => document.querySelectorAll('aside [data-admin-tab]').length);
-  check('super admin sees all 17 tabs', tabCount === 17, `(${tabCount})`);
+  check('super admin sees all 18 tabs', tabCount === 18, `(${tabCount})`);
   const summary = await page.evaluate(() => document.querySelectorAll('section[aria-label="Ringkasan"] > div').length);
   check('summary shows 5 tiles', summary === 5, `(${summary})`);
 
@@ -384,7 +384,7 @@ try {
   await m.page.click('[data-admin-menu-toggle]');
   await m.page.waitForSelector('[role=dialog] [data-admin-tab]', { timeout: 5000 }).catch(() => {});
   const inMenu = await m.page.evaluate(() => document.querySelectorAll('[role=dialog] [data-admin-tab]').length);
-  check('phone: menu opens with every tab', inMenu === 17, `(${inMenu})`);
+  check('phone: menu opens with every tab', inMenu === 18, `(${inMenu})`);
   await m.page.click('[role=dialog] [data-admin-tab="gallery"]');
   await sleep(500);
   const picked = await m.page.evaluate(() => ({ open: Boolean(document.querySelector('[role=dialog]')), label: document.querySelector('[data-admin-menu-toggle]')?.innerText }));
