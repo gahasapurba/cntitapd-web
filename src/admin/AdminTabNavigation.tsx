@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Activity, BarChart3, Building2, CalendarDays, History, CalendarRange, ClipboardList, Download, Eye, FileCheck2, Heart, Image as ImageIcon, Layers, Menu, MessageSquare,
-  Shield, ShieldCheck, Users, type LucideIcon
+  HeartHandshake, Shield, ShieldCheck, Users, type LucideIcon
 } from 'lucide-react';
 import { Dialog, cn } from '../ui';
 import { DIVISION_ADMIN_TABS } from './adminShared';
@@ -31,6 +31,7 @@ function useTabGroups(): { title: string; items: TabItem[] }[] {
     ] },
     { title: 'Konten', items: [
       { id: 'kudos', label: 'Kudos & aspirasi', icon: Heart, count: kudosList.length + aspirasiList.length },
+      { id: 'wellbeing', label: 'Social Wellbeing', icon: HeartHandshake },
       { id: 'assets', label: 'Aset & template', icon: Download, count: brandAssets.length },
       { id: 'faqs', label: 'FAQ', icon: MessageSquare, count: faqs.length },
       { id: 'pulse', label: 'Pulse survey', icon: Activity },

@@ -13,4 +13,4 @@ export const SYNC_BADGE: Record<string, { label: string; color: string; backgrou
   error: { label: 'Sebagian data gagal dimuat dari Cloud', color: '#dc2626', background: 'rgba(220, 38, 38, 0.12)' }
 };
 
-export const DIVISION_ADMIN_TABS: string[] = ['members', 'events', 'forms', 'submissions', 'gallery'];
+export const DIVISION_ADMIN_TABS: string[] = ['members', 'events', 'forms', 'submissions', 'gallery', 'wellbeing'];

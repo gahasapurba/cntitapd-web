@@ -103,6 +103,7 @@ import { DIVISION_ADMIN_TABS, SYNC_BADGE, formatWaPhone } from '../admin/adminSh
 import AdminHeaderBar from './../admin/AdminHeaderBar';
 import AdminSummaryBar from './../admin/AdminSummaryBar';
 import AdminTabNavigation from './../admin/AdminTabNavigation';
+import WellbeingTab from './../admin/tabs/WellbeingTab';
 import AdminToast from './../admin/AdminToast';
 import VisibilityTab from './../admin/tabs/VisibilityTab';
 import MembersTab from './../admin/tabs/MembersTab';
@@ -1931,6 +1932,9 @@ export default function AdminPortal({
 
       {/* TAB CONTENT: KUDOS & ASPIRASI MANAGEMENT */}
       <KudosTab />
+
+      {/* TAB CONTENT: SOCIAL WELLBEING GENERATOR (KARTU UCAPAN, DIPROSES DI PERAMBAN) */}
+      <WellbeingTab />
 
       {/* TAB CONTENT: BRAND ASSETS & TEMPLATES MANAGEMENT */}
       <AssetsTab />
