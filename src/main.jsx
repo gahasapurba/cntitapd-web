@@ -6,6 +6,12 @@ import { queryClient } from './lib/queries';
 import App from './App.jsx';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
+import { browserReloadDeps, reloadOnceForStaleChunk } from './lib/staleChunk';
+
+// A tab opened before a deploy asks for chunks that no longer exist: reload once to the new version.
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceForStaleChunk(browserReloadDeps())) event.preventDefault();
+});
 
 // Installable app + offline reading (production only). Automated browsers (UI tests) are skipped so
 // their request guards keep seeing every request.

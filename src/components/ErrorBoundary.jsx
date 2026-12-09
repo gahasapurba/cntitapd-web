@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, RotateCcw, Home } from 'lucide-react';
+import { browserReloadDeps, isStaleChunkError, reloadOnceForStaleChunk } from '../lib/staleChunk';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -8,10 +9,15 @@ export default class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+    return { hasError: true, error, reloading: false };
   }
 
   componentDidCatch(error, errorInfo) {
+    // Old version still open after a deploy: its chunks are gone, so load the new version once.
+    if (isStaleChunkError(error) && reloadOnceForStaleChunk(browserReloadDeps())) {
+      this.setState({ reloading: true });
+      return;
+    }
     console.error('Unhandled React Error in tab:', error, errorInfo);
   }
 
@@ -30,6 +36,9 @@ export default class ErrorBoundary extends React.Component {
   };
 
   render() {
+    if (this.state.hasError && this.state.reloading) {
+      return <p role="status" style={{ margin: '60px auto', textAlign: 'center' }}>Memuat versi terbaru…</p>;
+    }
     if (this.state.hasError) {
       return (
         <div style={{
