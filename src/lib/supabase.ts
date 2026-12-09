@@ -1244,10 +1244,23 @@ export function revokeAdminRole(userId: string) {
 
 /**
  * Catat kartu Social Wellbeing yang diunduh/dibagikan di Log aktivitas (jenis + cara kirim saja; nama di
- * kartu tidak dikirim). Tidak pernah melempar: pencatatan yang gagal tidak boleh menghalangi unduhan.
+ * kartu tidak dikirim). Tidak pernah melempar. 'retry' = gagal di jaringan (boleh dikirim ulang),
+ * 'drop' = ditolak server (izin/isian), tidak perlu diulang. Antrean ulang: admin/wellbeing/wellbeingLog.ts.
  */
-export async function logWellbeingCard(kind: string, channel: 'download' | 'share'): Promise<void> {
-  try { await callRpc('log_wellbeing_card', { p_kind: kind, p_channel: channel }); } catch { /* best effort */ }
+export async function logWellbeingCard(kind: string, channel: 'download' | 'share'): Promise<'ok' | 'retry' | 'drop'> {
+  try {
+    await callRpc('log_wellbeing_card', { p_kind: kind, p_channel: channel });
+    return 'ok';
+  } catch (err) {
+    const raw = err instanceof RpcError ? (err.code ?? String(err.message || '').split(':')[0]) : '';
+    return /^[A-Z][A-Z_]{3,}$/.test(raw) ? 'drop' : 'retry';
+  }
+}
+
+/** Id akun admin yang sedang masuk (dari sesi lokal, tanpa permintaan jaringan), atau null. */
+export async function currentUserId(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user?.id ?? null;
 }
 
 // ============================================================================

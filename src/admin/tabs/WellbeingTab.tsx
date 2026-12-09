@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import { Baby, Cake, Download, Flower2, Heart, ImagePlus, RotateCcw, Share2, Trash2, type LucideIcon } from 'lucide-react';
 import { Button, Notice, Segmented, cn } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
-import { logWellbeingCard } from '../../lib/supabase';
+import { currentUserId, logWellbeingCard } from '../../lib/supabase';
+import { LOG_WAIT_MS, flushPending, recordCard, within, type LogDeps } from '../wellbeing/wellbeingLog';
 import { AdminField, AdminFilePick, AdminPanel, fieldProps } from '../AdminUi';
 import {
   DEFAULT_PHOTO, buildLayout, canvasToPngBlob, clampPhoto, dragToOffset, photoBounds, preloadLayout, renderWellbeing,
@@ -153,18 +154,33 @@ export default function WellbeingTab() {
     return true;
   };
 
+  // Log aktivitas: kirim sebelum dialog unduh (Safari iOS membatalkan permintaan saat halaman ditangguhkan),
+  // dan kirim ulang catatan yang tertunda setiap kali halaman aktif kembali.
+  const logDeps = useMemo<LogDeps>(() => ({
+    send: logWellbeingCard,
+    currentUid: currentUserId,
+    storage: typeof window !== 'undefined' ? window.localStorage : null
+  }), []);
+  useEffect(() => {
+    void flushPending(logDeps);
+    const onVisible = () => { if (document.visibilityState === 'visible') void flushPending(logDeps); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', onVisible);
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('pageshow', onVisible); };
+  }, [logDeps]);
+
   const download = async () => {
     if (!checkReady()) return;
     setBusy(true);
     try {
       const blob = await renderBlob();
+      await within(recordCard(logDeps, kind, 'download'), LOG_WAIT_MS);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = fileName;
       document.body.appendChild(a); a.click(); a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setStatus({ tone: 'success', text: `Gambar diunduh: ${fileName} (1588 × 1119 px).` });
-      logWellbeingCard(kind, 'download');
     } catch {
       setStatus({ tone: 'danger', text: 'Gambar gagal dibuat. Coba lagi.' });
     } finally { setBusy(false); }
@@ -177,7 +193,7 @@ export default function WellbeingTab() {
     try {
       await navigator.share({ files: [new File([blob], fileName, { type: 'image/png' })] });
       setStatus({ tone: 'success', text: 'Gambar dikirim ke menu berbagi.' });
-      logWellbeingCard(kind, 'share');
+      void recordCard(logDeps, kind, 'share');
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') setStatus({ tone: 'danger', text: 'Berbagi tidak tersedia, gunakan Unduh lalu kirim dari galeri.' });
     }

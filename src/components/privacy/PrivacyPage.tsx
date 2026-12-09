@@ -90,7 +90,8 @@ export default function PrivacyPage() {
           </div>
           <p>
             <strong>Data teknis.</strong> Situs ini tidak memakai cookie pelacak atau iklan. Peramban Anda menyimpan pilihan tema,
-            ID perangkat acak (untuk membatasi satu apresiasi kudos dan satu jawaban survei per perangkat), dan sesi login admin.
+            ID perangkat acak (untuk membatasi satu apresiasi kudos dan satu jawaban survei per perangkat), dan sesi login admin; di perangkat admin juga
+            catatan pembuatan kartu ucapan yang belum terkirim karena koneksi terputus (hanya jenis kartu dan akun admin, paling lama 24 jam).
             Untuk mencegah spam, server menyimpan sidik acak (hash) dari alamat IP dan tanggal selama 24 jam; alamat IP aslinya tidak disimpan.
             Untuk statistik pengunjung, server hanya menambah <strong>jumlah kunjungan per halaman per hari</strong> (satu kali per halaman
             per sesi peramban); tidak ada cookie, alamat IP, atau penanda pengunjung yang disimpan.
