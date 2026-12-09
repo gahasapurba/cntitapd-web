@@ -109,7 +109,7 @@ try {
     check('activity: rincian shows before/after values of an update', /Sebelum/.test(detail) && /Sesudah/.test(detail) && /Upcoming/.test(detail) && /Completed/.test(detail), detail.slice(0, 160));
     const expanded = await page.$eval('#admin-activity ol > li button[aria-expanded]', (b) => b.getAttribute('aria-expanded'));
     check('activity: rincian toggle exposes aria-expanded', expanded === 'true');
-    const oldBtn = (await page.$$('#admin-activity ol > li button[aria-expanded]')).at(-1);
+    const oldBtn = await page.$('#admin-activity button[aria-controls="admin-activity-detail-1"]');
     await oldBtn?.click();
     await sleep(800);
     const oldDetail = await text(page, '#admin-activity-detail-1');
@@ -188,8 +188,8 @@ try {
       const li = [...document.querySelectorAll('#admin-activity li')].find((x) => /Social Wellbeing/.test(x.innerText));
       return li ? { text: li.innerText.replace(/\s+/g, ' ').trim(), detail: Boolean(li.querySelector('button[aria-controls^="admin-activity-detail-"]')) } : null;
     });
-    check('activity: a Social Wellbeing card shows as "Buat kartu" with type + channel, without a rincian button',
-      Boolean(card) && /Buat kartu/.test(card.text) && /Social Wellbeing · Ucapan duka cita · diunduh/.test(card.text) && card.detail === false && errors.length === 0, JSON.stringify(card));
+    check('activity: a Social Wellbeing card shows as "Buat kartu" with type + channel and a rincian button (card text, 9 Des)',
+      Boolean(card) && /Buat kartu/.test(card.text) && /Social Wellbeing · Ucapan duka cita · diunduh/.test(card.text) && card.detail === true && errors.length === 0, JSON.stringify(card));
     const opts = await page.$$eval('#admin-activity-action option', (o) => o.map((x) => x.textContent));
     check('activity: the action filter offers "Buat kartu"', opts.includes('Buat kartu'), JSON.stringify(opts));
     await page.close();
@@ -242,7 +242,7 @@ try {
     check('seo: canonical points at the production site, page is indexable', meta.canonical === 'https://cntitapd.netlify.app/' && meta.robots === 'index, follow', `${meta.canonical} ${meta.robots}`);
     await page.goto(`${BASE}/#kudos`, { waitUntil: 'networkidle2', timeout: 45000 });
     await sleep(400);
-    check('seo: title follows navigation (Kudos)', (await page.title()) === 'Kudos AKHLAK — CNT IT APD', await page.title());
+    check('seo: title follows navigation (Kudos)', (await page.title()) === 'Kudos — CNT IT APD', await page.title());
     check('pwa: manifest is linked', /manifest\.webmanifest$/.test(meta.manifest), meta.manifest);
     const fontOk = await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('700 16px "Plus Jakarta Sans"'); });
     check('font: Plus Jakarta Sans served from the site, no Google Fonts request', fontOk && external.length === 0, JSON.stringify(external.slice(0, 2)));

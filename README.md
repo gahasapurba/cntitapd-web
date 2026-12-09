@@ -1,6 +1,6 @@
 # Culture Network Team — Portal IT Application Delivery
 
-Portal budaya kerja **Culture Network Team (CNT)**, Group IT Application Delivery, Direktorat IT Bank Mandiri. Isinya program, acara, pendaftaran kepengurusan dan kepanitiaan, struktur organisasi lintas periode, galeri, aset brand, apresiasi **Kudos AKHLAK**, dan aspirasi insan IT APD.
+Portal budaya kerja **Culture Network Team (CNT)**, Group IT Application Delivery, Direktorat IT Bank Mandiri. Isinya program, acara, pendaftaran kepengurusan dan kepanitiaan, struktur organisasi lintas periode, galeri, aset brand, apresiasi **Kudos** (Akrab, Kompak, Melesat), dan aspirasi insan IT APD.
 
 🌐 **Produksi:** [cntitapd.netlify.app](https://cntitapd.netlify.app) · 🔒 [Pemberitahuan privasi](https://cntitapd.netlify.app/#privasi)
 
@@ -15,7 +15,7 @@ Repo ini publik, tetapi **tidak berisi data peserta**. Data pribadi (NIP, email,
 - **Acara:** kalender, detail acara, RSVP, pengingat `.ics`, check-in QR, dan e-sertifikat.
 - **Formulir pendaftaran:** formulir dinamis buatan admin (tenggat, kuota, isian unik, lampiran), kotak persetujuan privasi wajib, ID pendaftaran, dan pelacak status seleksi.
 - **Galeri:** album dengan thumbnail terkompresi, lightbox, dan tautan dokumentasi luar.
-- **Kudos AKHLAK:** apresiasi berdasarkan 6 nilai (Amanah, Kompeten, Harmonis, Loyal, Adaptif, Kolaboratif), AKHLAK Champion bulanan, dan kartu kudos PNG.
+- **Kudos:** apresiasi berdasarkan motto Bank Mandiri (Akrab, Kompak, Melesat), Kudos Champion bulanan, dan kartu kudos PNG.
 - **Aspirasi:** usulan dengan papan status dan balasan pengurus. Ada kategori privat untuk permintaan data pribadi (UU PDP).
 - **FAQ, Aset brand, pulse survey (eNPS)** pasca-acara yang anonim.
 - Tema terang/gelap, nyaman di ponsel, WCAG 2.1 AA (axe 0 pelanggaran).

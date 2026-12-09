@@ -58,10 +58,10 @@ try {
   check('header lists Kudos and Aspirasi as separate pages', nav.includes('Kudos') && nav.includes('Aspirasi'), JSON.stringify(nav));
   check('kudos page title', (await k.page.$eval('h1', e => e.textContent)) === 'Kudos untuk rekan kerja');
 
-  await k.page.evaluate(() => [...document.querySelectorAll('input[name="kudos-value"]')].find(i => i.value === 'Kolaboratif')?.click());
+  await k.page.evaluate(() => [...document.querySelectorAll('input[name="kudos-value"]')].find(i => i.value === 'Kompak')?.click());
   await sleep(150);
-  check('value picker selects Kolaboratif and shows its meaning', await k.page.evaluate(() =>
-    document.querySelector('input[name="kudos-value"][value="Kolaboratif"]').checked && document.body.innerText.includes('Membangun kerja sama yang sinergis')));
+  check('value picker selects Kompak and shows its meaning', await k.page.evaluate(() =>
+    document.querySelector('input[name="kudos-value"][value="Kompak"]').checked && document.body.innerText.includes('Solid bergerak bersama dan saling melengkapi menuju satu tujuan')));
 
   await k.page.click('form button[type=submit]');
   await sleep(300);
@@ -75,7 +75,7 @@ try {
   await k.page.click('form button[type=submit]');
   await k.page.waitForSelector('[role=dialog]', { timeout: 5000 }).catch(() => {});
   const dlg = await k.page.evaluate(() => document.querySelector('[role=dialog]')?.innerText || '');
-  check('valid kudos opens the confirm dialog with the answers', /Kirim kudos ini\?/.test(dlg) && dlg.includes('UJI OTOMATIS penerima') && dlg.includes('Kolaboratif'));
+  check('valid kudos opens the confirm dialog with the answers', /Kirim kudos ini\?/.test(dlg) && dlg.includes('UJI OTOMATIS penerima') && dlg.includes('Kompak'));
   if (out) await k.page.screenshot({ path: `${out}/kudos-confirm.png` });
   await k.page.keyboard.press('Escape');
   await sleep(300);
@@ -107,7 +107,7 @@ try {
     const like = await k.page.evaluate(() => [...document.querySelectorAll('#kudos-wall button[aria-pressed]')].map(b => b.textContent.trim())[0]);
     check('like button exposes state and count (not clicked: it writes)', /^Apresiasi: \d+$/.test(like || ''), `(${like})`);
   }
-  // Fase 4B: monthly AKHLAK Champion (WIB month)
+  // Fase 4B: monthly Kudos Champion (WIB month)
   const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const wib = new Date(Date.now() + 7 * 3600 * 1000);
   const monthText = `${MONTHS[wib.getUTCMonth()]} ${wib.getUTCFullYear()}`;
@@ -115,7 +115,7 @@ try {
     const sec = document.querySelector('section[aria-labelledby="kudos-monthly"]');
     return sec ? { title: document.getElementById('kudos-monthly')?.textContent, text: sec.innerText, history: [...sec.querySelectorAll('ul button')].map(b => b.textContent) } : null;
   });
-  check('monthly AKHLAK Champion names the current WIB month', Boolean(monthly) && monthly.title === `AKHLAK Champion ${monthText}`, JSON.stringify(monthly?.title));
+  check('monthly Kudos Champion names the current WIB month', Boolean(monthly) && monthly.title === `Kudos Champion ${monthText}`, JSON.stringify(monthly?.title));
   if (monthly && /Belum ada kudos bulan ini/.test(monthly.text)) {
     await k.page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="kudos-monthly"] button')].find(b => b.textContent.includes('Kirim kudos'))?.click());
     await sleep(900);

@@ -110,9 +110,14 @@ await asRole('anon', '', async () => {
   ok('get_event_attendees returns name/department only', att.length === 1 && att[0].department_id === 'dept-1' && !('notes' in att[0]));
   const counts = (await db.query('SELECT * FROM get_registration_counts()')).rows;
   ok('get_registration_counts', counts.some(c => c.kind === 'form' && c.ref_id === 'form-open' && c.total === 3));
-  await expectErr('submit_kudos requires AKHLAK category', `SELECT submit_kudos('A','B','Inovatif','Mantap sekali')`, /INVALID_CATEGORY/);
-  const kd = (await db.query(`SELECT submit_kudos('','Rekan','Amanah','Mantap sekali') id`)).rows[0].id;
-  ok('submit_kudos AKHLAK', /^kd-/.test(kd));
+  await expectErr('submit_kudos requires a core value (Akrab/Kompak/Melesat)', `SELECT submit_kudos('A','B','Inovatif','Mantap sekali')`, /INVALID_CATEGORY/);
+  await expectErr('submit_kudos refuses the old AKHLAK values', `SELECT submit_kudos('A','B','Amanah','Mantap sekali')`, /INVALID_CATEGORY/);
+  const kd = (await db.query(`SELECT submit_kudos('','Rekan','Akrab','Mantap sekali') id`)).rows[0].id;
+  ok('submit_kudos core value', /^kd-/.test(kd));
+  const oldKudos = (await db.query(`SELECT category, message FROM kudos WHERE id = 'kd-1'`)).rows[0];
+  const kudosDefault = (await db.query(`SELECT column_default d FROM information_schema.columns WHERE table_name = 'kudos' AND column_name = 'category'`)).rows[0]?.d;
+  ok('kudos.category defaults to Akrab', /'Akrab'/.test(kudosDefault || ''), kudosDefault);
+  ok('old AKHLAK kudos moved to Akrab (row kept, message unchanged)', oldKudos?.category === 'Akrab' && oldKudos?.message === 'Terima kasih', JSON.stringify(oldKudos));
   const l1 = (await db.query(`SELECT * FROM toggle_kudos_like('kd-1','device-abc-123')`)).rows[0];
   const l2 = (await db.query(`SELECT * FROM toggle_kudos_like('kd-1','device-abc-123')`)).rows[0];
   ok('toggle_kudos_like like then unlike', l1.liked === true && l1.likes === 2 && l2.liked === false && l2.likes === 1, JSON.stringify([l1, l2]));
@@ -204,10 +209,10 @@ await asRole('anon', null, async () => {
   await expectErr('4C-2: like on a pending kudos is refused', `SELECT * FROM toggle_kudos_like('kd-pend','device-abc-123')`, /KUDOS_NOT_FOUND/);
   await expectErr('4C-2: anon cannot read the rate-limit log', 'SELECT count(*) FROM kudos_rate_log', /permission denied/);
   await db.exec(`SELECT set_config('request.headers', '{"cf-connecting-ip":"203.0.113.50"}', false)`);
-  for (let i = 1; i <= 3; i++) await db.query(`SELECT submit_kudos('A','Rekan Uji','Adaptif','Pesan uji rate ${i}')`);
-  await expectErr('4C-2: 4th kudos from one IP within 10 minutes is rate limited', `SELECT submit_kudos('A','Rekan Uji','Adaptif','Pesan uji rate 4')`, /RATE_LIMITED/);
+  for (let i = 1; i <= 3; i++) await db.query(`SELECT submit_kudos('A','Rekan Uji','Kompak','Pesan uji rate ${i}')`);
+  await expectErr('4C-2: 4th kudos from one IP within 10 minutes is rate limited', `SELECT submit_kudos('A','Rekan Uji','Kompak','Pesan uji rate 4')`, /RATE_LIMITED/);
   await db.exec(`SELECT set_config('request.headers', '{"cf-connecting-ip":"203.0.113.51"}', false)`);
-  await expectErr('4C-2: same recipient + message within a day is refused', `SELECT submit_kudos('B','rekan uji ','Adaptif','PESAN UJI RATE 1')`, /DUPLICATE_KUDOS/);
+  await expectErr('4C-2: same recipient + message within a day is refused', `SELECT submit_kudos('B','rekan uji ','Kompak','PESAN UJI RATE 1')`, /DUPLICATE_KUDOS/);
   await db.exec(`SELECT set_config('request.headers', '', false)`);
 });
 const keys = (await db.query("SELECT count(*) n, count(DISTINCT client_key) k, bool_and(client_key !~ '203\\.0\\.113') hashed FROM kudos_rate_log")).rows[0];
@@ -215,7 +220,7 @@ ok('4C-2: rate-limit log stores hashed keys only', keys.hashed === true && Numbe
 await db.exec(`RESET ROLE; INSERT INTO public.page_settings (key, value) VALUES ('kudos_moderation', '{"mode":"pre"}') ON CONFLICT (key) DO UPDATE SET value = excluded.value;`);
 await asRole('anon', null, async () => {
   await db.exec(`SELECT set_config('request.headers', '{"cf-connecting-ip":"203.0.113.52"}', false)`);
-  const id = (await db.query(`SELECT submit_kudos('A','Rekan Pre','Amanah','Mode tinjau dulu') id`)).rows[0].id;
+  const id = (await db.query(`SELECT submit_kudos('A','Rekan Pre','Melesat','Mode tinjau dulu') id`)).rows[0].id;
   const seen = (await db.query(`SELECT count(*) n FROM kudos WHERE id = '${id}'`)).rows[0].n;
   ok('4C-2: in review mode a new kudos is pending and invisible to anon', Number(seen) === 0);
   await db.exec(`SELECT set_config('request.headers', '', false)`);
@@ -235,7 +240,7 @@ await asRole('authenticated', DIV, async () => {
 // --- Fase 4C-3: admin activity log ---
 await db.exec('RESET ROLE; TRUNCATE public.admin_activity_log;');
 await asRole('anon', null, async () => {
-  await db.query(`SELECT submit_kudos('Pengunjung','Rekan Log','Kompeten','Kiriman publik tidak dicatat')`);
+  await db.query(`SELECT submit_kudos('Pengunjung','Rekan Log','Kompak','Kiriman publik tidak dicatat')`);
   await expectErr('4C-3: anon cannot read the activity log', 'SELECT count(*) FROM admin_activity_log', /permission denied/);
 });
 ok('4C-3: public submissions are not logged', Number((await db.query('SELECT count(*) n FROM admin_activity_log')).rows[0].n) === 0);

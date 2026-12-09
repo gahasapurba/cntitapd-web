@@ -63,10 +63,10 @@ try {
 
   await go('#kudos');
   const kudosHtml = await page.content();
-  ok('kudos page lists 6 AKHLAK values', ['Amanah', 'Kompeten', 'Harmonis', 'Loyal', 'Adaptif', 'Kolaboratif'].every(v => kudosHtml.includes(`value="${v}"`)));
+  ok('kudos page lists the 3 motto values', ['Akrab', 'Kompak', 'Melesat'].every(v => kudosHtml.includes(`value="${v}"`)));
   ok('old kudos categories gone', !/value="(Inovatif|Integritas|Dedikasi)"/.test(kudosHtml));
   const kudosText = await text();
-  ok('existing kudos visible', /Harmonis/.test(kudosText));
+  ok('existing kudos visible', /Akrab|Kompak|Melesat/.test(kudosText));
 
   await go('#form');
   const formText = await text();

@@ -658,7 +658,7 @@ export default [
       // There is no "add kudos" form in the portal (kudos come from the public page); the scenario adds a
       // test kudos the way visitors do (fake: in memory; real: from #70 on the public page).
       const name = mk(t, 'Rekan');
-      const seed = t.mode === 'fake' ? { kudos: [{ id: `kd-uji-${Date.now()}`, sender: 'UJI OTOMATIS Pengirim', recipient: name, category: 'Kolaboratif', message: 'Kudos uji otomatis.', likes: 0, status: 'published', sort_order: -1, created_at: new Date().toISOString() }] } : null;
+      const seed = t.mode === 'fake' ? { kudos: [{ id: `kd-uji-${Date.now()}`, sender: 'UJI OTOMATIS Pengirim', recipient: name, category: 'Kompak', message: 'Kudos uji otomatis.', likes: 0, status: 'published', sort_order: -1, created_at: new Date().toISOString() }] } : null;
       const recipient = t.mode === 'fake' ? name : t.shared.kudosRecipient;
       if (!recipient) return { status: 'Manual', note: 'Mode nyata: butuh kudos uji dari #70 di run yang sama.' };
       const ctx = await openTab(t, 'kudos', seed ? { seed } : {});

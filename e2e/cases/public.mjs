@@ -676,9 +676,9 @@ export default [
       const { page } = await t.open();
       await goto(page, t.base, '/#kudos');
       t.check(/Kudos untuk rekan kerja/.test(await h1(page)), 'judul kudos salah');
-      t.check(await clickByName(page, /^Kolaboratif/, 'main'), 'batang nilai AKHLAK tidak bisa diklik');
+      t.check(await clickByName(page, /^Kompak/, 'main'), 'batang nilai kudos tidak bisa diklik');
       await sleep(300);
-      await clickByName(page, /^Kolaboratif/, 'main');
+      await clickByName(page, /^Kompak/, 'main');
       t.check(await clickByName(page, /^Kirim kudos$/, 'main'), 'tombol Kirim kudos tidak ada');
       await sleep(400);
       t.check(await page.evaluate(() => document.activeElement?.id === 'kudos-sender' || document.activeElement?.id === 'kudos-recipient' || Boolean(document.activeElement?.closest('form'))), 'Kirim kudos tidak memindahkan fokus ke form');
