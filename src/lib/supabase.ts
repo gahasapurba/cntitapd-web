@@ -1243,13 +1243,14 @@ export function revokeAdminRole(userId: string) {
 }
 
 /**
- * Catat kartu Social Wellbeing yang diunduh/dibagikan di Log aktivitas (jenis + cara kirim saja; nama di
- * kartu tidak dikirim). Tidak pernah melempar. 'retry' = gagal di jaringan (boleh dikirim ulang),
- * 'drop' = ditolak server (izin/isian), tidak perlu diulang. Antrean ulang: admin/wellbeing/wellbeingLog.ts.
+ * Catat kartu Social Wellbeing yang diunduh/dibagikan di Log aktivitas: jenis, cara kirim, dan isian teks
+ * kartu (nama, jenis kelamin, departemen, jabatan; foto tidak pernah dikirim). Server hanya menyimpan
+ * kolom yang dikenal, maks. 80 karakter. Tidak pernah melempar. 'retry' = gagal di jaringan (boleh
+ * dikirim ulang), 'drop' = ditolak server (izin/isian). Antrean ulang: admin/wellbeing/wellbeingLog.ts.
  */
-export async function logWellbeingCard(kind: string, channel: 'download' | 'share'): Promise<'ok' | 'retry' | 'drop'> {
+export async function logWellbeingCard(kind: string, channel: 'download' | 'share', inputs?: Record<string, string>): Promise<'ok' | 'retry' | 'drop'> {
   try {
-    await callRpc('log_wellbeing_card', { p_kind: kind, p_channel: channel });
+    await callRpc('log_wellbeing_card', { p_kind: kind, p_channel: channel, p_inputs: inputs ?? null });
     return 'ok';
   } catch (err) {
     const raw = err instanceof RpcError ? (err.code ?? String(err.message || '').split(':')[0]) : '';

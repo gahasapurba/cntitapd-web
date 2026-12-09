@@ -22,11 +22,17 @@ function EntryDetail({ entry }: { entry: ActivityEntry }) {
   }, [entry.id]);
   if (failed) return <p role="alert" className="m-0 text-[0.84rem] text-danger">Rincian perubahan gagal dimuat.</p>;
   if (!detail) return <p className="m-0 text-[0.84rem] text-muted">Memuat rincian…</p>;
-  if (!detail.oldData && !detail.newData) return <p className="m-0 text-[0.84rem] text-muted">Nilai tidak tersedia: catatan ini dibuat sebelum log menyimpan nilai (8 Des 2026).</p>;
+  if (!detail.oldData && !detail.newData) {
+    return <p className="m-0 text-[0.84rem] text-muted">{entry.action === 'generate'
+      ? 'Isian kartu tidak tersedia: catatan ini dibuat sebelum log menyimpan isian kartu (9 Des 2026).'
+      : 'Nilai tidak tersedia: catatan ini dibuat sebelum log menyimpan nilai (8 Des 2026).'}</p>;
+  }
   const rows = detailRows(entry, detail);
   if (!rows.length) return <p className="m-0 text-[0.84rem] text-muted">Tidak ada kolom berisi.</p>;
   const beforeLabel = entry.action === 'update' ? 'Sebelum' : 'Data yang dihapus';
-  const afterLabel = entry.action === 'update' ? 'Sesudah' : 'Data baru';
+  const afterLabel = entry.action === 'update' ? 'Sesudah' : entry.action === 'generate' ? 'Isian kartu' : 'Data baru';
+  const showBefore = entry.action === 'update' || entry.action === 'delete';
+  const showAfter = entry.action !== 'delete';
   return (
     <div>
       {/* Phones: stacked (three table columns would split words at 390px) */}
@@ -35,27 +41,27 @@ function EntryDetail({ entry }: { entry: ActivityEntry }) {
           <div key={r.column} className="border-t border-line py-2 first:border-t-0 first:pt-0">
             <dt className="font-semibold text-muted">{fieldLabel(r.column)}</dt>
             <dd className="m-0 mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1">
-              {entry.action !== 'insert' && <><span className="text-[0.72rem] font-bold uppercase tracking-[0.06em] text-muted">{beforeLabel}</span><span className="[overflow-wrap:anywhere] text-ink">{formatLogValue(r.before)}</span></>}
-              {entry.action !== 'delete' && <><span className="text-[0.72rem] font-bold uppercase tracking-[0.06em] text-muted">{afterLabel}</span><span className="[overflow-wrap:anywhere] text-ink">{formatLogValue(r.after)}</span></>}
+              {showBefore && <><span className="text-[0.72rem] font-bold uppercase tracking-[0.06em] text-muted">{beforeLabel}</span><span className="[overflow-wrap:anywhere] text-ink">{formatLogValue(r.before)}</span></>}
+              {showAfter && <><span className="text-[0.72rem] font-bold uppercase tracking-[0.06em] text-muted">{afterLabel}</span><span className="[overflow-wrap:anywhere] text-ink">{formatLogValue(r.after)}</span></>}
             </dd>
           </div>
         ))}
       </dl>
       <table className="hidden w-full border-collapse text-[0.82rem] sm:table">
-        <caption className="sr-only">Rincian perubahan {TABLE_LABELS[entry.table] || entry.table} {entry.label}</caption>
+        <caption className="sr-only">{entry.action === 'generate' ? 'Isian kartu' : 'Rincian perubahan'} {TABLE_LABELS[entry.table] || entry.table} {entry.label}</caption>
         <thead>
           <tr className="text-left text-[0.72rem] uppercase tracking-[0.06em] text-muted">
             <th scope="col" className="w-40 pb-1.5 pr-3 font-bold">Kolom</th>
-            {entry.action !== 'insert' && <th scope="col" className="pb-1.5 pr-3 font-bold">{beforeLabel}</th>}
-            {entry.action !== 'delete' && <th scope="col" className="pb-1.5 font-bold">{afterLabel}</th>}
+            {showBefore && <th scope="col" className="pb-1.5 pr-3 font-bold">{beforeLabel}</th>}
+            {showAfter && <th scope="col" className="pb-1.5 font-bold">{afterLabel}</th>}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.column} className="border-t border-line align-top">
               <th scope="row" className="py-1.5 pr-3 text-left font-semibold text-muted">{fieldLabel(r.column)}</th>
-              {entry.action !== 'insert' && <td className="[overflow-wrap:anywhere] py-1.5 pr-3 text-ink">{formatLogValue(r.before)}</td>}
-              {entry.action !== 'delete' && <td className="[overflow-wrap:anywhere] py-1.5 text-ink">{formatLogValue(r.after)}</td>}
+              {showBefore && <td className="[overflow-wrap:anywhere] py-1.5 pr-3 text-ink">{formatLogValue(r.before)}</td>}
+              {showAfter && <td className="[overflow-wrap:anywhere] py-1.5 text-ink">{formatLogValue(r.after)}</td>}
             </tr>
           ))}
         </tbody>
@@ -158,15 +164,12 @@ export default function ActivityLogTab() {
                     oleh {e.actorEmail || 'akun tanpa profil'}
                     {e.changedFields.length > 0 && <> · mengubah {e.changedFields.map(fieldLabel).join(', ')}</>}
                   </p>
-                  {/* Kartu Wellbeing tidak punya nilai sebelum/sesudah */}
-                  {e.action !== 'generate' && (
                   <button type="button" aria-expanded={expanded === e.id} aria-controls={`admin-activity-detail-${e.id}`}
                     onClick={() => setExpanded(expanded === e.id ? null : e.id)}
                     className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent p-0 [font:inherit] text-[0.8rem] font-bold text-navy-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
                     {expanded === e.id ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                     {expanded === e.id ? 'Tutup rincian' : 'Lihat rincian'}
                   </button>
-                  )}
                   {expanded === e.id && <div id={`admin-activity-detail-${e.id}`} className="mt-2 rounded-xl border border-line bg-subtle p-3"><EntryDetail entry={e} /></div>}
                 </div>
               </li>

@@ -3,7 +3,7 @@ import { Baby, Cake, Download, Flower2, Heart, ImagePlus, RotateCcw, Share2, Tra
 import { Button, Notice, Segmented, cn } from '../../ui';
 import { useAdminPortal } from '../AdminPortalContext';
 import { currentUserId, logWellbeingCard } from '../../lib/supabase';
-import { LOG_WAIT_MS, flushPending, recordCard, within, type LogDeps } from '../wellbeing/wellbeingLog';
+import { LOG_WAIT_MS, flushPending, recordCard, within, type CardInputs, type LogDeps } from '../wellbeing/wellbeingLog';
 import { AdminField, AdminFilePick, AdminPanel, fieldProps } from '../AdminUi';
 import {
   DEFAULT_PHOTO, buildLayout, canvasToPngBlob, clampPhoto, dragToOffset, photoBounds, preloadLayout, renderWellbeing,
@@ -48,6 +48,19 @@ function validate(kind: WellbeingKind, f: Fields, hasPhoto: boolean): Record<str
     if (!hasPhoto) e.photo = 'Unggah foto yang berulang tahun.';
   }
   return e;
+}
+
+/** The text printed on the card, for the activity log (never the photo). */
+function cardInputs(kind: WellbeingKind, f: Fields): CardInputs {
+  const pick: Record<WellbeingKind, (keyof Fields)[]> = {
+    condolence: ['parentName', 'parentGender', 'employee', 'department'],
+    wedding: ['employee', 'spouse'],
+    baby: ['babyName', 'babyGender', 'employee'],
+    birthday: f.role === 'DH' ? ['role', 'leaderName', 'department'] : ['role', 'leaderName']
+  };
+  const out: CardInputs = {};
+  for (const k of pick[kind]) { const v = cleanName(String(f[k] ?? '')); if (v) out[k] = v; }
+  return out;
 }
 
 function canShareFiles(): boolean {
@@ -174,7 +187,7 @@ export default function WellbeingTab() {
     setBusy(true);
     try {
       const blob = await renderBlob();
-      await within(recordCard(logDeps, kind, 'download'), LOG_WAIT_MS);
+      await within(recordCard(logDeps, kind, 'download', cardInputs(kind, f)), LOG_WAIT_MS);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = fileName;
@@ -193,7 +206,7 @@ export default function WellbeingTab() {
     try {
       await navigator.share({ files: [new File([blob], fileName, { type: 'image/png' })] });
       setStatus({ tone: 'success', text: 'Gambar dikirim ke menu berbagi.' });
-      void recordCard(logDeps, kind, 'share');
+      void recordCard(logDeps, kind, 'share', cardInputs(kind, f));
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') setStatus({ tone: 'danger', text: 'Berbagi tidak tersedia, gunakan Unduh lalu kirim dari galeri.' });
     }

@@ -33,6 +33,9 @@ describe('activity log helpers', () => {
     expect(detailRows({ action: 'insert', changedFields: [] }, { oldData: null, newData: { id: 'x', title: 'A', note: '', photos: [], updated_at: 't' } }))
       .toEqual([{ column: 'id', after: 'x' }, { column: 'title', after: 'A' }]);
     expect(detailRows({ action: 'delete', changedFields: [] }, { oldData: { id: 'y' }, newData: null })).toEqual([{ column: 'id', before: 'y' }]);
+    expect(detailRows({ action: 'generate', changedFields: [] }, { oldData: null, newData: { department: 'D', employee: 'E', parent_gender: 'Ibunda (perempuan)', parent_name: 'P' } }))
+      .toEqual([{ column: 'parent_name', after: 'P' }, { column: 'parent_gender', after: 'Ibunda (perempuan)' }, { column: 'employee', after: 'E' }, { column: 'department', after: 'D' }]);
+    expect(fieldLabel('leader_name')).toBe('nama');
     expect(detailRows({ action: 'update', changedFields: ['title'] }, { oldData: null, newData: null })).toEqual([{ column: 'title', before: undefined, after: undefined }]);
   });
   it('formats values and range starts', () => {

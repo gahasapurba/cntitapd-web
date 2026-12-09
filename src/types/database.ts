@@ -1045,7 +1045,7 @@ export type Database = {
       }
       is_super_admin: { Args: never; Returns: boolean }
       parse_wib_deadline: { Args: { p_deadline: string }; Returns: string }
-      log_wellbeing_card: { Args: { p_kind: string; p_channel?: string }; Returns: undefined }
+      log_wellbeing_card: { Args: { p_kind: string; p_channel?: string; p_inputs?: Json | null }; Returns: undefined }
       revoke_admin_role: { Args: { p_user_id: string }; Returns: undefined }
       submit_aspirasi: {
         Args: {

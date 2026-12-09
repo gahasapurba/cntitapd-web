@@ -8,10 +8,12 @@ function memoryStorage() {
 
 function deps(results: SendResult[] | (() => never), uid: string | null = 'u1', now = 1_000_000) {
   const calls: string[] = [];
+  const sentInputs: unknown[] = [];
   const storage = memoryStorage();
   const d: LogDeps = {
-    send: async (kind, channel) => {
+    send: async (kind, channel, inputs) => {
       calls.push(`${kind}/${channel}`);
+      sentInputs.push(inputs);
       if (typeof results === 'function') return results();
       return results.shift() ?? 'ok';
     },
@@ -19,7 +21,7 @@ function deps(results: SendResult[] | (() => never), uid: string | null = 'u1', 
     storage,
     now: () => now
   };
-  return { d, calls, storage };
+  return { d, calls, storage, sentInputs };
 }
 
 describe('wellbeing activity log queue', () => {
@@ -70,6 +72,16 @@ describe('wellbeing activity log queue', () => {
     expect(await flushPending(d)).toBe(0);
     expect(calls).toEqual([]);
     expect(storage.m.has(LOG_QUEUE_KEY)).toBe(true);
+  });
+
+  it('keeps the card text with a queued entry and resends it', async () => {
+    const { d, storage, sentInputs } = deps(['retry', 'ok']);
+    const inputs = { employee: 'Pegawai Uji', spouse: 'Pasangan Uji' };
+    expect(await recordCard(d, 'wedding', 'download', inputs)).toBe('retry');
+    expect(JSON.parse(storage.m.get(LOG_QUEUE_KEY) || '[]')[0].inputs).toEqual(inputs);
+    expect(await flushPending(d)).toBe(1);
+    expect(sentInputs).toEqual([inputs, inputs]);
+    expect(storage.m.has(LOG_QUEUE_KEY)).toBe(false);
   });
 
   it('within() stops waiting after the limit but lets the promise finish', async () => {

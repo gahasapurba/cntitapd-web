@@ -91,7 +91,7 @@ export default function PrivacyPage() {
           <p>
             <strong>Data teknis.</strong> Situs ini tidak memakai cookie pelacak atau iklan. Peramban Anda menyimpan pilihan tema,
             ID perangkat acak (untuk membatasi satu apresiasi kudos dan satu jawaban survei per perangkat), dan sesi login admin; di perangkat admin juga
-            catatan pembuatan kartu ucapan yang belum terkirim karena koneksi terputus (hanya jenis kartu dan akun admin, paling lama 24 jam).
+            catatan pembuatan kartu ucapan yang belum terkirim karena koneksi terputus (jenis kartu, isian teks kartu, dan akun admin, paling lama 24 jam).
             Untuk mencegah spam, server menyimpan sidik acak (hash) dari alamat IP dan tanggal selama 24 jam; alamat IP aslinya tidak disimpan.
             Untuk statistik pengunjung, server hanya menambah <strong>jumlah kunjungan per halaman per hari</strong> (satu kali per halaman
             per sesi peramban); tidak ada cookie, alamat IP, atau penanda pengunjung yang disimpan.
@@ -127,8 +127,8 @@ export default function PrivacyPage() {
               Akses ke data peserta dibatasi di tingkat database: hanya admin yang login dengan peran yang sesuai yang dapat membaca isian,
               RSVP, dan lampiran. Setiap perubahan oleh admin tercatat di log aktivitas, termasuk nilai sebelum dan sesudah perubahan
               (misalnya isian pendaftaran yang dikoreksi admin); log ini hanya bisa dibaca super admin. Pembuatan kartu ucapan (Social
-              Wellbeing) juga tercatat, tetapi hanya akun admin, jenis kartu, dan waktunya: nama yang diketik di kartu tidak dikirim ke
-              server dan tidak disimpan.
+              Wellbeing) juga tercatat: akun admin, jenis kartu, waktunya, dan isian teks kartu (nama, jenis kelamin, departemen,
+              jabatan; maks. 80 karakter per isian). Foto di kartu tidak dikirim ke server dan tidak disimpan.
             </li>
             <li>Backup harian dienkripsi (AES-256) dan terhapus otomatis setelah 30 hari.</li>
           </ul>

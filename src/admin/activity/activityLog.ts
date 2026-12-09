@@ -12,8 +12,13 @@ const FIELD_LABELS: Record<string, string> = {
   title: 'judul', name: 'nama', status: 'status', description: 'deskripsi', sort_order: 'urutan', is_open: 'buka/tutup',
   photos: 'foto', fields: 'pertanyaan', admin_notes: 'catatan', message: 'pesan', image: 'foto', role: 'peran', value: 'nilai',
   start_date: 'tanggal mulai', end_date: 'tanggal selesai', total_rab: 'RAB', deadline: 'tenggat', draw_excluded: 'pengecualian undian', draw_excluded_at: 'waktu pengecualian', admin_reply: 'tanggapan', is_public: 'publik',
-  is_published: 'terbit', answer: 'jawaban', question: 'pertanyaan', likes: 'apresiasi', moderated_at: 'waktu moderasi'
+  is_published: 'terbit', answer: 'jawaban', question: 'pertanyaan', likes: 'apresiasi', moderated_at: 'waktu moderasi',
+  // Isian kartu Social Wellbeing
+  parent_name: 'nama orang tua', parent_gender: 'orang tua', employee: 'nama pegawai', department: 'departemen', spouse: 'nama pasangan',
+  baby_name: 'nama bayi', baby_gender: 'jenis kelamin bayi', position: 'jabatan', leader_name: 'nama'
 };
+/** Order of the card inputs in the log detail (jsonb does not keep key order). */
+const CARD_INPUT_ORDER = ['position', 'leader_name', 'parent_name', 'parent_gender', 'baby_name', 'baby_gender', 'employee', 'spouse', 'department'];
 export const fieldLabel = (f: string) => FIELD_LABELS[f] || f.replace(/_/g, ' ');
 
 export interface ActivityFilter { table?: string; action?: string; actor?: string; query?: string }
@@ -73,8 +78,14 @@ export function detailRows(entry: Pick<ActivityEntry, 'action' | 'changedFields'
   if (entry.action === 'update') {
     return entry.changedFields.map((column) => ({ column, before: detail.oldData?.[column], after: detail.newData?.[column] }));
   }
-  const source = (entry.action === 'insert' ? detail.newData : detail.oldData) || {};
-  return Object.entries(source)
+  const isNew = entry.action === 'insert' || entry.action === 'generate';
+  const source = (isNew ? detail.newData : detail.oldData) || {};
+  const rows = Object.entries(source)
     .filter(([c, v]) => !HIDDEN_COLUMNS.has(c) && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0))
-    .map(([column, value]) => (entry.action === 'insert' ? { column, after: value } : { column, before: value }));
+    .map(([column, value]) => (isNew ? { column, after: value } : { column, before: value }));
+  if (entry.action === 'generate') {
+    const rank = (c: string) => { const i = CARD_INPUT_ORDER.indexOf(c); return i < 0 ? CARD_INPUT_ORDER.length : i; };
+    rows.sort((a, b) => rank(a.column) - rank(b.column));
+  }
+  return rows;
 }

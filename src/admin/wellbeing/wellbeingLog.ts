@@ -5,14 +5,16 @@
  * berjalan saat itu terbatalkan setelah preflight CORS, jadi POST-nya tidak pernah sampai (terlihat di
  * log gateway Supabase 9 Des: hanya OPTIONS). Karena itu:
  *  - unduhan menunggu log terkirim (maks. LOG_WAIT_MS) sebelum dialog unduh dibuka;
- *  - kiriman yang gagal karena jaringan disimpan di perangkat (hanya jenis kartu, cara kirim, waktu,
- *    dan id akun; tanpa nama) lalu dikirim ulang saat halaman aktif kembali, hanya untuk akun yang sama.
+ *  - kiriman yang gagal karena jaringan disimpan di perangkat admin (jenis kartu, cara kirim, isian teks
+ *    kartu, waktu, id akun; maks. 24 jam) lalu dikirim ulang saat halaman aktif kembali, hanya untuk akun
+ *    yang sama.
  */
 export type LogChannel = 'download' | 'share';
 export type SendResult = 'ok' | 'retry' | 'drop';
-export interface PendingLog { kind: string; channel: LogChannel; uid: string; at: number }
+export type CardInputs = Record<string, string>;
+export interface PendingLog { kind: string; channel: LogChannel; uid: string; at: number; inputs?: CardInputs }
 export interface LogDeps {
-  send: (kind: string, channel: LogChannel) => Promise<SendResult>;
+  send: (kind: string, channel: LogChannel, inputs?: CardInputs) => Promise<SendResult>;
   currentUid: () => Promise<string | null>;
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   now?: () => number;
@@ -39,12 +41,12 @@ function write(deps: LogDeps, list: PendingLog[]) {
 }
 
 /** Kirim satu catatan; bila gagal karena jaringan, simpan untuk dikirim ulang. Tidak pernah melempar. */
-export async function recordCard(deps: LogDeps, kind: string, channel: LogChannel): Promise<SendResult> {
+export async function recordCard(deps: LogDeps, kind: string, channel: LogChannel, inputs?: CardInputs): Promise<SendResult> {
   let result: SendResult;
-  try { result = await deps.send(kind, channel); } catch { result = 'retry'; }
+  try { result = await deps.send(kind, channel, inputs); } catch { result = 'retry'; }
   if (result === 'retry') {
     const uid = await deps.currentUid().catch(() => null);
-    if (uid) write(deps, [...read(deps), { kind, channel, uid, at: (deps.now ?? Date.now)() }]);
+    if (uid) write(deps, [...read(deps), { kind, channel, uid, at: (deps.now ?? Date.now)(), ...(inputs ? { inputs } : {}) }]);
   }
   return result;
 }
@@ -62,7 +64,7 @@ export async function flushPending(deps: LogDeps): Promise<number> {
     if (now - p.at > MAX_AGE_MS) continue;
     if (p.uid !== uid) { keep.push(p); continue; }
     let r: SendResult;
-    try { r = await deps.send(p.kind, p.channel); } catch { r = 'retry'; }
+    try { r = await deps.send(p.kind, p.channel, p.inputs); } catch { r = 'retry'; }
     if (r === 'ok') sent++;
     else if (r === 'retry') keep.push(p);
   }
