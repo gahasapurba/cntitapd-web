@@ -8,7 +8,11 @@
 export const STALE_RELOAD_KEY = 'cnt-stale-chunk-reload-at';
 const MIN_INTERVAL_MS = 30_000;
 
-const CHUNK_ERROR = /dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to load module script|Unable to preload CSS|Loading (CSS )?chunk [\w-]+ failed/i;
+// Chrome: "Failed to fetch dynamically imported module" / "Failed to load module script"; Safari: "Importing a
+// module script failed" or, when the missing chunk is answered with index.html, "'text/html' is not a valid
+// JavaScript MIME type" (found 9 Des with WebKit tests); Firefox: "error loading dynamically imported module",
+// "disallowed MIME type".
+const CHUNK_ERROR = /dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to load module script|is not a valid JavaScript MIME type|disallowed MIME type|Unable to preload CSS|Loading (CSS )?chunk [\w-]+ failed/i;
 
 export function isStaleChunkError(err: unknown): boolean {
   const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err ?? '');

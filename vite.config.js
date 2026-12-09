@@ -14,6 +14,9 @@ function netlifyHeaders() {
     if (m) out[m[1]] = m[2];
     else if (line.trim().startsWith('[')) break;
   }
+  // Preview runs on http://localhost: Safari/WebKit (unlike Chrome) also upgrades localhost to https, which
+  // leaves the page blank. Production is https, so dropping only this directive keeps the test CSP equal.
+  if (out['Content-Security-Policy']) out['Content-Security-Policy'] = out['Content-Security-Policy'].replace(/;\s*upgrade-insecure-requests/, '');
   return out;
 }
 const storageProxy = {

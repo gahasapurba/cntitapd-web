@@ -7,6 +7,9 @@ describe('stale chunk after a deploy', () => {
     expect(isStaleChunkError(new TypeError('Importing a module script failed.'))).toBe(true);
     expect(isStaleChunkError(new TypeError('error loading dynamically imported module'))).toBe(true);
     expect(isStaleChunkError(new Error('Unable to preload CSS for /assets/x.css'))).toBe(true);
+    // Safari when Netlify answers the missing chunk with index.html (found with WebKit tests, 9 Des)
+    expect(isStaleChunkError(new TypeError("'text/html' is not a valid JavaScript MIME type for module script 'https://x/assets/AdminPortal-old.js'."))).toBe(true);
+    expect(isStaleChunkError(new Error('Loading module from "https://x/a.js" was blocked because of a disallowed MIME type ("text/html").'))).toBe(true);
     expect(isStaleChunkError(new TypeError("Cannot read properties of undefined (reading 'map')"))).toBe(false);
     expect(isStaleChunkError(null)).toBe(false);
   });
