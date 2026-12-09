@@ -9,10 +9,10 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { guardStorage } from './storageGuard.mjs';
+import { launchBrowser } from './browserLaunch.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const require = createRequire(REPO + '/');
-const puppeteer = require('puppeteer-core');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const env = Object.fromEntries(readFileSync(`${REPO}/.env`, 'utf8').split('\n').filter((l) => /^[A-Z0-9_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
 const SUPABASE_URL = env.VITE_SUPABASE_URL;
@@ -100,7 +100,7 @@ async function inspect(page, label, m) {
   return r.text;
 }
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+const browser = await launchBrowser(REPO);
 guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 try {

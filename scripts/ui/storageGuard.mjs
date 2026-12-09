@@ -21,6 +21,7 @@ export function guardStorage(browser, { log = false } = {}) {
     console.log('storageGuard: REAL_PHOTOS=1, real storage files are downloaded (uses Supabase egress)');
     return stats;
   }
+  if (browser.__pw) { browser.__guard = true; browser.__guardStats = stats; return stats; } // Playwright (browserLaunch.mjs): routed per context
   const attach = async (target) => {
     if (target.type() !== 'page') return;
     let cdp;

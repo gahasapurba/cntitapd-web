@@ -3,10 +3,10 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { guardStorage } from './storageGuard.mjs';
+import { launchBrowser } from './browserLaunch.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, ''); // decode: path boleh berisi spasi
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
-const puppeteer = require('puppeteer-core');
 
 const ROOT = REPO;
 const PORT = 5179;
@@ -22,7 +22,7 @@ await new Promise((resolve, reject) => {
   vite.stdout.on('data', (d) => { if (String(d).includes('Local')) { clearTimeout(t); resolve(); } });
 });
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+const browser = await launchBrowser(REPO);
 guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 try {

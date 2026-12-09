@@ -13,10 +13,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFixtures, useAdminSession } from './adminSession.mjs';
 import { guardStorage } from './storageGuard.mjs';
+import { launchBrowser } from './browserLaunch.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
-const puppeteer = require('puppeteer-core');
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const PORT = 5199;
 const BASE = `http://localhost:${PORT}`;
@@ -31,7 +31,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 if (!process.argv.includes('--no-build')) execFileSync('npx', ['vite', 'build'], { cwd: REPO, stdio: 'ignore' });
 const preview = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 await new Promise(r => preview.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+const browser = await launchBrowser(REPO);
 guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 
 const RECORD = () => {

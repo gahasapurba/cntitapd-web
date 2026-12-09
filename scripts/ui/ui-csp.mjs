@@ -10,10 +10,10 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { buildFixtures, useAdminSession } from './adminSession.mjs';
 import { guardStorage } from './storageGuard.mjs';
+import { launchBrowser } from './browserLaunch.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
-const puppeteer = require('puppeteer-core');
 const PORT = 5194;
 const BASE = `http://localhost:${PORT}`;
 const FORM = 'form-1794929428146';
@@ -32,7 +32,7 @@ const isWrite = (req) => {
 if (!process.argv.includes('--no-build')) execFileSync('npx', ['vite', 'build'], { cwd: REPO, stdio: 'ignore' });
 const preview = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 await new Promise(r => preview.stdout.on('data', d => { if (String(d).includes('Local')) r(); }));
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
+const browser = await launchBrowser(REPO);
 guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 
 const RECORD = () => {

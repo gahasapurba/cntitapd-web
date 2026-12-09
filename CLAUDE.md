@@ -6,7 +6,18 @@ Status, keputusan, dan riwayat insiden: **`docs/HANDOFF.md` (baca dulu)**.
 ## Aturan kerja
 - Balas pemilik dalam Bahasa Indonesia. Nama resmi: **Culture Network Team**; nilai kudos = motto Bank Mandiri **Akrab, Kompak, Melesat** (`src/utils/coreValues.ts`; menggantikan 6 nilai AKHLAK sejak 9 Des 2026). Warna pita = biru/toska/kuning (`ValueBand`).
 - `git pull` dulu. Sebelum push: `npm run build`, `npm test`, `npm run test:rls`. Untuk perubahan UI juga jalankan uji di `scripts/ui/` yang relevan (minimal `ui-smoke`, `ui-router`, `ui-axe` = 0 pelanggaran, `ui-admin` bila menyentuh portal, `ui-csp` bila menambah skrip/sumber luar atau mengubah `netlify.toml`) dan cek visual 4 matriks (web/ponsel × terang/gelap).
-- Alat uji tidak ada di package.json: `npm i --no-save puppeteer-core axe-core sharp`; `CHROME_PATH` = Chrome for Testing dari Playwright di laptop ini.
+- **Setiap perubahan wajib diuji, jangan pernah dilewati (aturan pemilik 9 Des)**, di semua browser:
+  - Chrome dan Safari (WebKit), web dan ponsel, tema terang dan gelap.
+  - Platform diemulasikan di Mac ini:
+    - Mac: Chrome + WebKit desktop.
+    - Windows: Chromium desktop, mesin yang sama dengan Chrome/Edge; font Windows tidak tercakup.
+    - iOS: WebKit mode iPhone.
+    - Android: Chromium mode Android.
+  - Jalankan `node scripts/ui/run-browsers.mjs <skrip…>` (`BROWSERS=chrome,webkit,android`, lihat `scripts/ui/browserLaunch.mjs`; viewport < 768 px = ponsel).
+  - Safari asli di Mac lewat `safaridriver` bila pemilik sudah menjalankan `sudo safaridriver --enable`.
+  - **Jangan memasang Xcode/Android Studio** (terlalu besar; keputusan pemilik).
+  - Laporkan hasil per browser dan sebutkan apa yang tidak bisa diuji.
+- Alat uji tidak ada di package.json, pasang sekaligus dalam satu perintah: `npm i --no-save puppeteer-core axe-core sharp playwright-core@1.65.2` (1.65.x cocok dengan WebKit 2388 di `~/Library/Caches/ms-playwright`); `CHROME_PATH` = Chrome for Testing dari Playwright di laptop ini.
 - **Hemat egress Supabase (paket Free, kuota Cached Egress 5 GB/siklus, pernah 156% karena uji):** setiap skrip uji browser wajib memanggil `guardStorage(browser)` dari `scripts/ui/storageGuard.mjs` (foto storage diganti placeholder di browser). Jangan menjalankan run besar berulang-ulang tanpa perlu; `REAL_PHOTOS=1` hanya bila benar-benar butuh foto asli.
 - **CSP ketat** (`netlify.toml`): `script-src 'self'` tanpa inline/eval. Jangan menambah `<script>` inline (pakai berkas di `public/`), dan sumber luar baru harus ditambahkan ke CSP. `vite preview` memakai header yang sama.
 - Desain: warna hanya lewat token (`src/styles/tokens.css`, kelas mis. `text-ink`, `bg-subtle`, `text-navy-ink`); nilai warna **hex saja** (ekspor PDF/PNG memakai html2canvas). Komponen dari `src/ui/`.

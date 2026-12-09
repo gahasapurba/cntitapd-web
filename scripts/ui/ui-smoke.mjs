@@ -3,10 +3,10 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { guardStorage } from './storageGuard.mjs';
+import { launchBrowser } from './browserLaunch.mjs';
 const REPO = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, ''); // decode: path boleh berisi spasi
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const require = createRequire(REPO + '/');
-const puppeteer = require('puppeteer-core');
 
 const ROOT = REPO;
 const PORT = 5179;
@@ -22,11 +22,7 @@ await new Promise((resolve, reject) => {
   vite.stdout.on('data', (d) => { if (String(d).includes('Local')) { clearTimeout(t); resolve(); } });
 });
 
-const browser = await puppeteer.launch({
-  executablePath: CHROME,
-  headless: true,
-  args: ['--no-first-run', '--no-default-browser-check']
-});
+const browser = await launchBrowser(REPO, { args: ['--no-first-run', '--no-default-browser-check'] });
 guardStorage(browser); // no production photo downloads (Supabase egress), see storageGuard.mjs
 try {
   const page = await browser.newPage();
@@ -88,24 +84,7 @@ try {
   const afterLogin = await text();
   ok('wrong credentials rejected', /Email atau password salah|Invalid|gagal/i.test(afterLogin));
 
-  // A tab left open across a deploy asks for an admin chunk that no longer exists (Netlify answers with
-  // index.html): the page must reload itself once to the new version instead of showing the error screen.
-  {
-    const p2 = await browser.newPage();
-    await p2.setRequestInterception(true);
-    let served = 0;
-    p2.on('request', (req) => {
-      if (served === 0 && /\/AdminPortal[.-]/.test(req.url())) { served++; return req.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><html></html>' }); }
-      return req.continue();
-    });
-    let loads = 0;
-    p2.on('load', () => { loads++; });
-    await p2.goto(`${BASE}/admin`, { waitUntil: 'networkidle2' });
-    await p2.waitForSelector('input[type="email"]', { timeout: 20000 }).catch(() => {});
-    const t2 = await p2.evaluate(() => document.body.innerText);
-    ok('stale admin chunk after a deploy: reloads once and shows the admin login', served === 1 && loads >= 2 && /Email Admin/.test(t2) && !/Kendala Memuat/.test(t2), `(served ${served}, loads ${loads})`);
-    await p2.close();
-  }
+  // Stale chunk after a deploy: see ui-stale-chunk.mjs (real deploy simulation on the production build)
 
   const relevantErrors = consoleErrors.filter(e => !/favicon|Download the React DevTools/.test(e) && !/400 \(\)|Failed to load resource: the server responded with a status of 400/.test(e));
   ok('no unexpected console errors', relevantErrors.length === 0, JSON.stringify(relevantErrors.slice(0, 5)));
