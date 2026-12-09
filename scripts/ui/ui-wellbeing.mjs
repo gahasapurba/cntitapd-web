@@ -224,16 +224,17 @@ try {
   await sleep(300);
   const queued = await page.evaluate(() => JSON.parse(localStorage.getItem('cnt-wellbeing-pending-logs') || '[]'));
   check('a cancelled log request does not block the download', Boolean(dl4), dl4?.name);
-  check('a cancelled log request is kept on the device (type, channel, account only)', queued.length === 1 && JSON.stringify(Object.keys(queued[0]).sort()) === '["at","channel","kind","uid"]' && queued[0].kind === 'birthday', JSON.stringify(queued.map((q) => ({ kind: q.kind, channel: q.channel }))));
+  check('a cancelled log request is kept on the device (type, channel, account, card text)', queued.length === 1 && JSON.stringify(Object.keys(queued[0]).sort()) === '["at","channel","inputs","kind","uid"]' && queued[0].kind === 'birthday' && queued[0].inputs?.role === 'DH' && queued[0].inputs?.leaderName === 'Kepala Departemen Uji', JSON.stringify(queued.map((q) => ({ kind: q.kind, channel: q.channel, keys: Object.keys(q.inputs || {}) }))));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await sleep(800);
   const resent = faked.filter((f) => f.rpc === 'log_wellbeing_card').slice(before);
-  check('the kept log is resent when the page is visible again', resent.length === 1 && resent[0].body.p_kind === 'birthday' && resent[0].body.p_channel === 'download', JSON.stringify(resent.map((r) => r.body)));
+  check('the kept log is resent when the page is visible again', resent.length === 1 && resent[0].body.p_kind === 'birthday' && resent[0].body.p_channel === 'download' && resent[0].body.p_inputs?.leaderName === 'Kepala Departemen Uji', JSON.stringify(resent.map((r) => r.body)));
   check('the device queue is empty after the resend', await page.evaluate(() => localStorage.getItem('cnt-wellbeing-pending-logs') === null));
 
   const logs = faked.filter((f) => f.rpc === 'log_wellbeing_card');
   check('nothing else is sent to Supabase while generating (no writes, no uploads)', blocked.length === 0 && faked.length === logs.length && bigPosts.length === 0, JSON.stringify({ blocked, faked: faked.filter((f) => f.rpc !== 'log_wellbeing_card'), bigPosts }));
-  check('each download is logged with the card type and channel only (no names)', logs.length > 0 && logs.every((l) => JSON.stringify(Object.keys(l.body || {}).sort()) === '["p_channel","p_kind"]' && l.body.p_channel === 'download' && ['condolence', 'wedding', 'baby', 'birthday'].includes(l.body.p_kind)), JSON.stringify(logs.map((l) => l.body)));
+  const CARD_KEYS = { condolence: ['department', 'employee', 'parentGender', 'parentName'], wedding: ['employee', 'spouse'], baby: ['babyGender', 'babyName', 'employee'], birthday: ['department', 'leaderName', 'role'] };
+  check('each download is logged with the card type, channel and card text (known keys only, never the photo)', logs.length > 0 && logs.every((l) => JSON.stringify(Object.keys(l.body || {}).sort()) === '["p_channel","p_inputs","p_kind"]' && l.body.p_channel === 'download' && CARD_KEYS[l.body.p_kind] && Object.keys(l.body.p_inputs || {}).length > 0 && Object.keys(l.body.p_inputs).every((k) => CARD_KEYS[l.body.p_kind].includes(k)) && Object.values(l.body.p_inputs).every((v) => typeof v === 'string' && v.length <= 80 && !v.startsWith('data:'))), JSON.stringify(logs.map((l) => ({ kind: l.body.p_kind, keys: Object.keys(l.body.p_inputs || {}) }))));
   check('no CSP violations', (await page.evaluate(() => window.__csp)).length === 0, JSON.stringify(await page.evaluate(() => window.__csp)));
   check('no page errors (web)', errors.length === 0, JSON.stringify(errors));
 

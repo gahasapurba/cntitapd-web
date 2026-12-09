@@ -504,7 +504,7 @@ await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false); UPDATE adm
 ok('owner: SQL console (no JWT) can change the owner flag', true);
 await db.exec(`DELETE FROM admin_profiles WHERE user_id = '${S2}'; DELETE FROM auth.users WHERE id IN ('${S2}','${S3}');`);
 
-// ---- 9 Des: pembuatan kartu Social Wellbeing tercatat (tanpa nama) ----
+// ---- 9 Des: pembuatan kartu Social Wellbeing tercatat (setiap kali, beserta isian kartu) ----
 await asRole('anon', null, async () => {
   await expectErr('wellbeing log: anon cannot log a card', `SELECT log_wellbeing_card('condolence','download')`, /permission denied/);
 });
@@ -512,10 +512,14 @@ await asRole('authenticated', NOBODY, async () => {
   await expectErr('wellbeing log: a signed-in non-admin cannot log a card', `SELECT log_wellbeing_card('condolence','download')`, /NOT_AUTHORIZED/);
 });
 await asRole('authenticated', DIV, async () => {
+  // Old clients (2 arguments) still work; repeated downloads are each logged
   await db.query(`SELECT log_wellbeing_card('condolence','download')`);
   await db.query(`SELECT log_wellbeing_card('condolence','download')`);
-  await db.query(`SELECT log_wellbeing_card('condolence','share')`);
-  await db.query(`SELECT log_wellbeing_card('birthday')`);
+  await db.query(`SELECT log_wellbeing_card('condolence','share', $1::jsonb)`, [JSON.stringify({ parentName: '  Siti   Aminah ', parentGender: 'P', employee: 'Budi', department: 'IT Dept', hack: 'x', photo: 'data:image/png;base64,AAAA' })]);
+  await db.query(`SELECT log_wellbeing_card('birthday','download', $1::jsonb)`, [JSON.stringify({ role: 'GH', leaderName: 'A'.repeat(100), department: 'Harus diabaikan' })]);
+  await db.query(`SELECT log_wellbeing_card('wedding','download', $1::jsonb)`, [JSON.stringify({ employee: 'Andi', spouse: 'Rina' })]);
+  await db.query(`SELECT log_wellbeing_card('baby','share', $1::jsonb)`, [JSON.stringify({ babyName: 'Kecil', babyGender: 'L', employee: 'Budi' })]);
+  await db.query(`SELECT log_wellbeing_card('birthday','download', '"bukan objek"'::jsonb)`);
   await expectErr('wellbeing log: unknown card type is rejected', `SELECT log_wellbeing_card('lainnya','download')`, /INVALID_INPUT/);
   await expectErr('wellbeing log: unknown channel is rejected', `SELECT log_wellbeing_card('wedding','email')`, /INVALID_INPUT/);
   await expectErr('wellbeing log: admins still cannot write the log directly', `INSERT INTO admin_activity_log (action, table_name, label) VALUES ('generate','wellbeing','palsu')`, /permission denied/);
@@ -523,13 +527,31 @@ await asRole('authenticated', DIV, async () => {
 await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false);`);
 {
   const rows = (await db.query(`SELECT action, row_id, label, actor_email, changed_fields, old_data, new_data FROM admin_activity_log WHERE table_name = 'wellbeing' ORDER BY id`)).rows;
-  ok('wellbeing log: division admin card downloads/shares are logged once per minute each', JSON.stringify(rows.map(r => r.label)) === JSON.stringify(['Ucapan duka cita · diunduh', 'Ucapan duka cita · dibagikan', 'Happy Birthday · diunduh']), JSON.stringify(rows.map(r => r.label)));
-  ok('wellbeing log: entry holds who/type/channel only (no names, no values)', rows.every(r => r.action === 'generate' && r.actor_email === 'div@x.id' && r.changed_fields.length === 0 && r.old_data === null && r.new_data === null) && rows[0].row_id === 'condolence', JSON.stringify(rows[0]));
+  ok('wellbeing log: every download/share is logged, repeats included, with the main name in the label', JSON.stringify(rows.map(r => r.label)) === JSON.stringify([
+    'Ucapan duka cita · diunduh', 'Ucapan duka cita · diunduh', 'Ucapan duka cita · dibagikan · Siti Aminah',
+    `Happy Birthday · diunduh · ${'A'.repeat(80)}`, 'Happy Wedding · diunduh · Andi & Rina', 'New Baby Born · dibagikan · Kecil', 'Happy Birthday · diunduh'
+  ]), JSON.stringify(rows.map(r => r.label)));
+  ok('wellbeing log: card inputs are kept (tidied), unknown keys and photos are dropped', JSON.stringify(rows[2].new_data) === JSON.stringify({ employee: 'Budi', department: 'IT Dept', parent_name: 'Siti Aminah', parent_gender: 'Ibunda (perempuan)' }), JSON.stringify(rows[2].new_data));
+  ok('wellbeing log: names are cut at 80 characters and GH ignores a department', rows[3].new_data.leader_name.length === 80 && rows[3].new_data.position === 'Group Head' && !('department' in rows[3].new_data), JSON.stringify(rows[3].new_data).slice(0, 80));
+  ok('wellbeing log: wedding and baby inputs', rows[4].new_data.spouse === 'Rina' && rows[5].new_data.baby_gender === 'Laki-laki' && rows[5].new_data.baby_name === 'Kecil', JSON.stringify([rows[4].new_data, rows[5].new_data]));
+  ok('wellbeing log: no inputs → no values; never an old value or changed fields', rows[0].new_data === null && rows[6].new_data === null && rows.every(r => r.action === 'generate' && r.actor_email === 'div@x.id' && r.changed_fields.length === 0 && r.old_data === null), JSON.stringify(rows[6]));
+}
+await asRole('authenticated', DIV, async () => {
+  for (let i = 0; i < 40; i++) await db.query(`SELECT log_wellbeing_card('baby','download')`);
+});
+await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false);`);
+{
+  const n = Number((await db.query(`SELECT count(*) n FROM admin_activity_log WHERE table_name = 'wellbeing'`)).rows[0].n);
+  ok('wellbeing log: an accidental loop is capped at 30 entries per admin per minute', n === 30, n);
 }
 await expectErr('wellbeing log: other actions are still rejected by the check', `INSERT INTO admin_activity_log (action, table_name) VALUES ('hapus-semua','x')`, /admin_activity_log_action_check/);
+await asRole('authenticated', DIV, async () => {
+  const n = (await db.query(`SELECT count(*) n FROM admin_activity_log WHERE action = 'generate'`)).rows[0].n;
+  ok('wellbeing log: a division admin cannot read the card entries (names stay with super admins)', Number(n) === 0, n);
+});
 await asRole('authenticated', SUPER, async () => {
   const n = (await db.query(`SELECT count(*) n FROM admin_activity_log WHERE action = 'generate'`)).rows[0].n;
-  ok('wellbeing log: super admin reads the card entries', Number(n) === 3, n);
+  ok('wellbeing log: super admin reads the card entries', Number(n) === 30, n);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

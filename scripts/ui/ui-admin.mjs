@@ -331,6 +331,11 @@ try {
   check('activity: a row shows time, action, section, data, admin and changed fields in Indonesian',
     /^\d\d:\d\d Ubah Acara · Townhall IT APD oleh admin\.uji@example\.invalid · mengubah status, judul, foto( Lihat rincian)?$/.test(act.rows[0] || ''), JSON.stringify(act.rows[0]));
   check('activity: field names are translated (draw exclusion)', act.rows.some(r => /mengubah pengecualian undian/.test(r)));
+  await page.evaluate(() => [...document.querySelectorAll('#admin-activity li')].at(-1)?.querySelector('button')?.click());
+  await sleep(300);
+  const card = await page.evaluate(() => ([...document.querySelectorAll('#admin-activity li')].at(-1)?.innerText || '').replace(/\s+/g, ' '));
+  check('activity: a Social Wellbeing entry shows the card text in order (Isian kartu)',
+    /Isian kartu/i.test(card) && /nama orang tua Orang Tua Uji.*orang tua Ibunda \(perempuan\).*nama pegawai Pegawai Uji.*departemen Departemen Uji/i.test(card) && !/Sebelum/i.test(card), card);
   await page.select('#admin-activity-action', 'delete');
   await sleep(200);
   const onlyDel = await page.evaluate(() => [...document.querySelectorAll('#admin-activity li')].map(li => li.innerText));
