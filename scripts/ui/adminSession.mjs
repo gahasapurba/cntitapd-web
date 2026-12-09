@@ -81,7 +81,7 @@ export async function buildFixtures({ formId, eventId, count = 14, rsvps = 5 }) 
  * `fakeWrites` lists tables (or 'storage' for file uploads) whose writes get a local success answer
  * instead of being aborted, to test success paths. Such requests never leave the browser; `faked`
  * records them ({ method, path, table, body } or { method, path, bytes, type }).
- * `fakeRpc` maps an RPC name (write or read) to a function (body) => ({ data } | { error: 'CODE' }); the call is answered
+ * `fakeRpc` maps an RPC name (write or read) to a function (body) => ({ data } | { error: 'CODE' } | { abort: true }); the call is answered
  * locally and recorded in `faked` as { rpc, body }.
  */
 export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites = [], fakeRpc = {}, isOwner = true } = {}) {
@@ -132,8 +132,10 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
     if (isRpc && fakeRpc[rpcName]) {
       let body = {};
       try { body = JSON.parse(req.postData() || '{}'); } catch {}
-      faked.push({ rpc: rpcName, body });
       const out = fakeRpc[rpcName](body) || {};
+      // { abort: true } imitates a request the browser cancels (e.g. Safari suspending the page); not recorded
+      if (out.abort) return req.abort('failed');
+      faked.push({ rpc: rpcName, body });
       if (out.error) return json(req, { code: 'P0001', message: out.error, details: null, hint: null }, 400);
       return json(req, out.data ?? null);
     }

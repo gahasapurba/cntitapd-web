@@ -42,6 +42,10 @@ const RECORD = () => {
   document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.effectiveDirective} ← ${e.blockedURI || 'inline'}`));
 };
 
+// Number of upcoming card-log requests to cancel, imitating Safari iOS dropping the request when the
+// download dialog or share sheet suspends the page (seen in production logs on 9 Dec: OPTIONS only).
+let abortLogs = 0;
+
 async function openAdmin({ width = 1440, theme = 'light' } = {}) {
   const page = await browser.newPage();
   const errors = [];
@@ -52,7 +56,9 @@ async function openAdmin({ width = 1440, theme = 'light' } = {}) {
   await page.evaluateOnNewDocument((t) => localStorage.setItem('cnt_theme_choice', t), theme);
   await page.evaluateOnNewDocument(RECORD);
   // The card log RPC is answered locally (nothing written); everything else that writes is blocked
-  const { blocked, faked } = await useAdminSession(page, await buildFixtures({ formId: 'form-1794929428146', eventId: 'evt-1794928132198' }), { fakeRpc: { log_wellbeing_card: () => ({ data: null }) } });
+  const { blocked, faked } = await useAdminSession(page, await buildFixtures({ formId: 'form-1794929428146', eventId: 'evt-1794928132198' }), {
+    fakeRpc: { log_wellbeing_card: () => (abortLogs > 0 ? (abortLogs--, { abort: true }) : { data: null }) }
+  });
   await page.goto(`http://localhost:${PORT}/admin`, { waitUntil: 'networkidle2', timeout: 45000 });
   await page.waitForSelector('[data-admin-tab], [data-admin-menu-toggle]', { timeout: 20000 }).catch(() => {});
   return { page, errors, blocked, faked, bigPosts };
@@ -209,6 +215,21 @@ try {
   const s3 = dl3 && pngSize(dl3.buf);
   check('birthday: downloads a 1588 × 1119 PNG', Boolean(s3?.png && s3.w === 1588 && s3.h === 1119), dl3?.name);
   if (SHOT_DIR && dl3) writeFileSync(join(SHOT_DIR, dl3.name), dl3.buf);
+  check('the card is logged once per download (3 downloads → 3 entries)', faked.filter((f) => f.rpc === 'log_wellbeing_card').length === 3, `(${faked.filter((f) => f.rpc === 'log_wellbeing_card').length})`);
+
+  // Safari iOS: the log request is cancelled while the download dialog is open → kept and resent later
+  const before = faked.filter((f) => f.rpc === 'log_wellbeing_card').length;
+  abortLogs = 1;
+  const dl4 = await downloadOnce(page);
+  await sleep(300);
+  const queued = await page.evaluate(() => JSON.parse(localStorage.getItem('cnt-wellbeing-pending-logs') || '[]'));
+  check('a cancelled log request does not block the download', Boolean(dl4), dl4?.name);
+  check('a cancelled log request is kept on the device (type, channel, account only)', queued.length === 1 && JSON.stringify(Object.keys(queued[0]).sort()) === '["at","channel","kind","uid"]' && queued[0].kind === 'birthday', JSON.stringify(queued.map((q) => ({ kind: q.kind, channel: q.channel }))));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await sleep(800);
+  const resent = faked.filter((f) => f.rpc === 'log_wellbeing_card').slice(before);
+  check('the kept log is resent when the page is visible again', resent.length === 1 && resent[0].body.p_kind === 'birthday' && resent[0].body.p_channel === 'download', JSON.stringify(resent.map((r) => r.body)));
+  check('the device queue is empty after the resend', await page.evaluate(() => localStorage.getItem('cnt-wellbeing-pending-logs') === null));
 
   const logs = faked.filter((f) => f.rpc === 'log_wellbeing_card');
   check('nothing else is sent to Supabase while generating (no writes, no uploads)', blocked.length === 0 && faked.length === logs.length && bigPosts.length === 0, JSON.stringify({ blocked, faked: faked.filter((f) => f.rpc !== 'log_wellbeing_card'), bigPosts }));
