@@ -104,7 +104,7 @@ export default function VisibilityTab() {
 
       <section aria-labelledby="pages-title" className="flex flex-col gap-3">
         <h3 id="pages-title" className="m-0 inline-flex items-center gap-2 text-[1.02rem] font-extrabold text-ink">
-          {visibleCount === 0 && <AlertTriangle size={17} className="text-loyal-ink" aria-hidden="true" />}
+          {visibleCount === 0 && <AlertTriangle size={17} className="text-red-ink" aria-hidden="true" />}
           Halaman situs ({visibleCount}/{PAGE_ITEMS.length} tampil)
         </h3>
         <div className="grid gap-3 md:grid-cols-2">

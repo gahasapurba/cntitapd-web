@@ -9,8 +9,8 @@ export default function StatsHeader() {
     <Container className="flex flex-wrap items-center justify-between gap-3">
       <Button variant="ghost" size="sm" onClick={onBack} icon={<ArrowLeft size={16} aria-hidden="true" />}>Kembali ke kalender acara</Button>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full bg-kolaboratif-tint px-3 py-1.5 text-[0.8rem] font-bold text-kolaboratif-ink">
-          <span aria-hidden="true" className="size-2 rounded-full bg-kolaboratif motion-safe:animate-pulse" /> Pembaruan langsung aktif
+        <span className="inline-flex items-center gap-2 rounded-full bg-green-tint px-3 py-1.5 text-[0.8rem] font-bold text-green-ink">
+          <span aria-hidden="true" className="size-2 rounded-full bg-green motion-safe:animate-pulse" /> Pembaruan langsung aktif
         </span>
         {connectedForm && (
           <Button size="sm" variant="secondary" disabled={isFormClosed}

@@ -1,30 +1,30 @@
 import { CheckCircle2, Clock, Download, Heart, MessageSquareHeart, Search, Send, Share2, Trophy } from 'lucide-react';
 import { formatWibTimestamp } from '../../utils/dateUtils';
-import { AKHLAK_VALUES } from '../../utils/akhlak';
+import { CORE_VALUES } from '../../utils/coreValues';
 import {
-  ACCENT_BG, ACCENT_BORDER, Button, Card, Chip, Container, Dialog, EmptyState, Eyebrow, Notice, Pagination, SectionHeader, akhlakTone, cn,
+  ACCENT_BG, ACCENT_BORDER, Button, Card, Chip, Container, Dialog, EmptyState, Eyebrow, Notice, Pagination, SectionHeader, valueTone, cn,
   fieldClass, type DivisionAccent
 } from '../../ui';
 import { KUDOS_PER_PAGE, useKudos } from './useKudos';
 import PrivacyHint from '../privacy/PrivacyHint';
 
 type K = Record<string, any>;
-const valueKey = (v: string) => akhlakTone(v) as DivisionAccent;
+const valueKey = (v: string) => valueTone(v) as DivisionAccent;
 
-// Selected style per AKHLAK value for the value picker (class names spelled out for Tailwind)
+// Selected style per kudos value for the value picker (class names spelled out for Tailwind)
 const PICKED: Record<DivisionAccent, string> = {
-  amanah: 'border-amanah bg-amanah-tint text-amanah-ink', kompeten: 'border-kompeten bg-kompeten-tint text-kompeten-ink',
-  harmonis: 'border-harmonis bg-harmonis-tint text-harmonis-ink', loyal: 'border-loyal bg-loyal-tint text-loyal-ink',
-  adaptif: 'border-adaptif bg-adaptif-tint text-adaptif-ink', kolaboratif: 'border-kolaboratif bg-kolaboratif-tint text-kolaboratif-ink'
+  blue: 'border-blue bg-blue-tint text-blue-ink', teal: 'border-teal bg-teal-tint text-teal-ink',
+  amber: 'border-amber bg-amber-tint text-amber-ink', red: 'border-red bg-red-tint text-red-ink',
+  violet: 'border-violet bg-violet-tint text-violet-ink', green: 'border-green bg-green-tint text-green-ink'
 };
 const labelClass = 'mb-2 block text-[0.9rem] font-bold text-ink';
 
 function FieldError({ id, text }: { id: string; text?: string | null }) {
   if (!text) return null;
-  return <p id={id} className="m-0 mt-1.5 text-[0.84rem] font-semibold text-loyal-ink">{text}</p>;
+  return <p id={id} className="m-0 mt-1.5 text-[0.84rem] font-semibold text-red-ink">{text}</p>;
 }
 
-/** AKHLAK Champion of the current month (most kudos received in WIB month) plus earlier months. */
+/** Kudos Champion of the current month (most kudos received in WIB month) plus earlier months. */
 function MonthlyChampion({ monthly, onShow }: { monthly: K; onShow: (name: string) => void }) {
   const { current, history } = monthly;
   const c = current.champion;
@@ -32,10 +32,10 @@ function MonthlyChampion({ monthly, onShow }: { monthly: K; onShow: (name: strin
     <section aria-labelledby="kudos-monthly" className="flex flex-col gap-3 lg:col-span-2">
       <div className="relative overflow-hidden rounded-[20px] bg-hero p-5 text-hero-ink sm:p-6">
         <span aria-hidden="true" className="absolute inset-x-0 top-0 flex h-1.5">
-          {['bg-amanah', 'bg-kompeten', 'bg-harmonis', 'bg-loyal', 'bg-adaptif', 'bg-kolaboratif'].map((b) => <span key={b} className={cn('flex-1', b)} />)}
+          {['bg-blue', 'bg-teal', 'bg-amber'].map((b) => <span key={b} className={cn('flex-1', b)} />)}
         </span>
-        <p className="m-0 text-[0.78rem] font-bold uppercase tracking-[0.08em] text-hero-muted">AKHLAK Champion · {current.label}</p>
-        <h2 id="kudos-monthly" className="sr-only">AKHLAK Champion {current.label}</h2>
+        <p className="m-0 text-[0.78rem] font-bold uppercase tracking-[0.08em] text-hero-muted">Kudos Champion · {current.label}</p>
+        <h2 id="kudos-monthly" className="sr-only">Kudos Champion {current.label}</h2>
         {c ? (
           <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
@@ -104,7 +104,7 @@ function Insights({ k }: { k: K }) {
                   <span className="block truncate font-extrabold">{c.name}</span>
                   <span className="block text-[0.82rem] text-muted">{c.count} kudos · nilai {c.topCategory}</span>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[0.86rem] font-bold text-loyal-ink">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[0.86rem] font-bold text-red-ink">
                   <Heart size={14} fill="currentColor" aria-hidden="true" />{c.totalLikes}
                 </span>
               </button>
@@ -114,10 +114,10 @@ function Insights({ k }: { k: K }) {
       </section>
 
       <section aria-labelledby="kudos-values">
-        <h2 id="kudos-values" className="m-0 text-[1.15rem] font-extrabold text-ink">Sebaran nilai AKHLAK</h2>
+        <h2 id="kudos-values" className="m-0 text-[1.15rem] font-extrabold text-ink">Sebaran nilai kudos</h2>
         <p className="m-0 mt-1 text-[0.86rem] text-muted">Pilih satu nilai untuk menyaring dinding kudos.</p>
         <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
-          {AKHLAK_VALUES.map(({ value }) => {
+          {CORE_VALUES.map(({ value }) => {
             const count = categoryStats[value] || 0;
             const pct = kudosList.length ? Math.round((count / kudosList.length) * 100) : 0;
             const active = categoryFilter === value;
@@ -153,23 +153,23 @@ function KudosForm({ k }: { k: K }) {
         : 'Kudos terkirim dan sudah tampil di dinding apresiasi.'}</Notice>}
       <form onSubmit={handleOpenConfirm} noValidate className="mt-5 flex flex-col gap-4">
         <div>
-          <label htmlFor="kudos-sender" className={labelClass}>Dari <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+          <label htmlFor="kudos-sender" className={labelClass}>Dari <span className="text-red-ink" aria-hidden="true">*</span></label>
           <input id="kudos-sender" type="text" maxLength={120} placeholder="Nama / departemen, mis. Dimas (Wealth)" value={sender}
             aria-invalid={Boolean(kudosErrors.sender) || undefined} aria-describedby={kudosErrors.sender ? 'kudos-sender-err' : undefined} required
             onChange={(e) => { setSender(e.target.value); clearError('sender'); }} className={fieldClass(Boolean(kudosErrors.sender))} />
           <FieldError id="kudos-sender-err" text={kudosErrors.sender} />
         </div>
         <div>
-          <label htmlFor="kudos-recipient" className={labelClass}>Untuk <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+          <label htmlFor="kudos-recipient" className={labelClass}>Untuk <span className="text-red-ink" aria-hidden="true">*</span></label>
           <input id="kudos-recipient" type="text" maxLength={120} placeholder="Nama rekan atau tim, mis. Tim Backend Core" value={recipient}
             aria-invalid={Boolean(kudosErrors.recipient) || undefined} aria-describedby={kudosErrors.recipient ? 'kudos-recipient-err' : undefined} required
             onChange={(e) => { setRecipient(e.target.value); clearError('recipient'); }} className={fieldClass(Boolean(kudosErrors.recipient))} />
           <FieldError id="kudos-recipient-err" text={kudosErrors.recipient} />
         </div>
         <fieldset className="m-0 border-0 p-0">
-          <legend className={cn(labelClass, 'p-0')}>Nilai AKHLAK</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {AKHLAK_VALUES.map((v) => {
+          <legend className={cn(labelClass, 'p-0')}>Nilai</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {CORE_VALUES.map((v) => {
               const picked = category === v.value;
               return (
                 <label key={v.value} title={v.description}
@@ -181,10 +181,10 @@ function KudosForm({ k }: { k: K }) {
               );
             })}
           </div>
-          <p className="m-0 mt-2 text-[0.82rem] text-muted">{AKHLAK_VALUES.find((v) => v.value === category)?.description}</p>
+          <p className="m-0 mt-2 text-[0.82rem] text-muted">{CORE_VALUES.find((v) => v.value === category)?.description}</p>
         </fieldset>
         <div>
-          <label htmlFor="kudos-message" className={labelClass}>Pesan <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+          <label htmlFor="kudos-message" className={labelClass}>Pesan <span className="text-red-ink" aria-hidden="true">*</span></label>
           <textarea id="kudos-message" rows={4} maxLength={1000} placeholder="Tuliskan terima kasih atau apresiasi terbaikmu" value={message}
             aria-invalid={Boolean(kudosErrors.message) || undefined} aria-describedby={kudosErrors.message ? 'kudos-message-err' : undefined} required
             onChange={(e) => { setMessage(e.target.value); clearError('message'); }} className={fieldClass(Boolean(kudosErrors.message), 'resize-y leading-relaxed')} />
@@ -207,7 +207,7 @@ function KudosCard({ item, k }: { item: K; k: K }) {
         <p className="m-0 min-w-0 text-[0.92rem] leading-snug text-muted">
           <strong className="text-ink">{item.sender}</strong> untuk <strong className="text-ink">{item.recipient}</strong>
         </p>
-        <Chip tone={akhlakTone(item.category)}>{item.category}</Chip>
+        <Chip tone={valueTone(item.category)}>{item.category}</Chip>
       </div>
       <blockquote className="m-0 whitespace-pre-line break-words text-[0.98rem] italic leading-relaxed text-ink">"{item.message}"</blockquote>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
@@ -221,7 +221,7 @@ function KudosCard({ item, k }: { item: K; k: K }) {
           </Button>
           <Button size="sm" variant={liked ? 'secondary' : 'ghost'} aria-pressed={liked} disabled={likingKudosId === item.id}
             onClick={() => handleToggleLike(item)}
-            icon={<Heart size={14} className={liked ? 'text-loyal-ink' : undefined} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />}>
+            icon={<Heart size={14} className={liked ? 'text-red-ink' : undefined} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />}>
             <span className="sr-only">Apresiasi: </span>{likes}
           </Button>
         </span>
@@ -243,10 +243,10 @@ function Wall({ k }: { k: K }) {
             className={fieldClass(false, 'pl-10')} />
         </div>
         <div className="sm:w-52">
-          <label htmlFor="kudos-filter" className="sr-only">Nilai AKHLAK</label>
+          <label htmlFor="kudos-filter" className="sr-only">Nilai kudos</label>
           <select id="kudos-filter" value={categoryFilter} onChange={(e) => changeCategory(e.target.value)} className={fieldClass(false, 'cursor-pointer font-semibold')}>
             <option value="all">Semua nilai ({kudosList.length})</option>
-            {AKHLAK_VALUES.map((v) => <option key={v.value} value={v.value}>{v.value}</option>)}
+            {CORE_VALUES.map((v) => <option key={v.value} value={v.value}>{v.value}</option>)}
           </select>
         </div>
       </Card>
@@ -279,9 +279,9 @@ export default function KudosPage(props: Record<string, any>) {
   return (
     <div className="flex flex-col gap-8 pb-20 pt-8">
       <Container className="flex flex-col gap-3">
-        <SectionHeader as="h1" eyebrow="Apresiasi AKHLAK" title="Kudos untuk rekan kerja" />
+        <SectionHeader as="h1" eyebrow="Akrab · Kompak · Melesat" title="Kudos untuk rekan kerja" />
         <p className="m-0 max-w-[64ch] text-[1rem] leading-relaxed text-muted">
-          Ucapkan terima kasih kepada rekan atau tim yang menghidupkan nilai AKHLAK. Setiap kudos tampil di dinding apresiasi dan bisa dibagikan sebagai kartu.
+          Ucapkan terima kasih kepada rekan atau tim yang menghidupkan nilai Akrab, Kompak, dan Melesat. Setiap kudos tampil di dinding apresiasi dan bisa dibagikan sebagai kartu.
         </p>
       </Container>
       <Container><Insights k={k} /></Container>
@@ -299,7 +299,7 @@ export default function KudosPage(props: Record<string, any>) {
         <dl className="m-0 flex flex-col gap-3 rounded-2xl border border-line bg-subtle p-4">
           <div><dt className="text-[0.82rem] font-semibold text-muted">Dari</dt><dd className="m-0 font-bold text-ink">{sender}</dd></div>
           <div><dt className="text-[0.82rem] font-semibold text-muted">Untuk</dt><dd className="m-0 font-bold text-ink">{recipient}</dd></div>
-          <div><dt className="text-[0.82rem] font-semibold text-muted">Nilai</dt><dd className="m-0 mt-1"><Chip tone={akhlakTone(category)}>{category}</Chip></dd></div>
+          <div><dt className="text-[0.82rem] font-semibold text-muted">Nilai</dt><dd className="m-0 mt-1"><Chip tone={valueTone(category)}>{category}</Chip></dd></div>
           <div><dt className="text-[0.82rem] font-semibold text-muted">Pesan</dt><dd className="m-0 whitespace-pre-line break-words italic text-ink">"{message}"</dd></div>
         </dl>
       </Dialog>
@@ -314,7 +314,7 @@ export default function KudosPage(props: Record<string, any>) {
           <div className="flex flex-col gap-3">
             <img src={previewCardModal.dataUrl} alt={`Kartu kudos untuk ${previewCardModal.kudosItem?.recipient}`} className="w-full rounded-xl border border-line" />
             <p className="m-0 flex items-start gap-2 rounded-xl bg-subtle px-4 py-3 text-[0.86rem] leading-relaxed text-muted">
-              <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-kolaboratif-ink" aria-hidden="true" />
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-green-ink" aria-hidden="true" />
               Di ponsel: tekan dan tahan gambar, lalu pilih Simpan ke Foto, atau kirim langsung ke WhatsApp/Teams.
             </p>
           </div>

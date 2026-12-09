@@ -261,7 +261,7 @@ export default function WellbeingTab() {
   );
   const genderPick = (key: 'parentGender' | 'babyGender', label: string, words: [string, string]) => (
     <div className="min-w-0">
-      <p className="m-0 mb-1.5 text-[0.86rem] font-bold text-ink">{label}<span className="text-loyal-ink" aria-hidden="true"> *</span></p>
+      <p className="m-0 mb-1.5 text-[0.86rem] font-bold text-ink">{label}<span className="text-red-ink" aria-hidden="true"> *</span></p>
       <Segmented label={label} options={([['L', words[0]], ['P', words[1]]] as [Gender, string][]).map(([g, text]) => ({
         key: g, label: text, active: f[key] === g, onClick: () => set(key, g)
       }))} />
@@ -326,7 +326,7 @@ export default function WellbeingTab() {
           </>)}
           {kind === 'birthday' && (<>
             <div className="min-w-0">
-              <p className="m-0 mb-1.5 text-[0.86rem] font-bold text-ink">Jabatan<span className="text-loyal-ink" aria-hidden="true"> *</span></p>
+              <p className="m-0 mb-1.5 text-[0.86rem] font-bold text-ink">Jabatan<span className="text-red-ink" aria-hidden="true"> *</span></p>
               <Segmented label="Jabatan" options={(['GH', 'DH'] as BirthdayRole[]).map((r) => ({
                 key: r, label: r === 'GH' ? 'Group Head' : 'Department Head', active: f.role === r, onClick: () => set('role', r)
               }))} />
@@ -337,13 +337,13 @@ export default function WellbeingTab() {
 
           {usesPhoto && (
             <fieldset className="m-0 flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-3.5">
-              <legend className="px-1 text-[0.86rem] font-bold text-ink">Foto<span className="text-loyal-ink" aria-hidden="true"> *</span></legend>
+              <legend className="px-1 text-[0.86rem] font-bold text-ink">Foto<span className="text-red-ink" aria-hidden="true"> *</span></legend>
               <div className="flex flex-wrap items-center gap-2">
                 <AdminFilePick label={photo ? 'Ganti foto' : 'Pilih foto'} icon={<ImagePlus size={16} aria-hidden="true" />} accept="image/jpeg,image/png,image/webp" onChange={onPhoto} />
                 {photo && <Button variant="ghost" size="sm" icon={<Trash2 size={15} aria-hidden="true" />} onClick={clearPhoto}>Hapus foto</Button>}
               </div>
               {photoName && <p className="m-0 break-all text-[0.82rem] text-muted">{photoName}</p>}
-              {err('photo') && <p className="m-0 text-[0.82rem] font-semibold text-loyal-ink" role="alert">{err('photo')}</p>}
+              {err('photo') && <p className="m-0 text-[0.82rem] font-semibold text-red-ink" role="alert">{err('photo')}</p>}
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-[0.82rem] font-bold text-ink" htmlFor="wb-photo-zoom">Perbesar
                   <input id="wb-photo-zoom" type="range" min={1} max={4} step={0.01} value={transform.zoom} disabled={!photo}

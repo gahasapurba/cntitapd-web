@@ -1,7 +1,7 @@
 /*
  * Design tokens — Culture Network Team, concept "B + aksen C" (Fase 3).
- * Cool grey-blue ground, white cards, Mandiri navy hero, gold as accent fill, the six AKHLAK
- * colours as a band and as tinted chips. One type family: Plus Jakarta Sans.
+ * Cool grey-blue ground, white cards, Mandiri navy hero, gold as accent fill, a six-colour
+ * palette for tinted chips and division accents; blue/teal/amber = the motto Akrab, Kompak, Melesat (band). One type family: Plus Jakarta Sans.
  *
  * Colours are plain hex/rgba on purpose: the org-chart PDF export (html2canvas) cannot parse
  * color-mix()/oklch(). Text tokens meet WCAG AA (>= 4.5:1) on the backgrounds they are used on
@@ -27,13 +27,13 @@
   --radius-xl: 28px;
   --radius-full: 9999px;
 
-  /* AKHLAK band colours (decorative fills; text uses the --akhlak-*-ink tokens) */
-  --akhlak-amanah: #2f6fd6;
-  --akhlak-kompeten: #14a38b;
-  --akhlak-harmonis: #f4b400;
-  --akhlak-loyal: #e5484d;
-  --akhlak-adaptif: #8b5cf6;
-  --akhlak-kolaboratif: #22a55b;
+  /* Palette (decorative fills; text uses the --palette-*-ink tokens). Motto band = blue, teal, amber */
+  --palette-blue: #2f6fd6;
+  --palette-teal: #14a38b;
+  --palette-amber: #f4b400;
+  --palette-red: #e5484d;
+  --palette-violet: #8b5cf6;
+  --palette-green: #22a55b;
 
   color-scheme: light;
 }
@@ -79,12 +79,12 @@
   --input-bg: #ffffff;
   --input-border: #cfd7e3;
 
-  --akhlak-amanah-tint: #dbeafe;      --akhlak-amanah-ink: #1e3a8a;
-  --akhlak-kompeten-tint: #ccfbf1;    --akhlak-kompeten-ink: #115e59;
-  --akhlak-harmonis-tint: #fef3c7;    --akhlak-harmonis-ink: #92400e;
-  --akhlak-loyal-tint: #fee2e2;       --akhlak-loyal-ink: #991b1b;
-  --akhlak-adaptif-tint: #ede9fe;     --akhlak-adaptif-ink: #5b21b6;
-  --akhlak-kolaboratif-tint: #dcfce7; --akhlak-kolaboratif-ink: #166534;
+  --palette-blue-tint: #dbeafe;      --palette-blue-ink: #1e3a8a;
+  --palette-teal-tint: #ccfbf1;    --palette-teal-ink: #115e59;
+  --palette-amber-tint: #fef3c7;    --palette-amber-ink: #92400e;
+  --palette-red-tint: #fee2e2;       --palette-red-ink: #991b1b;
+  --palette-violet-tint: #ede9fe;     --palette-violet-ink: #5b21b6;
+  --palette-green-tint: #dcfce7; --palette-green-ink: #166534;
 
   --shadow-card: 0 1px 2px rgba(15, 27, 45, 0.04), 0 8px 24px -14px rgba(15, 27, 45, 0.16);
   --shadow-glow: 0 0 0 1px rgba(10, 62, 128, 0.08);
@@ -131,12 +131,12 @@
   --input-bg: #0f1828;
   --input-border: #2c3a55;
 
-  --akhlak-amanah-tint: #172b4d;      --akhlak-amanah-ink: #93c5fd;
-  --akhlak-kompeten-tint: #0d3b36;    --akhlak-kompeten-ink: #5eead4;
-  --akhlak-harmonis-tint: #3a2a08;    --akhlak-harmonis-ink: #fcd34d;
-  --akhlak-loyal-tint: #3d1616;       --akhlak-loyal-ink: #fca5a5;
-  --akhlak-adaptif-tint: #2a1f4d;     --akhlak-adaptif-ink: #c4b5fd;
-  --akhlak-kolaboratif-tint: #123222; --akhlak-kolaboratif-ink: #86efac;
+  --palette-blue-tint: #172b4d;      --palette-blue-ink: #93c5fd;
+  --palette-teal-tint: #0d3b36;    --palette-teal-ink: #5eead4;
+  --palette-amber-tint: #3a2a08;    --palette-amber-ink: #fcd34d;
+  --palette-red-tint: #3d1616;       --palette-red-ink: #fca5a5;
+  --palette-violet-tint: #2a1f4d;     --palette-violet-ink: #c4b5fd;
+  --palette-green-tint: #123222; --palette-green-ink: #86efac;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -18px rgba(0, 0, 0, 0.6);
   --shadow-glow: 0 0 0 1px rgba(255, 200, 61, 0.18);

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { CalendarDays, Clock, Link2, MapPin } from 'lucide-react';
 import { formatToIndonesianDate, formatWibEventRange, getDeadlineStatus } from '../../../utils/dateUtils';
-import { AkhlakBand, Container } from '../../../ui';
+import { ValueBand, Container } from '../../../ui';
 import { useRegistrationStats } from '../RegistrationStatsContext';
 
 type Ev = Record<string, any>;
@@ -89,7 +89,7 @@ export default function EventSummaryCard() {
             </Tile>
           </div>
         </div>
-        <AkhlakBand thickness={5} />
+        <ValueBand thickness={5} />
       </section>
     </Container>
   );

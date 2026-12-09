@@ -14,7 +14,7 @@ import { downloadIcs, googleCalendarUrl } from './calendarExport';
 
 type AppItem = Record<string, any>;
 const EVENTS_PER_PAGE = 8;
-const ACCENTS = ['border-t-amanah', 'border-t-loyal', 'border-t-adaptif', 'border-t-harmonis', 'border-t-kompeten', 'border-t-kolaboratif'];
+const ACCENTS = ['border-t-blue', 'border-t-red', 'border-t-violet', 'border-t-amber', 'border-t-teal', 'border-t-green'];
 
 function connectedFormOf(forms: AppItem[], evt: AppItem): AppItem | undefined {
   return (forms || []).find((f) => {
@@ -295,9 +295,9 @@ export default function EventsPage(props: AppItem) {
                       </p>
                     </div>
                     {isFormClosed ? (
-                      <p className="m-0 flex items-start gap-2 rounded-xl bg-loyal-tint p-3 text-[0.88rem] font-semibold text-loyal-ink"><Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Formulir sudah ditutup dan tidak menerima respons baru.</p>
+                      <p className="m-0 flex items-start gap-2 rounded-xl bg-red-tint p-3 text-[0.88rem] font-semibold text-red-ink"><Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Formulir sudah ditutup dan tidak menerima respons baru.</p>
                     ) : att.isFull ? (
-                      <p className="m-0 flex items-start gap-2 rounded-xl bg-loyal-tint p-3 text-[0.88rem] font-semibold text-loyal-ink"><Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Kuota penuh ({att.count}/{att.maxQuota} peserta).</p>
+                      <p className="m-0 flex items-start gap-2 rounded-xl bg-red-tint p-3 text-[0.88rem] font-semibold text-red-ink"><Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Kuota penuh ({att.count}/{att.maxQuota} peserta).</p>
                     ) : null}
                     <div className="flex flex-wrap gap-2">
                       <Button variant="gold" disabled={isFormClosed} icon={isFormClosed || att.isFull ? <Lock size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}
@@ -351,7 +351,7 @@ export default function EventsPage(props: AppItem) {
                           <Chip tone="navy">{rsvpCount}{isLimited && maxQ > 0 ? ` / ${maxQ}` : ''} hadir</Chip>
                         </div>
                         {rsvpSuccess && (
-                          <p role="status" className="m-0 flex items-start gap-2 rounded-xl bg-kolaboratif-tint p-3 text-[0.88rem] font-semibold text-kolaboratif-ink">
+                          <p role="status" className="m-0 flex items-start gap-2 rounded-xl bg-green-tint p-3 text-[0.88rem] font-semibold text-green-ink">
                             <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Kehadiran Anda tercatat.
                           </p>
                         )}

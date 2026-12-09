@@ -20,11 +20,11 @@ function PrivacyConsentField() {
         <span>
           Saya menyetujui pemrosesan data pribadi saya untuk keperluan pendaftaran ini sesuai{' '}
           <a href="/#privasi" target="_blank" rel="noopener noreferrer" className="font-bold text-navy-ink underline underline-offset-2">Pemberitahuan Privasi</a>.
-          <span className="text-loyal-ink" aria-hidden="true"> *</span>
+          <span className="text-red-ink" aria-hidden="true"> *</span>
         </span>
       </label>
       {error && (
-        <p id="form-privacy-consent-error" className="m-0 flex items-center gap-1.5 text-[0.84rem] font-semibold text-loyal-ink">
+        <p id="form-privacy-consent-error" className="m-0 flex items-center gap-1.5 text-[0.84rem] font-semibold text-red-ink">
           <AlertCircle size={14} aria-hidden="true" />{error}
         </p>
       )}
@@ -42,7 +42,7 @@ function PostSubmissionNotes() {
   return (
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 rounded-2xl border border-line bg-subtle p-5 text-left">
       <div className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-kolaboratif-tint text-kolaboratif-ink">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-green-tint text-green-ink">
           <MessageCircle size={18} aria-hidden="true" />
         </span>
         <div>
@@ -90,7 +90,7 @@ function SubmittedView() {
 
   return (
     <div className="flex flex-col items-center gap-5 py-4 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-kolaboratif-tint text-kolaboratif-ink">
+      <span className="grid size-16 place-items-center rounded-full bg-green-tint text-green-ink">
         <CheckCircle2 size={32} aria-hidden="true" />
       </span>
       <div className="flex flex-col gap-2">
@@ -172,10 +172,10 @@ function FieldLabelText({ field }: { field: any }) {
   return (
     <>
       {field.label}
-      {field.required && <span className="text-loyal-ink" aria-hidden="true"> *</span>}
+      {field.required && <span className="text-red-ink" aria-hidden="true"> *</span>}
       {field.required && <span className="sr-only"> (wajib)</span>}
       {field.isUnique && (
-        <Chip tone="amanah" className="ml-2 align-middle py-1! text-[0.72rem]" title="Nilai ini tidak boleh sama dengan pendaftar lain">
+        <Chip tone="blue" className="ml-2 align-middle py-1! text-[0.72rem]" title="Nilai ini tidak boleh sama dengan pendaftar lain">
           Unik · 1× pendaftaran
         </Chip>
       )}
@@ -209,7 +209,7 @@ function FormField({ field }: { field: any }) {
     <p id={noteId} className="m-0 mt-1.5 whitespace-pre-line text-[0.82rem] leading-relaxed text-muted">{note}</p>
   );
   const errorText = hasError && (
-    <p id={errorId} className="m-0 mt-1.5 flex items-center gap-1.5 text-[0.84rem] font-semibold text-loyal-ink">
+    <p id={errorId} className="m-0 mt-1.5 flex items-center gap-1.5 text-[0.84rem] font-semibold text-red-ink">
       <AlertCircle size={14} aria-hidden="true" />
       {errors[field.id]}
     </p>
@@ -225,7 +225,7 @@ function FormField({ field }: { field: any }) {
             return (
               <label key={i} className={cn(
                 'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 text-[0.92rem]',
-                checked ? 'border-gold bg-harmonis-tint font-bold text-ink' : hasError ? 'border-loyal bg-field text-muted' : 'border-field-line bg-field text-muted hover:text-ink'
+                checked ? 'border-gold bg-amber-tint font-bold text-ink' : hasError ? 'border-red bg-field text-muted' : 'border-field-line bg-field text-muted hover:text-ink'
               )}>
                 <input type="radio" name={`field-${field.id}`} value={opt} checked={checked}
                   onChange={() => handleInputChange(field.id, opt)} className="m-0 size-[18px] shrink-0 cursor-pointer accent-[#0a3e80]" />
@@ -247,7 +247,7 @@ function FormField({ field }: { field: any }) {
         <p className={labelClass} id={`${inputId}-label`}><FieldLabelText field={field} /></p>
         <div className={cn(
           'flex items-center gap-3 rounded-xl border border-dashed bg-field px-4 py-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-navy',
-          hasError ? 'border-loyal' : 'border-field-line'
+          hasError ? 'border-red' : 'border-field-line'
         )}>
           <Upload size={18} className="shrink-0 text-gold-ink" aria-hidden="true" />
           <label className="min-w-0 flex-1 cursor-pointer text-[0.9rem] text-muted">
@@ -263,7 +263,7 @@ function FormField({ field }: { field: any }) {
           </label>
           {file && (
             <button type="button" onClick={removeFile} aria-label="Hapus berkas yang dipilih"
-              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-loyal-ink hover:bg-loyal-tint">
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-red-ink hover:bg-red-tint">
               <X size={16} aria-hidden="true" />
             </button>
           )}
@@ -364,7 +364,7 @@ export default function FormEntry() {
 
             {isClosed ? (
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-subtle px-6 py-8 text-center">
-                <span className="grid size-12 place-items-center rounded-full bg-loyal-tint text-loyal-ink"><Lock size={20} aria-hidden="true" /></span>
+                <span className="grid size-12 place-items-center rounded-full bg-red-tint text-red-ink"><Lock size={20} aria-hidden="true" /></span>
                 <p className="m-0 text-[1.05rem] font-bold text-ink">
                   {deadline.isExpired ? 'Pendaftaran sudah ditutup' : `Pendaftaran ditutup: ${quota.isConnected ? 'kuota acara' : 'kuota'} penuh`}
                 </p>

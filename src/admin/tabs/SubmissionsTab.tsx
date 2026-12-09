@@ -11,7 +11,7 @@ import { PRIVACY_CONSENT_KEY, PRIVACY_CONSENT_LABEL } from '../../components/dyn
 const STATUS_META: Record<string, { label: string; tone: ChipTone }> = {
   Submitted: { label: 'Baru masuk', tone: 'navy' },
   Reviewed: { label: 'Direview', tone: 'gold' },
-  Interview: { label: 'Wawancara', tone: 'kolaboratif' },
+  Interview: { label: 'Wawancara', tone: 'green' },
   Accepted: { label: 'Diterima', tone: 'success' },
   Rejected: { label: 'Ditolak / arsip', tone: 'danger' }
 };

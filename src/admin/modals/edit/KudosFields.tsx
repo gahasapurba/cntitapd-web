@@ -1,4 +1,4 @@
-import { AKHLAK_VALUES, DEFAULT_AKHLAK_VALUE } from '../../../utils/akhlak';
+import { CORE_VALUES, DEFAULT_CORE_VALUE } from '../../../utils/coreValues';
 import { AdminField, fieldProps } from '../../AdminUi';
 import { patcher } from './editKit';
 
@@ -16,9 +16,9 @@ export default function KudosFields({ editingItem, setEditingItem }: { editingIt
           <input {...fieldProps('edit-kudos-recipient')} type="text" value={it.recipient || ''} onChange={(e) => set({ recipient: e.target.value })} />
         </AdminField>
       </div>
-      <AdminField id="edit-kudos-category" label="Nilai AKHLAK">
-        <select {...fieldProps('edit-kudos-category', null, 'cursor-pointer')} value={it.category || DEFAULT_AKHLAK_VALUE} onChange={(e) => set({ category: e.target.value })}>
-          {AKHLAK_VALUES.map((v) => <option key={v.value} value={v.value}>{v.value} ({v.description})</option>)}
+      <AdminField id="edit-kudos-category" label="Nilai kudos">
+        <select {...fieldProps('edit-kudos-category', null, 'cursor-pointer')} value={it.category || DEFAULT_CORE_VALUE} onChange={(e) => set({ category: e.target.value })}>
+          {CORE_VALUES.map((v) => <option key={v.value} value={v.value}>{v.value} ({v.description})</option>)}
         </select>
       </AdminField>
       <AdminField id="edit-kudos-message" label="Pesan apresiasi" required>

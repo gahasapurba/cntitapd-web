@@ -2,8 +2,8 @@ import { isPageVisible } from '../../lib/appNavigation';
 import { ArrowRight, CalendarDays, ClipboardList, Lightbulb, MapPin, Users } from 'lucide-react';
 import { getDeadlineStatus, isEventPassed, formatDeadlineWib } from '../../utils/dateUtils';
 import { getMemberLevel, getDivisionLead } from '../../utils/memberQuotaUtils';
-import { AKHLAK_VALUES } from '../../utils/akhlak';
-import { ACCENT_BORDER, ACCENT_TEXT, AkhlakBand, Button, Card, Chip, Container, DIVISION_ACCENTS, Eyebrow, SectionHeader, akhlakTone, cn } from '../../ui';
+import { CORE_VALUES } from '../../utils/coreValues';
+import { ACCENT_BORDER, ACCENT_TEXT, ValueBand, Button, Card, Chip, Container, DIVISION_ACCENTS, Eyebrow, SectionHeader, valueTone, cn } from '../../ui';
 
 type AppItem = Record<string, any>;
 
@@ -141,7 +141,7 @@ export default function HomePage({
               ))}
             </dl>
           </div>
-          <AkhlakBand thickness={10} />
+          <ValueBand thickness={10} />
         </section>
       </Container>
 
@@ -219,7 +219,7 @@ export default function HomePage({
                 <>
                   <p className="m-0 text-[1.08rem] font-extrabold text-ink">{latestAspirasi.title || latestAspirasi.description}</p>
                   <div className="flex flex-wrap gap-2">
-                    {latestAspirasi.category && <Chip tone="kompeten">{latestAspirasi.category}</Chip>}
+                    {latestAspirasi.category && <Chip tone="teal">{latestAspirasi.category}</Chip>}
                     <Chip>{latestAspirasi.status || 'Menunggu tinjauan'}</Chip>
                   </div>
                 </>
@@ -308,17 +308,20 @@ export default function HomePage({
         </Container>
       )}
 
-      {/* AKHLAK */}
+      {/* Motto: Akrab, Kompak, Melesat */}
       <Container>
-        <Card as="section" aria-labelledby="home-akhlak" padding="lg" className="grid items-center gap-6 lg:grid-cols-2">
+        <Card as="section" aria-labelledby="home-values" padding="lg" className="grid items-center gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <Eyebrow>Nilai inti BUMN</Eyebrow>
-            <h2 id="home-akhlak" className="m-0 text-[1.7rem] font-extrabold text-ink">AKHLAK dalam setiap kudos</h2>
-            <p className="m-0 text-[0.95rem] leading-relaxed text-muted">Setiap apresiasi untuk rekan kerja diberikan pada salah satu dari enam nilai ini.</p>
+            <Eyebrow>Motto Bank Mandiri</Eyebrow>
+            <h2 id="home-values" className="m-0 text-[1.7rem] font-extrabold text-ink">Akrab, Kompak, Melesat dalam setiap kudos</h2>
+            <p className="m-0 text-[0.95rem] leading-relaxed text-muted">Setiap apresiasi untuk rekan kerja diberikan pada salah satu dari tiga nilai ini.</p>
           </div>
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {AKHLAK_VALUES.map((v) => (
-              <li key={v.value}><Chip tone={akhlakTone(v.value)} title={v.description}>{v.value}</Chip></li>
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {CORE_VALUES.map((v) => (
+              <li key={v.value} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-3">
+                <Chip tone={valueTone(v.value)} className="justify-center">{v.value}</Chip>
+                <span className="text-[0.92rem] text-muted">{v.description}</span>
+              </li>
             ))}
           </ul>
         </Card>

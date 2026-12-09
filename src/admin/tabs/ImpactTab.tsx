@@ -81,7 +81,7 @@ export default function ImpactTab() {
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-1.5 py-1.5 hover:bg-subtle sm:grid-cols-[minmax(7rem,16rem)_minmax(0,1fr)_5.5rem]">
                   <span className={`truncate text-[0.88rem] font-semibold ${d.name === OTHER_DEPARTMENT ? 'text-muted' : 'text-ink'}`}>{d.name}</span>
                   <span className="col-span-2 row-start-2 h-3 overflow-hidden rounded-full bg-line sm:col-span-1 sm:col-start-2 sm:row-start-1" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-amanah" style={{ width: d.count ? `${Math.max(3, (d.count / max) * 100)}%` : '0%' }} />
+                    <span className="block h-full rounded-full bg-blue" style={{ width: d.count ? `${Math.max(3, (d.count / max) * 100)}%` : '0%' }} />
                   </span>
                   <span className="text-right text-[0.86rem] tabular-nums text-muted sm:col-start-3 sm:row-start-1"><strong className="text-ink">{d.count}</strong> · {pct}%</span>
                 </li>

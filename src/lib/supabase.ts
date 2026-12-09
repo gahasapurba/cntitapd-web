@@ -1,3 +1,4 @@
+import { DEFAULT_CORE_VALUE } from '../utils/coreValues';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { compressImage } from '../utils/imageCompress';
 import { THUMB_MARK, storagePathsWithThumb } from '../utils/galleryThumb';
@@ -333,7 +334,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       id: String(item.id),
       sender: item.sender || 'Anonim',
       recipient: item.recipient || '',
-      category: item.category || 'Kolaboratif',
+      category: item.category || DEFAULT_CORE_VALUE,
       message: item.message || '',
       likes: Number(item.likes ?? 1),
       created_at: item.createdAt || item.created_at || new Date().toISOString(),
@@ -344,7 +345,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       id: row.id,
       sender: row.sender,
       recipient: row.recipient,
-      category: row.category || 'Kolaboratif',
+      category: row.category || DEFAULT_CORE_VALUE,
       message: row.message,
       likes: Number(row.likes ?? 1),
       status: row.status || 'published',
@@ -984,7 +985,7 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   // Shared by kudos (3 per 10 minutes and 10 per day per network) and pulse survey (site-wide burst limit)
   RATE_LIMITED: 'Batas kiriman dari jaringan ini sudah tercapai. Coba lagi nanti.',
   DUPLICATE_KUDOS: 'Kudos dengan penerima dan pesan yang sama sudah terkirim hari ini.',
-  INVALID_CATEGORY: 'Pilih salah satu dari 6 nilai AKHLAK.',
+  INVALID_CATEGORY: 'Pilih salah satu nilai: Akrab, Kompak, atau Melesat.',
   INVALID_PAYLOAD: 'Data yang dikirim tidak valid. Periksa kembali panjang isian.',
   PAYLOAD_TOO_LARGE: 'Data yang dikirim terlalu besar.',
   NOT_AUTHORIZED: 'Anda tidak memiliki izin untuk tindakan ini.',

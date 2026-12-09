@@ -2,7 +2,7 @@ import { isPageVisible } from '../../lib/appNavigation';
 import { useEffect, useState } from 'react';
 import { ClipboardList, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { getDeadlineStatus } from '../../utils/dateUtils';
-import { AkhlakBand, cn } from '../../ui';
+import { ValueBand, cn } from '../../ui';
 import { APD_LOGO, logoFor } from '../../lib/brandLogos';
 
 type AppItem = Record<string, any>;
@@ -192,7 +192,7 @@ export default function SiteHeader({
           </button>
         </div>
       </div>
-      <AkhlakBand />
+      <ValueBand />
 
       {menuOpen && (
         <div id="mobile-menu" className="border-b border-line bg-surface xl:hidden">

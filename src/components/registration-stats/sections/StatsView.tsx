@@ -59,7 +59,7 @@ function Distribution({ s }: { s: R }) {
               <span className="truncate text-[0.88rem] font-semibold text-ink">{item.label}</span>
               {/* Phones: label + value on one line, bar full width below. sm+: one row. */}
               <span className="col-span-2 row-start-2 h-3 overflow-hidden rounded-full bg-line sm:col-span-1 sm:col-start-2 sm:row-start-1" aria-hidden="true">
-                <span className="block h-full rounded-full bg-amanah" style={{ width: item.count ? `${Math.max(3, (item.count / max) * 100)}%` : '0%' }} />
+                <span className="block h-full rounded-full bg-blue" style={{ width: item.count ? `${Math.max(3, (item.count / max) * 100)}%` : '0%' }} />
               </span>
               <span className="text-right text-[0.86rem] tabular-nums text-muted sm:col-start-3 sm:row-start-1"><strong className="text-ink">{item.count}</strong> · {item.percentage}%</span>
             </li>

@@ -35,7 +35,7 @@ export function WhatsAppLink({ phone, label = 'Hubungi WA', className }: { phone
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        'relative z-10 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-kolaboratif-tint px-3 text-[0.78rem] font-bold text-kolaboratif-ink no-underline hover:brightness-95',
+        'relative z-10 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-green-tint px-3 text-[0.78rem] font-bold text-green-ink no-underline hover:brightness-95',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy',
         className
       )}

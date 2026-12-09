@@ -112,7 +112,7 @@ export default function CheckInView() {
       : `${lastResult.name || lastResult.registrationId}${lastResult.checkedInAt ? ` · ${formatWibTimestamp(lastResult.checkedInAt).exact}` : ''}`;
     return (
       <div id="checkin-result" className={cn('flex items-start gap-3 rounded-2xl px-4 py-3',
-        ok ? 'bg-kolaboratif-tint text-kolaboratif-ink' : already ? 'bg-harmonis-tint text-harmonis-ink' : 'bg-loyal-tint text-loyal-ink')}>
+        ok ? 'bg-green-tint text-green-ink' : already ? 'bg-amber-tint text-amber-ink' : 'bg-red-tint text-red-ink')}>
         <Icon size={24} aria-hidden="true" className="mt-0.5 shrink-0" />
         <div className="min-w-0">
           <p className="m-0 text-[1.05rem] font-extrabold">{title}</p>
@@ -143,7 +143,7 @@ export default function CheckInView() {
             <p id="checkin-progress" className="m-0 text-[1.6rem] font-extrabold leading-none tabular-nums text-ink">{summary.present}<span className="text-[1rem] text-muted"> / {summary.total}</span></p>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-label="Persentase kehadiran" aria-valuenow={summary.percent} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-kolaboratif transition-[width] duration-500" style={{ width: `${summary.percent}%` }} />
+            <div className="h-full rounded-full bg-green transition-[width] duration-500" style={{ width: `${summary.percent}%` }} />
           </div>
         </div>
 

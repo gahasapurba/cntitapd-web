@@ -9,7 +9,7 @@ export function submissionStatus(status: string | null | undefined): { label: st
       return { label: 'Diterima', tone: 'success' };
     case 'Interview':
     case 'Wawancara':
-      return { label: 'Wawancara', tone: 'adaptif' };
+      return { label: 'Wawancara', tone: 'violet' };
     case 'Reviewed':
     case 'Direview':
       return { label: 'Sedang ditinjau', tone: 'gold' };
@@ -17,6 +17,6 @@ export function submissionStatus(status: string | null | undefined): { label: st
     case 'Ditolak':
       return { label: 'Belum lolos', tone: 'danger' };
     default:
-      return { label: 'Baru masuk', tone: 'amanah' };
+      return { label: 'Baru masuk', tone: 'blue' };
   }
 }

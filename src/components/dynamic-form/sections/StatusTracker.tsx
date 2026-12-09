@@ -94,7 +94,7 @@ export default function StatusTracker() {
                 </div>
                 {identity && <p className="m-0 break-words text-[0.9rem] text-muted"><strong className="text-ink">Pendaftar:</strong> {identity}</p>}
                 {sub.adminNotes ? (
-                  <div className="rounded-xl border-l-4 border-l-amanah bg-subtle px-4 py-3">
+                  <div className="rounded-xl border-l-4 border-l-blue bg-subtle px-4 py-3">
                     <p className="m-0 text-[0.78rem] font-bold uppercase tracking-[0.06em] text-muted">Catatan panitia</p>
                     <p className="m-0 mt-1 whitespace-pre-line text-[0.92rem] leading-relaxed text-ink">{sub.adminNotes}</p>
                   </div>

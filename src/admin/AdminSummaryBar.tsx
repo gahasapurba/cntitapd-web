@@ -83,15 +83,15 @@ export default function AdminSummaryBar() {
         }
 
         const tiles = [
-          { label: `Pengurus (${tenureLabel})`, value: String(scopedMembers.length), unit: 'orang', accent: 'border-t-harmonis',
+          { label: `Pengurus (${tenureLabel})`, value: String(scopedMembers.length), unit: 'orang', accent: 'border-t-amber',
             detail: roleCounts.length > 0 ? roleCounts.map((rc) => `${rc.count} ${rc.name}`).join(' · ') : 'Belum ada role di periode ini' },
-          { label: `Realisasi acara (${tenureLabel})`, value: `${completedEvents}/${scopedEvents.length}`, unit: `${eventPercent}%`, accent: 'border-t-kolaboratif',
+          { label: `Realisasi acara (${tenureLabel})`, value: `${completedEvents}/${scopedEvents.length}`, unit: `${eventPercent}%`, accent: 'border-t-green',
             detail: `${scopedEvents.length - completedEvents} acara mendatang / berjalan` },
-          { label: `Total RAB (${tenureLabel})`, value: `Rp ${(totalRab / 1000000).toFixed(1)} jt`, unit: '', accent: 'border-t-amanah',
+          { label: `Total RAB (${tenureLabel})`, value: `Rp ${(totalRab / 1000000).toFixed(1)} jt`, unit: '', accent: 'border-t-blue',
             detail: `Akumulasi ${scopedEvents.length} acara periode ${tenureLabel}` },
-          { label: `Data respon (${tenureLabel})`, value: String(scopedSubs.length), unit: 'respon', accent: 'border-t-adaptif',
+          { label: `Data respon (${tenureLabel})`, value: String(scopedSubs.length), unit: 'respon', accent: 'border-t-violet',
             detail: `${acceptedSubs} diterima · ${pendingSubs} perlu ditinjau` },
-          { label: 'Kudos & aspirasi', value: `${kudosList.length} · ${aspirasiList.length}`, unit: 'kudos · ide', accent: 'border-t-loyal',
+          { label: 'Kudos & aspirasi', value: `${kudosList.length} · ${aspirasiList.length}`, unit: 'kudos · ide', accent: 'border-t-red',
             detail: pendingKudos ? `${pendingKudos} menunggu tinjauan · Terbanyak: ${topKudosRecipient}` : `Terbanyak: ${topKudosRecipient}` }
         ];
         const tileList = (

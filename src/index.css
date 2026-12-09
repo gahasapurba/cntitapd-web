@@ -47,24 +47,24 @@
   --color-pill: var(--badge-bg);
   --color-pill-ink: var(--badge-text);
 
-  --color-amanah: var(--akhlak-amanah);
-  --color-kompeten: var(--akhlak-kompeten);
-  --color-harmonis: var(--akhlak-harmonis);
-  --color-loyal: var(--akhlak-loyal);
-  --color-adaptif: var(--akhlak-adaptif);
-  --color-kolaboratif: var(--akhlak-kolaboratif);
-  --color-amanah-tint: var(--akhlak-amanah-tint);
-  --color-amanah-ink: var(--akhlak-amanah-ink);
-  --color-kompeten-tint: var(--akhlak-kompeten-tint);
-  --color-kompeten-ink: var(--akhlak-kompeten-ink);
-  --color-harmonis-tint: var(--akhlak-harmonis-tint);
-  --color-harmonis-ink: var(--akhlak-harmonis-ink);
-  --color-loyal-tint: var(--akhlak-loyal-tint);
-  --color-loyal-ink: var(--akhlak-loyal-ink);
-  --color-adaptif-tint: var(--akhlak-adaptif-tint);
-  --color-adaptif-ink: var(--akhlak-adaptif-ink);
-  --color-kolaboratif-tint: var(--akhlak-kolaboratif-tint);
-  --color-kolaboratif-ink: var(--akhlak-kolaboratif-ink);
+  --color-blue: var(--palette-blue);
+  --color-teal: var(--palette-teal);
+  --color-amber: var(--palette-amber);
+  --color-red: var(--palette-red);
+  --color-violet: var(--palette-violet);
+  --color-green: var(--palette-green);
+  --color-blue-tint: var(--palette-blue-tint);
+  --color-blue-ink: var(--palette-blue-ink);
+  --color-teal-tint: var(--palette-teal-tint);
+  --color-teal-ink: var(--palette-teal-ink);
+  --color-amber-tint: var(--palette-amber-tint);
+  --color-amber-ink: var(--palette-amber-ink);
+  --color-red-tint: var(--palette-red-tint);
+  --color-red-ink: var(--palette-red-ink);
+  --color-violet-tint: var(--palette-violet-tint);
+  --color-violet-ink: var(--palette-violet-ink);
+  --color-green-tint: var(--palette-green-tint);
+  --color-green-ink: var(--palette-green-ink);
 
   --shadow-card: var(--shadow-card);
 }

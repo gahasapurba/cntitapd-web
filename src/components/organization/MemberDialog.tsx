@@ -49,7 +49,7 @@ export default function MemberDialog({ org }: { org: Org }) {
               <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
                 {member.responsibilities.map((item: string, i: number) => (
                   <li key={i} className="flex gap-2.5 text-[0.92rem] leading-relaxed text-ink">
-                    <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-kolaboratif-ink" aria-hidden="true" />
+                    <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-green-ink" aria-hidden="true" />
                     {item}
                   </li>
                 ))}

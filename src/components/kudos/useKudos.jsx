@@ -2,17 +2,14 @@ import { useState } from 'react';
 import { allTimeChampions, monthlyChampions } from './kudosChampions';
 import confetti from 'canvas-confetti';
 import { formatWibTimestamp } from '../../utils/dateUtils';
-import { AKHLAK_VALUES, DEFAULT_AKHLAK_VALUE } from '../../utils/akhlak';
+import { CORE_VALUES, CORE_VALUE_HEX, DEFAULT_CORE_VALUE } from '../../utils/coreValues';
 
 export const KUDOS_PER_PAGE = 6;
 
-// AKHLAK colours for the downloadable card (hex: canvas cannot read CSS variables)
-const CARD_VALUE_COLORS = {
-  Amanah: '#2f6fd6', Kompeten: '#14a38b', Harmonis: '#f4b400', Loyal: '#e5484d', Adaptif: '#8b5cf6', Kolaboratif: '#22a55b'
-};
-const CARD_BAND = ['#2f6fd6', '#14a38b', '#f4b400', '#e5484d', '#8b5cf6', '#22a55b']; // = --akhlak-* tokens
+// Motto colours for the downloadable card (hex: canvas cannot read CSS variables; = --palette-* tokens)
+const CARD_VALUE_COLORS = Object.fromEntries(CORE_VALUES.map((v) => [v.value, v.hex]));
 
-/** Draws the shareable 1080×680 kudos card (navy, gold, AKHLAK band) and returns the canvas. */
+/** Draws the shareable 1080×680 kudos card (navy, gold, motto band) and returns the canvas. */
 function drawKudosCard(kudosItem) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -20,7 +17,7 @@ function drawKudosCard(kudosItem) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const font = (weight, size) => `${weight} ${size}px "Plus Jakarta Sans", system-ui, sans-serif`;
-  const value = kudosItem.category || DEFAULT_AKHLAK_VALUE;
+  const value = kudosItem.category || DEFAULT_CORE_VALUE;
 
   ctx.fillStyle = '#0a3e80';
   ctx.fillRect(0, 0, 1080, 680);
@@ -29,8 +26,8 @@ function drawKudosCard(kudosItem) {
   ctx.arc(980, 80, 260, 0, Math.PI * 2);
   ctx.fill();
 
-  // AKHLAK band along the bottom
-  CARD_BAND.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * 180, 664, 180, 16); });
+  // Motto band (Akrab, Kompak, Melesat) along the bottom
+  CORE_VALUE_HEX.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * 360, 664, 360, 16); });
 
   ctx.fillStyle = '#ffc83d';
   ctx.font = font(800, 20);
@@ -44,7 +41,7 @@ function drawKudosCard(kudosItem) {
   ctx.beginPath();
   ctx.roundRect ? ctx.roundRect(72, 116, chipW, 38, 19) : ctx.rect(72, 116, chipW, 38);
   ctx.fill();
-  ctx.fillStyle = value === 'Harmonis' ? '#2a1d00' : '#ffffff'; // yellow chip needs dark text
+  ctx.fillStyle = value === 'Melesat' ? '#2a1d00' : '#ffffff'; // yellow chip needs dark text
   ctx.fillText(chipText, 90, 142);
 
   ctx.fillStyle = '#c9d6ec';
@@ -98,7 +95,7 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
 
   const [sender, setSender] = useState('');
   const [recipient, setRecipient] = useState('');
-  const [category, setCategory] = useState(DEFAULT_AKHLAK_VALUE);
+  const [category, setCategory] = useState(DEFAULT_CORE_VALUE);
   const [message, setMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [successPending, setSuccessPending] = useState(false);
@@ -264,9 +261,9 @@ export function useKudos({ kudosList = [], onAddKudos, onToggleKudosLike }) {
   });
 
   // Champions (all-time and monthly, see kudosChampions.ts) and how kudos spread over the six values
-  const categoryStats = Object.fromEntries(AKHLAK_VALUES.map(v => [v.value, 0]));
+  const categoryStats = Object.fromEntries(CORE_VALUES.map(v => [v.value, 0]));
   kudosList.forEach((k) => {
-    const cat = k.category || DEFAULT_AKHLAK_VALUE;
+    const cat = k.category || DEFAULT_CORE_VALUE;
     categoryStats[cat] = (categoryStats[cat] || 0) + 1;
   });
   const topChampions = allTimeChampions(kudosList);

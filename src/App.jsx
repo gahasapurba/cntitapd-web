@@ -826,7 +826,7 @@ export default function App() {
     if (targetAsset.previewUrl && targetAsset.previewUrl !== targetAsset.fileUrl) deleteMediaUnlessShared(targetAsset.previewUrl, { table: 'brandAssets', id: assetId });
   };
 
-  // Kudos. Visitors post through submit_kudos (6 AKHLAK values) and like through toggle_kudos_like
+  // Kudos. Visitors post through submit_kudos (Akrab, Kompak, Melesat) and like through toggle_kudos_like
   // (one like per device); edits and deletions are for super admins.
   const kudosModeration = pageSettings?.kudosModeration?.mode === 'pre' ? 'pre' : 'post';
   const publishedKudos = useMemo(() => kudosList.filter(isKudosPublished), [kudosList]);

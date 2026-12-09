@@ -102,7 +102,7 @@ function DivisionColumn({ column, onOpen }: { column: Org; onOpen: (m: Member) =
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Hubungi ${m.name} lewat WhatsApp`}
-                        className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full bg-kolaboratif-tint text-kolaboratif-ink hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full bg-green-tint text-green-ink hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                       >
                         <MessageCircle size={14} aria-hidden="true" />
                       </a>

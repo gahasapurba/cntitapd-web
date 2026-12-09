@@ -8,9 +8,9 @@ import PrivacyHint from '../privacy/PrivacyHint';
 
 type A = Record<string, any>;
 const STATUS_UI: Record<string, { label: string; tone: ChipTone; icon: ReactNode; tile: string }> = {
-  'Menunggu Review': { label: 'Menunggu tinjauan', tone: 'amanah', icon: <Clock size={18} aria-hidden="true" />, tile: 'bg-amanah-tint text-amanah-ink' },
-  'Masuk Rencana Event': { label: 'Masuk rencana acara', tone: 'gold', icon: <CalendarCheck size={18} aria-hidden="true" />, tile: 'bg-harmonis-tint text-harmonis-ink' },
-  'Sudah Direalisasikan': { label: 'Sudah direalisasikan', tone: 'success', icon: <CheckCircle2 size={18} aria-hidden="true" />, tile: 'bg-kolaboratif-tint text-kolaboratif-ink' }
+  'Menunggu Review': { label: 'Menunggu tinjauan', tone: 'blue', icon: <Clock size={18} aria-hidden="true" />, tile: 'bg-blue-tint text-blue-ink' },
+  'Masuk Rencana Event': { label: 'Masuk rencana acara', tone: 'gold', icon: <CalendarCheck size={18} aria-hidden="true" />, tile: 'bg-amber-tint text-amber-ink' },
+  'Sudah Direalisasikan': { label: 'Sudah direalisasikan', tone: 'success', icon: <CheckCircle2 size={18} aria-hidden="true" />, tile: 'bg-green-tint text-green-ink' }
 };
 const categoryLabel = (value: string) => ASPIRASI_CATEGORIES.find((c) => c.value === value)?.label || value || 'Usulan budaya';
 const labelClass = 'mb-2 block text-[0.9rem] font-bold text-ink';
@@ -56,13 +56,13 @@ function IdeaForm({ a }: { a: A }) {
       <form onSubmit={handleOpenConfirmAspirasi} noValidate className="mt-5 flex flex-col gap-4">
         <div>
           {isPrivate
-            ? <label htmlFor="idea-sender" className={labelClass}>Nama & NIP / ID pendaftaran <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+            ? <label htmlFor="idea-sender" className={labelClass}>Nama & NIP / ID pendaftaran <span className="text-red-ink" aria-hidden="true">*</span></label>
             : <label htmlFor="idea-sender" className={labelClass}>Nama / departemen <span className="font-semibold text-muted">(opsional)</span></label>}
           <input id="idea-sender" type="text" maxLength={120} required={isPrivate}
             placeholder={isPrivate ? 'Mis. Nama Lengkap · NIP 1234567' : 'Kosongkan agar tampil sebagai Anonim'} value={ideaSender}
             aria-invalid={Boolean(ideaErrors.ideaSender) || undefined} aria-describedby={ideaErrors.ideaSender ? 'idea-sender-err' : undefined}
             onChange={(e) => { setIdeaSender(e.target.value); clearError('ideaSender'); }} className={fieldClass(Boolean(ideaErrors.ideaSender))} />
-          {ideaErrors.ideaSender && <p id="idea-sender-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-loyal-ink">{ideaErrors.ideaSender}</p>}
+          {ideaErrors.ideaSender && <p id="idea-sender-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-red-ink">{ideaErrors.ideaSender}</p>}
         </div>
         <div>
           <label htmlFor="idea-category" className={labelClass}>Kategori</label>
@@ -77,19 +77,19 @@ function IdeaForm({ a }: { a: A }) {
           )}
         </div>
         <div>
-          <label htmlFor="idea-title" className={labelClass}>Judul usulan <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+          <label htmlFor="idea-title" className={labelClass}>Judul usulan <span className="text-red-ink" aria-hidden="true">*</span></label>
           <input id="idea-title" type="text" maxLength={200} placeholder="Mis. Coffee talk bersama Group Head" value={ideaTitle} required
             aria-invalid={Boolean(ideaErrors.ideaTitle) || undefined} aria-describedby={ideaErrors.ideaTitle ? 'idea-title-err' : undefined}
             onChange={(e) => { setIdeaTitle(e.target.value); clearError('ideaTitle'); }} className={fieldClass(Boolean(ideaErrors.ideaTitle))} />
-          {ideaErrors.ideaTitle && <p id="idea-title-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-loyal-ink">{ideaErrors.ideaTitle}</p>}
+          {ideaErrors.ideaTitle && <p id="idea-title-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-red-ink">{ideaErrors.ideaTitle}</p>}
         </div>
         <div>
-          <label htmlFor="idea-desc" className={labelClass}>Deskripsi & dampak <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+          <label htmlFor="idea-desc" className={labelClass}>Deskripsi & dampak <span className="text-red-ink" aria-hidden="true">*</span></label>
           <textarea id="idea-desc" rows={5} maxLength={3000} placeholder="Jelaskan idenya dan kenapa bermanfaat bagi insan IT APD" value={ideaDesc} required
             aria-invalid={Boolean(ideaErrors.ideaDesc) || undefined} aria-describedby={ideaErrors.ideaDesc ? 'idea-desc-err' : 'idea-desc-hint'}
             onChange={(e) => { setIdeaDesc(e.target.value); clearError('ideaDesc'); }} className={fieldClass(Boolean(ideaErrors.ideaDesc), 'resize-y leading-relaxed')} />
           {ideaErrors.ideaDesc
-            ? <p id="idea-desc-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-loyal-ink">{ideaErrors.ideaDesc}</p>
+            ? <p id="idea-desc-err" className="m-0 mt-1.5 text-[0.84rem] font-semibold text-red-ink">{ideaErrors.ideaDesc}</p>
             : <p id="idea-desc-hint" className="m-0 mt-1.5 text-[0.82rem] text-muted">Minimal 15 karakter.</p>}
         </div>
         {!isPrivate && <p className="m-0 text-[0.84rem] text-muted">Identitas boleh dikosongkan; usulan akan tertulis "Anonim".</p>}
@@ -151,8 +151,8 @@ function Board({ a }: { a: A }) {
                   <h3 className="m-0 text-[1.08rem] font-extrabold leading-snug text-ink">{asp.title}</h3>
                   <p className="m-0 whitespace-pre-line break-words text-[0.94rem] leading-relaxed text-muted">{asp.description}</p>
                   {asp.adminReply && (
-                    <div className="rounded-xl border-l-4 border-l-kolaboratif bg-subtle px-4 py-3">
-                      <p className="m-0 flex items-center gap-1.5 text-[0.78rem] font-bold uppercase tracking-[0.06em] text-kolaboratif-ink">
+                    <div className="rounded-xl border-l-4 border-l-green bg-subtle px-4 py-3">
+                      <p className="m-0 flex items-center gap-1.5 text-[0.78rem] font-bold uppercase tracking-[0.06em] text-green-ink">
                         <MessageCircleReply size={14} aria-hidden="true" /> Tanggapan pengurus
                       </p>
                       <p className="m-0 mt-1 whitespace-pre-line text-[0.92rem] leading-relaxed text-ink">{asp.adminReply}</p>

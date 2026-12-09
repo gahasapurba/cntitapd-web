@@ -22,7 +22,7 @@ const COLLECTED: { feature: string; data: string; visibility: string }[] = [
   },
   {
     feature: 'Kudos',
-    data: 'Nama pengirim, nama penerima, nilai AKHLAK, dan pesan.',
+    data: 'Nama pengirim, nama penerima, nilai kudos (Akrab, Kompak, atau Melesat), dan pesan.',
     visibility: 'Tampil publik di dinding Kudos setelah tayang.'
   },
   {

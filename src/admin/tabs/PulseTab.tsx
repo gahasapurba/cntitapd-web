@@ -11,7 +11,7 @@ import { GROUP_LABELS, MIN_GROUP_SIZE, byDepartment, distribution, enpsVerdict, 
 const GROUP_COLOR: Record<EnpsGroup, string> = { detractor: '#e5484d', passive: '#8a94a6', promoter: '#22a55b' };
 const GROUPS: EnpsGroup[] = ['detractor', 'passive', 'promoter'];
 // Text never wears the mark colour: tinted badges with the matching ink token (AA contrast in both themes)
-const BADGE_CLASS: Record<EnpsGroup, string> = { detractor: 'bg-loyal-tint text-loyal-ink', passive: 'bg-subtle text-ink', promoter: 'bg-kolaboratif-tint text-kolaboratif-ink' };
+const BADGE_CLASS: Record<EnpsGroup, string> = { detractor: 'bg-red-tint text-red-ink', passive: 'bg-subtle text-ink', promoter: 'bg-green-tint text-green-ink' };
 const DEFAULT_QUESTION = 'Seberapa besar kemungkinan Anda merekomendasikan Group IT Application Delivery sebagai tempat bekerja kepada rekan atau kerabat?';
 const DEFAULT_PROMPT = 'Apa alasan utama di balik skor Anda?';
 
@@ -172,7 +172,7 @@ export default function PulseTab() {
           </div>
           <Switch checked={draft.isOpen} onChange={(v) => setDraft({ ...draft, isOpen: v })} label="Buka survei untuk pengunjung"
             description="Hanya satu survei yang dibuka pada satu waktu; survei lain yang sedang dibuka akan ditutup." />
-          {draftError && <p role="alert" className="m-0 text-[0.86rem] font-semibold text-loyal-ink">{draftError}</p>}
+          {draftError && <p role="alert" className="m-0 text-[0.86rem] font-semibold text-red-ink">{draftError}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" loading={saving}>Simpan survei</Button>
             <Button variant="secondary" onClick={() => setDraft(null)} disabled={saving}>Batal</Button>

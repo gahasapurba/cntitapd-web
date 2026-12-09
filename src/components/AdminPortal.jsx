@@ -52,7 +52,7 @@ import {
 import EventCalendarView from './EventCalendarView';
 import AdminAccountsPanel from '../admin/AdminAccountsPanel';
 import AdminLoginForm from '../admin/AdminLoginForm';
-import { AKHLAK_VALUES, DEFAULT_AKHLAK_VALUE } from '../utils/akhlak';
+import { CORE_VALUES, DEFAULT_CORE_VALUE } from '../utils/coreValues';
 import { uploadGalleryPhoto, uploadMediaToCloud, uploadMemberPhoto } from '../lib/supabase';
 import { soundFx } from '../utils/audio';
 import { getPublicBaseUrl } from '../utils/urlUtils';

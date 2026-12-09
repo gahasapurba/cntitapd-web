@@ -27,7 +27,7 @@ export default function AcceptedAnnouncement() {
 
         <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
           {items.map((sub: any) => (
-            <li key={sub.id} className="flex flex-col gap-2 rounded-2xl border border-line border-l-4 border-l-kolaboratif bg-surface p-4">
+            <li key={sub.id} className="flex flex-col gap-2 rounded-2xl border border-line border-l-4 border-l-green bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Chip tone="success">Diterima</Chip>
                 <span className="text-[0.78rem] text-muted">{formatWibTimestamp(sub.createdAt || sub.submittedAt).exact || sub.submittedAt || sub.createdAt}</span>
@@ -36,7 +36,7 @@ export default function AcceptedAnnouncement() {
               {sub.participantDetail && <p className="m-0 break-words text-[0.86rem] font-bold text-gold-ink">{sub.participantDetail}</p>}
               <p className="m-0 text-[0.82rem] text-muted">{forms.find((f: any) => f.id === sub.formId)?.title || sub.formTitle || 'Formulir'}</p>
               {sub.adminNotes && (
-                <div className="rounded-xl bg-kolaboratif-tint px-3 py-2 text-[0.84rem] leading-relaxed text-kolaboratif-ink">
+                <div className="rounded-xl bg-green-tint px-3 py-2 text-[0.84rem] leading-relaxed text-green-ink">
                   <strong className="block text-[0.74rem] uppercase tracking-[0.06em]">Info onboarding</strong>
                   {sub.adminNotes}
                 </div>

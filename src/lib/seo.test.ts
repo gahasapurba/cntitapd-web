@@ -13,7 +13,7 @@ describe('toSchemaDate', () => {
 describe('buildPageMeta', () => {
   it('gives every public tab its own title and indexes it', () => {
     const meta = buildPageMeta("kudos");
-    expect(meta.title).toBe(`Kudos AKHLAK — ${SITE_NAME}`);
+    expect(meta.title).toBe(`Kudos — ${SITE_NAME}`);
     expect(meta.noindex).toBe(false);
     expect(meta.path).toBe('/#kudos');
   });

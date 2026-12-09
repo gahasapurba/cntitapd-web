@@ -1,12 +1,13 @@
 import { cn } from './cn';
+import { CORE_VALUES } from '../utils/coreValues';
 
-const BAND = ['bg-amanah', 'bg-kompeten', 'bg-harmonis', 'bg-loyal', 'bg-adaptif', 'bg-kolaboratif'];
+const BAND: Record<string, string> = { blue: 'bg-blue', teal: 'bg-teal', amber: 'bg-amber' };
 
-/** The six AKHLAK colours as a horizontal band (decorative). */
-export function AkhlakBand({ className, thickness = 4 }: { className?: string; thickness?: number }) {
+/** The motto colours (Akrab, Kompak, Melesat) as a horizontal band (decorative). */
+export function ValueBand({ className, thickness = 4 }: { className?: string; thickness?: number }) {
   return (
-    <div aria-hidden="true" className={cn('grid grid-cols-6 w-full', className)} style={{ height: thickness }}>
-      {BAND.map((c) => <span key={c} className={c} />)}
+    <div aria-hidden="true" className={cn('grid grid-cols-3 w-full', className)} style={{ height: thickness }}>
+      {CORE_VALUES.map((v) => <span key={v.value} className={BAND[v.tone]} />)}
     </div>
   );
 }

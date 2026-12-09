@@ -1,8 +1,8 @@
 import { Check, Download, Edit2, Eye, EyeOff, Heart, Lightbulb, Trash2 } from 'lucide-react';
-import { AKHLAK_VALUES } from '../../utils/akhlak';
+import { CORE_VALUES } from '../../utils/coreValues';
 import { formatLastUpdatedWib, formatWibTimestamp } from '../../utils/dateUtils';
 import { useState } from 'react';
-import { Button, Pagination, Segmented, akhlakTone, type ChipTone } from '../../ui';
+import { Button, Pagination, Segmented, valueTone, type ChipTone } from '../../ui';
 import { kudosStatusOf, type KudosStatus } from '../../components/kudos/kudosStatus';
 import { ASPIRASI_CATEGORIES, ASPIRASI_STATUSES, isPrivateAspirasi, normalizeAspirasiStatus } from '../../components/aspirasi/useAspirasi';
 import { useAdminPortal } from '../AdminPortalContext';
@@ -10,7 +10,7 @@ import { AdminEmpty, AdminList, AdminListHeader, AdminPanel, AdminRow, AdminSear
 
 const PER_PAGE = 10;
 const STATUS_UI: Record<string, { label: string; tone: ChipTone }> = {
-  'Menunggu Review': { label: 'Menunggu tinjauan', tone: 'amanah' },
+  'Menunggu Review': { label: 'Menunggu tinjauan', tone: 'blue' },
   'Masuk Rencana Event': { label: 'Masuk rencana acara', tone: 'gold' },
   'Sudah Direalisasikan': { label: 'Sudah direalisasikan', tone: 'success' }
 };
@@ -73,9 +73,9 @@ function KudosSection() {
           : 'Kudos baru langsung tampil di situs. Kudos yang tidak pantas bisa disembunyikan kapan saja.'} />
       <AdminListHeader title={<span id="admin-kudos-list" className="inline-flex items-center gap-2"><Heart size={17} aria-hidden="true" /> Kudos ({filtered.length} dari {kudosList.length})</span>}>
         <AdminSearch id="admin-kudos-search" label="Cari kudos" value={kudosSearchQuery} placeholder="Cari pengirim, penerima, atau pesan" onChange={(v) => { setKudosSearchQuery(v); setAdminKudosPage(1); }} />
-        <AdminSelect id="admin-kudos-filter" label="Saring nilai AKHLAK" value={kudosCatFilter} onChange={(v) => { setKudosCatFilter(v); setAdminKudosPage(1); }}>
+        <AdminSelect id="admin-kudos-filter" label="Saring nilai" value={kudosCatFilter} onChange={(v) => { setKudosCatFilter(v); setAdminKudosPage(1); }}>
           <option value="all">Semua nilai</option>
-          {AKHLAK_VALUES.map((v) => <option key={v.value} value={v.value}>{v.value}</option>)}
+          {CORE_VALUES.map((v) => <option key={v.value} value={v.value}>{v.value}</option>)}
         </AdminSelect>
         <Button size="sm" variant="secondary" onClick={exportCsv} icon={<Download size={15} aria-hidden="true" />}>Ekspor CSV</Button>
       </AdminListHeader>
@@ -99,7 +99,7 @@ function KudosSection() {
                 icon={<Trash2 size={14} aria-hidden="true" />} label={`Hapus kudos dari ${k.sender} untuk ${k.recipient}`}>Hapus</RowAction>
             </>}>
               <div className="flex flex-wrap items-center gap-2 text-[0.92rem]">
-                <StatusChip tone={akhlakTone(k.category)}>{k.category}</StatusChip>
+                <StatusChip tone={valueTone(k.category)}>{k.category}</StatusChip>
                 {st !== 'published' && <StatusChip tone={KUDOS_STATUS_UI[st].tone}>{KUDOS_STATUS_UI[st].label}</StatusChip>}
                 <span className="text-muted"><strong className="text-ink">{k.sender}</strong> untuk <strong className="text-ink">{k.recipient}</strong></span>
               </div>

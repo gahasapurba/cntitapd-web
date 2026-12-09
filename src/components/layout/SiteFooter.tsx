@@ -1,4 +1,4 @@
-import { AkhlakBand, Container } from '../../ui';
+import { ValueBand, Container } from '../../ui';
 import { APD_LOGO, MANDIRI_LOGO, logoFor } from '../../lib/brandLogos';
 
 const CURRENT_YEAR_WIB = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', year: 'numeric' }).format(new Date());
@@ -7,7 +7,7 @@ export default function SiteFooter({ theme }: { theme: 'light' | 'dark' }) {
   const isDark = theme === 'dark';
   return (
     <footer className="mt-auto border-t border-line bg-surface">
-      <AkhlakBand />
+      <ValueBand />
       <Container className="flex flex-col gap-6 py-8">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="flex items-center gap-3">

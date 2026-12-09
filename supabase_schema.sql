@@ -122,7 +122,7 @@ CREATE TABLE IF NOT EXISTS public.kudos (
     id TEXT PRIMARY KEY,
     sender TEXT NOT NULL,
     recipient TEXT NOT NULL,
-    category TEXT DEFAULT 'Kolaboratif',
+    category TEXT DEFAULT 'Akrab',
     message TEXT NOT NULL,
     likes INT DEFAULT 1,
     sort_order INT DEFAULT 0,
@@ -751,13 +751,13 @@ BEGIN
 END;
 $$;
 
--- Kudos publik: wajib salah satu dari 6 nilai AKHLAK
+-- Kudos publik: wajib salah satu nilai motto Akrab, Kompak, Melesat (sejak 9 Des 2026, migrasi 20261209030000)
 CREATE OR REPLACE FUNCTION public.submit_kudos(p_sender TEXT, p_recipient TEXT, p_category TEXT, p_message TEXT)
 RETURNS TEXT LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     v_id TEXT := 'kd-' || gen_random_uuid()::TEXT;
 BEGIN
-    IF p_category IS NULL OR p_category NOT IN ('Amanah', 'Kompeten', 'Harmonis', 'Loyal', 'Adaptif', 'Kolaboratif') THEN
+    IF p_category IS NULL OR p_category NOT IN ('Akrab', 'Kompak', 'Melesat') THEN
         RAISE EXCEPTION 'INVALID_CATEGORY';
     END IF;
     IF char_length(btrim(coalesce(p_recipient, ''))) NOT BETWEEN 1 AND 120

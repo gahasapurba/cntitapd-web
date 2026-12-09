@@ -13,7 +13,7 @@ interface AdminLoginFormProps {
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
-  return <p id={id} className="m-0 mt-1.5 flex items-center gap-1.5 text-[0.84rem] font-semibold text-loyal-ink"><AlertCircle size={14} aria-hidden="true" />{message}</p>;
+  return <p id={id} className="m-0 mt-1.5 flex items-center gap-1.5 text-[0.84rem] font-semibold text-red-ink"><AlertCircle size={14} aria-hidden="true" />{message}</p>;
 }
 
 /**
@@ -43,16 +43,16 @@ export default function AdminLoginForm({ onLogin, showToast }: AdminLoginFormPro
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {loginError && <p role="alert" className="m-0 rounded-xl bg-loyal-tint px-4 py-3 text-[0.9rem] font-semibold text-loyal-ink">{loginError}</p>}
+      {loginError && <p role="alert" className="m-0 rounded-xl bg-red-tint px-4 py-3 text-[0.9rem] font-semibold text-red-ink">{loginError}</p>}
       <div>
-        <label htmlFor="admin-email" className="mb-2 block text-[0.9rem] font-bold text-ink">Email Admin <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+        <label htmlFor="admin-email" className="mb-2 block text-[0.9rem] font-bold text-ink">Email Admin <span className="text-red-ink" aria-hidden="true">*</span></label>
         <input id="admin-email" type="email" autoComplete="username" placeholder="nama@bankmandiri.co.id" disabled={isSubmitting}
           aria-invalid={Boolean(errors.loginEmail) || undefined} aria-describedby={errors.loginEmail ? 'admin-email-err' : undefined}
           className={fieldClass(Boolean(errors.loginEmail))} {...register('loginEmail', { onChange: () => clearErrors('loginEmail') })} />
         <FieldError id="admin-email-err" message={errors.loginEmail?.message} />
       </div>
       <div>
-        <label htmlFor="admin-password" className="mb-2 block text-[0.9rem] font-bold text-ink">Password <span className="text-loyal-ink" aria-hidden="true">*</span></label>
+        <label htmlFor="admin-password" className="mb-2 block text-[0.9rem] font-bold text-ink">Password <span className="text-red-ink" aria-hidden="true">*</span></label>
         <div className="relative">
           <input id="admin-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Masukkan password" disabled={isSubmitting}
             aria-invalid={Boolean(errors.loginPassword) || undefined} aria-describedby={errors.loginPassword ? 'admin-password-err' : undefined}

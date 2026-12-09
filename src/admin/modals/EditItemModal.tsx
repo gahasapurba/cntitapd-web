@@ -365,7 +365,7 @@ export default function EditItemModal() {
       {editingItem && (
         <div className="admin-edit-body flex flex-col gap-4">
           {editModalError && (
-            <div role="alert" className="flex items-start gap-2 rounded-2xl bg-loyal-tint px-4 py-3 text-[0.9rem] font-semibold text-loyal-ink">
+            <div role="alert" className="flex items-start gap-2 rounded-2xl bg-red-tint px-4 py-3 text-[0.9rem] font-semibold text-red-ink">
               <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" /><span>{editModalError}</span>
             </div>
           )}

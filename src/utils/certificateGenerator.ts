@@ -3,6 +3,7 @@ import type { CertificateInfo } from '../lib/supabase';
 import { certificateUrl } from '../lib/appNavigation';
 import { formatWibEventRange } from './dateUtils';
 import { getPublicBaseUrl } from './urlUtils';
+import { CORE_VALUE_HEX } from './coreValues';
 
 /** A4 landscape at 300 dpi. */
 export const CERT_WIDTH = 2480;
@@ -11,7 +12,7 @@ const NAVY = '#0a3e80';
 const INK = '#16213a';
 const MUTED = '#5b6478';
 const GOLD = '#c8901a';
-const AKHLAK = ['#2f6fd6', '#14a38b', '#f4b400', '#e5484d', '#8b5cf6', '#22a55b'];
+const BAND = CORE_VALUE_HEX; // motto colours Akrab, Kompak, Melesat
 const FONT = "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
 const LOGO = '/assets/CNT_IT_APD_LOGO_SUITE/main-apd-delivery-horizontal-logo.png';
 
@@ -75,9 +76,9 @@ export async function drawCertificate(info: CertificateInfo): Promise<HTMLCanvas
   // Frame: navy outer line, thin gold inner line
   ctx.strokeStyle = NAVY; ctx.lineWidth = 18; ctx.strokeRect(70, 70, W - 140, H - 140);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 4; ctx.strokeRect(110, 110, W - 220, H - 220);
-  // AKHLAK band along the top and bottom of the frame
-  const bandW = (W - 140) / AKHLAK.length;
-  AKHLAK.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(70 + i * bandW, 70, bandW + 1, 22); ctx.fillRect(70 + i * bandW, H - 92, bandW + 1, 22); });
+  // Motto band along the top and bottom of the frame
+  const bandW = (W - 140) / BAND.length;
+  BAND.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(70 + i * bandW, 70, bandW + 1, 22); ctx.fillRect(70 + i * bandW, H - 92, bandW + 1, 22); });
 
   const logo = await loadImage(LOGO);
   if (logo) {

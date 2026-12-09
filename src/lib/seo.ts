@@ -35,7 +35,7 @@ const TAB_META: Record<string, { title: string; description: string }> = {
   organisasi: { title: 'Struktur Organisasi', description: 'Susunan pengurus, divisi, dan anggota Culture Network Team IT APD per periode kepengurusan.' },
   event: { title: 'Acara & Program', description: 'Agenda acara dan program kerja Culture Network Team IT APD. Konfirmasi kehadiran dan tambahkan ke kalender.' },
   galeri: { title: 'Galeri Kegiatan', description: 'Dokumentasi foto kegiatan insan IT Application Delivery Bank Mandiri.' },
-  kudos: { title: 'Kudos AKHLAK', description: 'Apresiasi antarrekan IT APD berdasarkan nilai AKHLAK: Amanah, Kompeten, Harmonis, Loyal, Adaptif, Kolaboratif.' },
+  kudos: { title: 'Kudos', description: 'Apresiasi antarrekan IT APD berdasarkan motto Bank Mandiri: Akrab, Kompak, Melesat.' },
   aspirasi: { title: 'Aspirasi', description: 'Sampaikan aspirasi dan usulan untuk Culture Network Team IT APD, lalu pantau tanggapannya.' },
   faq: { title: 'Pertanyaan Umum (FAQ)', description: 'Jawaban atas pertanyaan seputar kegiatan, pendaftaran, dan operasional Culture Network Team IT APD.' },
   assets: { title: 'Aset & Template', description: 'Logo, templat, dan materi resmi CNT IT APD untuk diunduh.' },

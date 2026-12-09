@@ -187,7 +187,7 @@ export default function FaqPage({ faqs, onSubmitFaqQuestion }: FaqPageProps) {
             <p className="m-0 text-[0.88rem] leading-relaxed text-muted">Pertanyaan ditinjau pengurus dan tampil di halaman ini setelah dijawab.</p>
 
             {sent && (
-              <p role="status" className="m-0 flex items-start gap-2 rounded-xl bg-kolaboratif-tint p-3 text-[0.9rem] font-semibold text-kolaboratif-ink">
+              <p role="status" className="m-0 flex items-start gap-2 rounded-xl bg-green-tint p-3 text-[0.9rem] font-semibold text-green-ink">
                 <CheckCircle2 size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
                 Terima kasih, pertanyaan Anda sudah terkirim.
               </p>

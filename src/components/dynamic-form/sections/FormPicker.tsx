@@ -64,7 +64,7 @@ export default function FormPicker() {
               </p>
               <span className={cn(
                 'mt-auto flex items-center justify-between border-t border-line pt-3 text-[0.85rem] font-bold',
-                isSelected ? 'text-gold-ink' : (isClosed || quota.isFull) ? 'text-loyal-ink' : 'text-muted'
+                isSelected ? 'text-gold-ink' : (isClosed || quota.isFull) ? 'text-red-ink' : 'text-muted'
               )}>
                 {footerLabel}
                 <ChevronRight size={16} aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Award, Download, Gift, RotateCcw, Search, Sparkles, Timer, Trash2, Trophy, UserCheck, UserMinus, Users } from 'lucide-react';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
-import { AkhlakBand, Button, Card, Chip, Container, Eyebrow, Segmented, cn, fieldClass } from '../../../ui';
+import { ValueBand, Button, Card, Chip, Container, Eyebrow, Segmented, cn, fieldClass } from '../../../ui';
 import type { ChipTone } from '../../../ui';
 import { filterCandidates, type DrawStatus } from '../drawPool';
 import { useRegistrationStats } from '../RegistrationStatsContext';
@@ -34,8 +34,8 @@ function DrawControls({ s }: { s: R }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <PoolTile label="Pendaftar" value={allCandidates.length} tone="bg-subtle text-ink" />
           <PoolTile label="Dikecualikan" value={excludedCandidates.length} tone="bg-subtle text-muted" />
-          <PoolTile label="Sudah menang" value={eventWinners.length} tone="bg-adaptif-tint text-adaptif-ink" />
-          <PoolTile label="Siap diundi" value={eligiblePool.length} tone="bg-kolaboratif-tint text-kolaboratif-ink" />
+          <PoolTile label="Sudah menang" value={eventWinners.length} tone="bg-violet-tint text-violet-ink" />
+          <PoolTile label="Siap diundi" value={eligiblePool.length} tone="bg-green-tint text-green-ink" />
         </div>
       </div>
 
@@ -77,14 +77,14 @@ function DrawControls({ s }: { s: R }) {
             {isRolling ? `Mengundi (${countdown} dtk)…` : `Undi ${drawCount} pemenang`}
           </Button>
         </div>
-        <AkhlakBand thickness={5} />
+        <ValueBand thickness={5} />
       </div>
     </Card>
   );
 }
 
 const STATUS_META: Record<DrawStatus, { label: string; tone: ChipTone }> = {
-  eligible: { label: 'Siap diundi', tone: 'kolaboratif' },
+  eligible: { label: 'Siap diundi', tone: 'green' },
   excluded: { label: 'Dikecualikan', tone: 'neutral' },
   won: { label: 'Sudah menang', tone: 'gold' }
 };
@@ -301,7 +301,7 @@ function Winners({ s }: { s: R }) {
                       <td className="whitespace-nowrap px-3 py-2.5 text-[0.84rem] text-muted">{formatWibTimestamp(raw).shortDate || formatWibTimestamp(raw).exact || '-'}</td>
                       <td className="px-3 py-2.5 text-center">
                         <button type="button" onClick={() => setWinnerToDelete(winner)} aria-label={`Hapus ${name} dari daftar pemenang`} title="Hapus pemenang ini (peserta bisa diundi lagi)"
-                          className="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-loyal-ink hover:bg-loyal-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+                          className="grid size-9 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-red-ink hover:bg-red-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
                           <Trash2 size={16} aria-hidden="true" />
                         </button>
                       </td>

@@ -22,7 +22,7 @@ const FALLBACK = { title: 'Hapus data?', blocked: 'Data masih memiliki ketergant
 function Stat({ icon, label, value, alert = true }: { icon: ReactNode; label: string; value: ReactNode; alert?: boolean }) {
   return (
     <li className="flex items-center gap-3 rounded-xl bg-subtle px-3 py-2.5">
-      <span className={alert ? 'text-loyal-ink' : 'text-muted'} aria-hidden="true">{icon}</span>
+      <span className={alert ? 'text-red-ink' : 'text-muted'} aria-hidden="true">{icon}</span>
       <span className="min-w-0">
         <span className="block text-[0.78rem] text-muted">{label}</span>
         <strong className={`block text-[0.94rem] ${alert ? 'text-ink' : 'text-muted'}`}>{value}</strong>

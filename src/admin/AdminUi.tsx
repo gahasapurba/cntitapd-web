@@ -36,10 +36,10 @@ export function AdminField({ id, label, required, error, hint, children, classNa
   return (
     <div className={cn('min-w-0', className)}>
       <label htmlFor={id} className="mb-1.5 block text-[0.86rem] font-bold text-ink">
-        {label}{required && <span className="text-loyal-ink" aria-hidden="true"> *</span>}
+        {label}{required && <span className="text-red-ink" aria-hidden="true"> *</span>}
       </label>
       {children}
-      {error ? <p id={`${id}-error`} className="m-0 mt-1.5 text-[0.82rem] font-semibold text-loyal-ink">{error}</p>
+      {error ? <p id={`${id}-error`} className="m-0 mt-1.5 text-[0.82rem] font-semibold text-red-ink">{error}</p>
         : hint ? <p id={`${id}-hint`} className="m-0 mt-1.5 text-[0.8rem] text-muted">{hint}</p> : null}
     </div>
   );
@@ -105,7 +105,7 @@ export function RowAction({ icon, children, onClick, onWarm, danger, label, disa
       className={cn(
         'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-[0.82rem] font-bold disabled:cursor-not-allowed disabled:opacity-55',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy',
-        danger ? 'border-transparent bg-transparent text-loyal-ink hover:bg-loyal-tint' : 'border-line bg-surface text-ink hover:border-line-strong'
+        danger ? 'border-transparent bg-transparent text-red-ink hover:bg-red-tint' : 'border-line bg-surface text-ink hover:border-line-strong'
       )}>
       {icon}{children}
     </button>
@@ -130,7 +130,7 @@ export function Switch({ checked, onChange, label, description, disabled }: { ch
         <span className="block font-bold text-ink">{label}</span>
         {description && <span className="mt-0.5 block text-[0.84rem] leading-snug text-muted">{description}</span>}
       </span>
-      <span aria-hidden="true" className={cn('relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-kolaboratif' : 'bg-dim')}>
+      <span aria-hidden="true" className={cn('relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-green' : 'bg-dim')}>
         <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow-card transition-transform', checked ? 'translate-x-[22px]' : 'translate-x-0.5')} />
       </span>
     </button>
@@ -151,9 +151,9 @@ export function AdminFilePick({ label, icon, accept, onChange, disabled, multipl
 /** Note under a file field: a local file waits to be uploaded on save; with a cancel button. */
 export function PendingFileNote({ children, onCancel }: { children: ReactNode; onCancel: () => void }) {
   return (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amanah-tint px-3 py-2 text-[0.84rem] text-amanah-ink">
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-tint px-3 py-2 text-[0.84rem] text-blue-ink">
       <span className="min-w-0 break-words">{children}</span>
-      <button type="button" onClick={onCancel} className="cursor-pointer rounded-lg border-0 bg-transparent px-2 py-1 text-[0.82rem] font-bold text-loyal-ink hover:bg-loyal-tint">Batalkan</button>
+      <button type="button" onClick={onCancel} className="cursor-pointer rounded-lg border-0 bg-transparent px-2 py-1 text-[0.82rem] font-bold text-red-ink hover:bg-red-tint">Batalkan</button>
     </div>
   );
 }

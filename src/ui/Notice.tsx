@@ -5,10 +5,10 @@ import { cn } from './cn';
 type NoticeTone = 'danger' | 'warning' | 'info' | 'success';
 
 const noticeTones: Record<NoticeTone, string> = {
-  danger: 'bg-loyal-tint text-loyal-ink',
-  warning: 'bg-harmonis-tint text-harmonis-ink',
-  info: 'bg-amanah-tint text-amanah-ink',
-  success: 'bg-kolaboratif-tint text-kolaboratif-ink'
+  danger: 'bg-red-tint text-red-ink',
+  warning: 'bg-amber-tint text-amber-ink',
+  info: 'bg-blue-tint text-blue-ink',
+  success: 'bg-green-tint text-green-ink'
 };
 
 const noticeIcons: Record<NoticeTone, ReactNode> = {
@@ -36,7 +36,7 @@ export function fieldClass(hasError: boolean, extra?: string) {
   return cn(
     'w-full min-h-11 rounded-xl border bg-field px-4 py-2.5 text-[0.95rem] text-ink placeholder:text-dim',
     'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navy',
-    hasError ? 'border-loyal' : 'border-field-line',
+    hasError ? 'border-red' : 'border-field-line',
     extra
   );
 }
