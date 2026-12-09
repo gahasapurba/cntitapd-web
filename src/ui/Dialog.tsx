@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from './cn';
+import { currentOpener } from './opener';
 
 interface DialogProps {
   open: boolean;
@@ -35,7 +36,7 @@ export function Dialog({ open, onClose, title, description, eyebrow, children, f
 
   useEffect(() => {
     if (!open) return undefined;
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = currentOpener();
     stack.push(id);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';

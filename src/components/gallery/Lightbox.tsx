@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, Download, Link2, Share2, X } from 'lucide-react';
 import { formatWibDateTime } from '../../utils/dateUtils';
 import { getDownloadPhotoUrl } from './useGallery';
+import { currentOpener } from '../../ui/opener';
 
 type Gallery = Record<string, any>;
 
@@ -35,7 +36,7 @@ export default function Lightbox({ g }: { g: Record<string, any> }) {
 
   useEffect(() => {
     if (!open) return undefined;
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = currentOpener();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
