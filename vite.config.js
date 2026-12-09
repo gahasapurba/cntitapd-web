@@ -35,7 +35,7 @@ const pwa = VitePWA({
   manifest: {
     name: 'CNT IT APD — Culture Network Team',
     short_name: 'CNT IT APD',
-    description: 'Portal Culture Network Team Group IT Application Delivery Bank Mandiri: acara, galeri, kudos AKHLAK, aspirasi, dan formulir.',
+    description: 'Portal Culture Network Team Group IT Application Delivery Bank Mandiri: acara, galeri, kudos, aspirasi, dan formulir.',
     lang: 'id',
     start_url: '/?source=pwa#home',
     scope: '/',
