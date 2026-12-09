@@ -53,6 +53,28 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewport({ width: 1440, height: 900 });
+  // Measure uploaded file sizes in the page: Playwright-WebKit does not expose Blob/FormData bodies
+  // to request interception (postData is empty), so the intercepted body can't be trusted there.
+  await page.evaluateOnNewDocument(() => {
+    window.__uploads = [];
+    const orig = window.fetch;
+    window.fetch = function (input, init) {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      const body = init?.body;
+      if (/\/storage\/v1\/object\//.test(url) && init?.method && init.method !== 'GET' && body) {
+        let file = null;
+        if (body instanceof FormData) for (const v of body.values()) { if (v instanceof Blob) file = v; }
+        else if (body instanceof Blob) file = body;
+        if (file) window.__uploads.push({ path: new URL(url).pathname, size: file.size, type: file.type });
+      }
+      return orig.apply(this, arguments);
+    };
+  });
+  const pageUploads = async () => page.evaluate(() => window.__uploads || []);
+  const withPageSizes = async (list) => {
+    const seen = await pageUploads();
+    return list.map((f) => { const m = seen.find((u) => u.path === f.path); return m ? { ...f, bytes: m.size, partType: m.type || f.partType } : f; });
+  };
   const { blocked, faked } = await useAdminSession(page, await buildFixtures({ formId: 'form-1794929428146', eventId: 'evt-1794928132198' }),
     { fakeWrites: ['storage', 'galleries', 'members'] });
   await page.goto(`http://localhost:${PORT}/admin`, { waitUntil: 'networkidle2', timeout: 45000 });
@@ -69,7 +91,7 @@ try {
   await sleep(400);
   await page.evaluate(() => [...document.querySelectorAll('form button[type=submit]')].find(b => /Terbitkan ke galeri/.test(b.textContent))?.click());
   for (let i = 0; i < 40 && !faked.some(f => f.table === 'galleries'); i++) await sleep(250);
-  const uploads = faked.filter(f => f.bytes !== undefined);
+  const uploads = await withPageSizes(faked.filter(f => f.bytes !== undefined));
   const [thumb, full] = uploads;
   check('gallery: thumbnail is uploaded first, then the photo, under the same __t name',
     uploads.length === 2 && /\/gallery\/thumbs\/[^/]+__t\.jpg$/.test(thumb.path) && /\/gallery\/[^/]+__t\.jpg$/.test(full.path) && thumb.path.replace('/thumbs', '') === full.path,
@@ -94,7 +116,7 @@ try {
   await sleep(400);
   await page.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].find(b => /Simpan perubahan/.test(b.textContent))?.click());
   for (let i = 0; i < 40 && !faked.slice(before).some(f => f.table === 'members'); i++) await sleep(250);
-  const memUpload = faked.slice(before).find(f => f.bytes !== undefined);
+  const [memUpload] = await withPageSizes(faked.slice(before).filter(f => f.bytes !== undefined));
   check('member: profile photo uploaded to members/ as a small JPEG', Boolean(memUpload) && /\/members\/[^/]+\.jpg$/.test(memUpload.path) && memUpload.bytes < memberOriginal / 8,
     JSON.stringify({ original: memberOriginal, uploaded: memUpload?.bytes, path: memUpload?.path?.split('/').slice(-2).join('/') }));
 

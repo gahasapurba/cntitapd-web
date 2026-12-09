@@ -43,6 +43,8 @@ export async function launchBrowser(repo, { args = [] } = {}) {
 export const browserLabel = () => ({ chrome: 'Chrome', webkit: 'WebKit (Safari)', android: 'Chromium (Android)' }[BROWSER] || BROWSER);
 
 // ---------------------------------------------------------------------------------------------------
+/** puppeteer waitUntil (networkidle0/2, possibly an array) -> Playwright's. */
+const waitUntil = (o = {}) => { const w = [].concat(o.waitUntil || 'load')[0]; return { networkidle0: 'networkidle', networkidle2: 'networkidle', load: 'load', domcontentloaded: 'domcontentloaded' }[w] || 'load'; };
 const RAW = new WeakMap(); // wrapper -> Playwright handle
 /** puppeteer's text selector "a ::-p-text(Foo)" -> Playwright "a :has-text("Foo")" (also "a::-p-text(Foo)"). */
 const sel = (s) => (typeof s === 'string' ? s.replace(/\s*::-p-text\(([^)]*)\)/g, (_, t) => `:has-text(${JSON.stringify(t.replace(/^["']|["']$/g, ''))})`) : s);
@@ -186,7 +188,7 @@ function makePage(raw, browser) {
   const facade = {
     async goto(url, o = {}) {
       const p = await open();
-      const wu = { networkidle0: 'networkidle', networkidle2: 'networkidle', load: 'load', domcontentloaded: 'domcontentloaded' }[o.waitUntil] || 'load';
+      const wu = waitUntil(o);
       return p.goto(url, { waitUntil: wu, timeout: o.timeout ?? 30000 });
     },
     async setViewport(v) { st.viewport = { ...v }; if (page) await page.setViewportSize({ width: v.width, height: v.height }); },
@@ -237,9 +239,10 @@ function makePage(raw, browser) {
       return { send: async (m, o = {}) => { if (m === 'Browser.setDownloadBehavior') { const first = !st.download; st.download = o.downloadPath; if (page && first) watchDownloads(); } return {}; }, on() {}, detach: async () => {} };
     },
     url: () => (page ? page.url() : 'about:blank'),
-    title: lazy('title'), content: lazy('content'), reload: lazy('reload'), bringToFront: lazy('bringToFront'),
-    async goBack(o = {}) { return (await open()).goBack({ timeout: o.timeout ?? 30000 }); },
-    async goForward(o = {}) { return (await open()).goForward({ timeout: o.timeout ?? 30000 }); },
+    title: lazy('title'), content: lazy('content'), bringToFront: lazy('bringToFront'),
+    async reload(o = {}) { return (await open()).reload({ waitUntil: waitUntil(o), timeout: o.timeout ?? 30000 }); },
+    async goBack(o = {}) { return (await open()).goBack({ waitUntil: waitUntil(o), timeout: o.timeout ?? 30000 }); },
+    async goForward(o = {}) { return (await open()).goForward({ waitUntil: waitUntil(o), timeout: o.timeout ?? 30000 }); },
     setDefaultTimeout: (ms) => { if (page) page.setDefaultTimeout(ms); }, setDefaultNavigationTimeout: () => {},
     setCacheEnabled: async () => {}, setBypassCSP: async () => {},
     keyboard: kb('keyboard'), mouse: kb('mouse'), touchscreen: { tap: async (x, y) => (await open()).touchscreen.tap(x, y) },
