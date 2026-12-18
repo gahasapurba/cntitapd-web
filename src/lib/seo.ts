@@ -41,7 +41,7 @@ const TAB_META: Record<string, { title: string; description: string }> = {
   assets: { title: 'Aset & Template', description: 'Logo, templat, dan materi resmi CNT IT APD untuk diunduh.' },
   form: { title: 'Formulir & Pendaftaran', description: 'Formulir pendaftaran kegiatan, kepanitiaan, dan survei Culture Network Team IT APD.' },
   privasi: { title: 'Kebijakan Privasi', description: 'Cara Culture Network Team IT APD memproses dan melindungi data pribadi sesuai UU PDP.' },
-  sertifikat: { title: 'E-Sertifikat', description: 'Verifikasi dan unduh e-sertifikat kehadiran acara CNT IT APD.' },
+  sertifikat: { title: 'E-Sertifikat', description: 'Verifikasi dan unduh e-sertifikat resmi CNT IT APD.' },
   admin: { title: 'Admin Portal', description: 'Portal pengelolaan konten CNT IT APD.' },
   absen: { title: 'Absen Mandiri', description: 'Catat kehadiran Anda di lokasi acara.' },
   'event-stats': { title: 'Statistik Acara', description: 'Statistik pendaftaran dan check-in acara.' }

@@ -119,6 +119,7 @@ import ImpactTab from './../admin/tabs/ImpactTab';
 import ActivityLogTab from './../admin/tabs/ActivityLogTab';
 import VisitorStatsTab from './../admin/tabs/VisitorStatsTab';
 import PulseTab from './../admin/tabs/PulseTab';
+import CertificatesTab from './../admin/certificates/CertificatesTab';
 import KudosTab from './../admin/tabs/KudosTab';
 import AssetsTab from './../admin/tabs/AssetsTab';
 import FaqsTab from './../admin/tabs/FaqsTab';
@@ -1936,6 +1937,7 @@ export default function AdminPortal({
       <VisitorStatsTab />
       <ActivityLogTab />
       <PulseTab />
+      <CertificatesTab />
 
       {/* TAB CONTENT: KUDOS & ASPIRASI MANAGEMENT */}
       <KudosTab />

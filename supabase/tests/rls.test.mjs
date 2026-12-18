@@ -660,5 +660,51 @@ await asRole('authenticated', SUPER, async () => {
   ok('self check-in: deleting an event removes its code', Number((await db.query(`SELECT count(*) n FROM event_self_check_in WHERE id = 'evt-sc-old'`)).rows[0].n) === 0);
 }
 
+// ---- 18 Des: sertifikat kepengurusan & custom (isi terkunci, bisa dicabut, publik hanya lewat ID acak) ----
+{
+  const id = (n) => `crt-00000000-0000-4000-8000-00000000000${n}`;
+  const sg = `'[{"name":"Ketua","title":"Ketua Uji","signatureUrl":""}]'`;
+  const ins = (n, extra = {}) => { const v = { id: id(n), batch_id: 'batch-uji-1', kind: 'tenure', title: 'Kepengurusan Uji', heading: 'Sertifikat Penghargaan', recipient_name: 'Budi Uji', highlight: 'Ketua', ...extra };
+    return `INSERT INTO certificates (${Object.keys(v).join(',')}, signers) VALUES (${Object.values(v).map((x) => (x === null ? 'NULL' : `'${x}'`)).join(',')}, ${extra.signers === undefined ? sg : extra.signers})`.replace(', signers, signers)', ', signers)'); };
+  const get = async (n) => (await db.query('SELECT * FROM get_issued_certificate($1)', [n])).rows;
+  await db.exec(`INSERT INTO public.tenures (id, code, title) VALUES ('ten-crt','2099','Periode Uji') ON CONFLICT DO NOTHING`);
+  await asRole('anon', null, async () => {
+    await expectErr('issued certificate: visitors cannot read the table', 'SELECT * FROM certificates', /permission denied/);
+    await expectErr('issued certificate: visitors cannot issue', ins(1), /permission denied/);
+  });
+  await asRole('authenticated', DIV, async () => {
+    await expectErr('issued certificate: division admins cannot issue', ins(1), /row-level security/);
+  });
+  await asRole('authenticated', NOBODY, async () => { await expectErr('issued certificate: a signed-in non-admin cannot issue', ins(1), /row-level security/); });
+  await asRole('authenticated', SUPER, async () => {
+    await db.exec(ins(1, { tenure_id: 'ten-crt' })); await db.exec(ins(2, { kind: 'custom', recipient_name: 'Ana Uji' }));
+    await expectErr('issued certificate: content is locked after issuing', `UPDATE certificates SET recipient_name = 'Lain' WHERE id = '${id(1)}'`, /permission denied/);
+    await expectErr('issued certificate: the issue date cannot be forged', `INSERT INTO certificates (id,batch_id,kind,title,heading,recipient_name,signers,created_at) VALUES ('${id(5)}','batch-uji-1','custom','Uji','Judul','Nama',${sg},'2020-01-01')`, /permission denied/);
+    await expectErr('issued certificate: guessable ids are refused', ins(3, { id: 'crt-1' }), /check constraint/);
+    await expectErr('issued certificate: empty name is refused', ins(3, { recipient_name: '  ' }), /check constraint/);
+    await expectErr('issued certificate: three signers are refused', `INSERT INTO certificates (id,batch_id,kind,title,heading,recipient_name,signers) VALUES ('${id(3)}','batch-uji-1','custom','Uji','Judul','Nama','[{},{},{}]')`, /check constraint/);
+    await db.exec(`DELETE FROM certificates WHERE id = '${id(1)}'`);
+    ok('issued certificate: a valid certificate cannot be deleted', Number((await db.query('SELECT count(*) n FROM certificates')).rows[0].n) === 2);
+  });
+  await asRole('authenticated', DIV, async () => { ok('issued certificate: division admins see none', (await db.query('SELECT id FROM certificates')).rows.length === 0); });
+  await asRole('anon', null, async () => {
+    const [c] = await get(id(1));
+    ok('issued certificate: opened with its id', c?.status === 'issued' && c.recipient_name === 'Budi Uji' && c.highlight === 'Ketua' && c.signers[0].name === 'Ketua', JSON.stringify(c));
+    ok('issued certificate: no internal columns in the public answer', c && !('batch_id' in c) && !('tenure_id' in c));
+    ok('issued certificate: unknown, empty and wildcard ids give nothing', !(await get(id(9))).length && !(await get('')).length && !(await get(null)).length && !(await get('crt-%')).length);
+  });
+  await db.exec(`DELETE FROM public.tenures WHERE id = 'ten-crt'`);
+  ok('issued certificate: survives the deletion of its period', (await get(id(1)))[0]?.recipient_name === 'Budi Uji');
+  await asRole('authenticated', SUPER, async () => { await db.exec(`UPDATE certificates SET revoked_at = now() WHERE id = '${id(1)}'`); });
+  await asRole('anon', null, async () => { const [c] = await get(id(1)); ok('issued certificate: revoked one says so without the name', c?.status === 'revoked' && c.recipient_name === '' && c.title === '', JSON.stringify(c)); });
+  await asRole('authenticated', SUPER, async () => {
+    await db.exec(`UPDATE certificates SET revoked_at = NULL WHERE id = '${id(1)}'`);
+    ok('issued certificate: revocation can be undone', (await get(id(1)))[0]?.status === 'issued');
+    await db.exec(`UPDATE certificates SET revoked_at = now() WHERE id = '${id(1)}'; DELETE FROM certificates WHERE id = '${id(1)}'`);
+    ok('issued certificate: a revoked one can be deleted', (await get(id(1))).length === 0);
+  });
+  ok('issued certificate: changes are in the activity log', Number((await db.query(`SELECT count(*) n FROM admin_activity_log WHERE table_name = 'certificates'`)).rows[0].n) === 6);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

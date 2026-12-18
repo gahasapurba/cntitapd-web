@@ -21,6 +21,11 @@ const COLLECTED: { feature: string; data: string; visibility: string }[] = [
     visibility: 'Admin portal; sertifikat dapat dibuka siapa pun yang memegang tautannya.'
   },
   {
+    feature: 'Sertifikat kepengurusan & penghargaan',
+    data: 'Nama penerima, jabatan atau alasan penghargaan, serta nama, jabatan, dan tanda tangan penanda tangan.',
+    visibility: 'Admin portal; sertifikat dapat dibuka siapa pun yang memegang tautannya.'
+  },
+  {
     feature: 'Kudos',
     data: 'Nama pengirim, nama penerima, nilai kudos (Akrab, Kompak, atau Melesat), dan pesan.',
     visibility: 'Tampil publik di dinding Kudos setelah tayang.'

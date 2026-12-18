@@ -51,7 +51,9 @@ const tables = [
   // 8 Des: statistik pengunjung (hanya jumlah per halaman per hari, tanpa data pribadi)
   'page_view_daily',
   // 18 Des: kode QR absen mandiri per acara
-  'event_self_check_in'
+  'event_self_check_in',
+  // 18 Des: sertifikat kepengurusan & custom yang sudah terbit
+  'certificates'
 ];
 
 async function downloadFile(url, destPath) {

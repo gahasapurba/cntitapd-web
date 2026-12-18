@@ -15,6 +15,7 @@ export const POSTER_BRAND = {
   band: CORE_VALUE_HEX as readonly string[], // motto colours Akrab, Kompak, Melesat
   certificateLogoHeight: 170,
   certificateIssuer: 'Culture Network Team · Group IT Application Delivery',
+  tenureOpening: 'atas dedikasi dan kontribusinya sebagai',
   defaultSigner: 'Culture Network Team',
   defaultSignerTitle: 'Group IT Application Delivery',
   organisation: 'Culture Network Team · Group IT Application Delivery · Bank Mandiri'

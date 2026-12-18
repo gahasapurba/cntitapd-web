@@ -37,7 +37,7 @@ const PUBLIC = [
   ['privasi', '/#privasi'], ['sertifikat tidak ada', '/?sertifikat=sub-tidak-ada#sertifikat'], ['statistik (pengunjung)', '/?stats=evt-tidak-ada#event-stats'],
   ['login admin', '/admin']
 ];
-const ADMIN_TABS = ['members', 'roles', 'divisions', 'departments', 'tenure', 'events', 'gallery', 'forms', 'submissions', 'impact', 'kudos', 'assets', 'faqs', 'pulse', 'visibility', 'admins', 'activity'];
+const ADMIN_TABS = ['members', 'roles', 'divisions', 'departments', 'tenure', 'certificates', 'events', 'gallery', 'forms', 'submissions', 'impact', 'kudos', 'assets', 'faqs', 'pulse', 'visibility', 'admins', 'activity'];
 const FAKE_USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'admin.uji@example.invalid', app_metadata: {}, user_metadata: {} };
 
 const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
