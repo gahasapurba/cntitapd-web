@@ -273,8 +273,22 @@ export default function EditItemModal() {
       const catVal = (editingItem.item.kategori || editingItem.item.category || editingItem.item.badge || '').trim();
       const pesertaVal = (editingItem.item.peserta || editingItem.item.kpi || '').trim();
       const calculatedDate = formatWibEventRange(editingItem.item.startDate, editingItem.item.endDate);
+      let signatureUrl = editingItem.item.certificateSignatureUrl || '';
+      if (editingItem.pendingSignature && editingItem.item.certificateEnabled && editingItem.item.certificateWithSignature !== false) {
+        setIsUploadingMedia(true);
+        showToast('Mengunggah gambar tanda tangan...');
+        try {
+          signatureUrl = await uploadMediaToCloud(editingItem.pendingSignature, 'assets');
+        } catch (err: any) {
+          setIsUploadingMedia(false);
+          showToast('Gagal mengunggah tanda tangan: ' + (err.message || 'Error jaringan'), 'error');
+          return;
+        }
+        setIsUploadingMedia(false);
+      }
       onUpdateEvent({
         ...editingItem.item,
+        certificateSignatureUrl: signatureUrl,
         kategori: catVal,
         category: catVal,
         badge: catVal,
@@ -375,7 +389,7 @@ export default function EditItemModal() {
           <TenureFields editingItem={editingItem} setEditingItem={setEditingItem} />
           <KudosFields editingItem={editingItem} setEditingItem={setEditingItem} />
           <FormFields activeTenure={activeTenure} departments={departments} divisions={divisions} dragOverFieldIndex={dragOverFieldIndex} draggedFieldIndex={draggedFieldIndex} editingItem={editingItem} events={events} forms={forms} handleMoveField={handleMoveField} setDragOverFieldIndex={setDragOverFieldIndex} setDraggedFieldIndex={setDraggedFieldIndex} setEditingItem={setEditingItem} showToast={showToast} submissions={submissions} tenures={tenures} />
-          <EventFields activeTenure={activeTenure} divisions={divisions} editingItem={editingItem} setEditModalError={setEditModalError} setEditingItem={setEditingItem} tenures={tenures} />
+          <EventFields activeTenure={activeTenure} divisions={divisions} editingItem={editingItem} forms={forms} setEditModalError={setEditModalError} setEditingItem={setEditingItem} tenures={tenures} />
           <BrandAssetFields editingItem={editingItem} handleBrandAssetUpload={handleBrandAssetUpload} setEditingItem={setEditingItem} />
           <FaqFields editingItem={editingItem} setEditingItem={setEditingItem} />
           <RoleFields activeTenure={activeTenure} editingItem={editingItem} setEditingItem={setEditingItem} tenureRoles={tenureRoles} tenures={tenures} />

@@ -2,8 +2,10 @@
  * Program impact numbers for the admin "Dampak program" tab: participation per event and per
  * department, budget per participant, and how many departments a period reached.
  * Participants of an event = registrants of the form connected to it, or its RSVPs when no form
- * is connected (the same source the event statistics page uses).
+ * is connected (the same source the event statistics page uses). Rejected registrations do not count.
  */
+import { isRejected } from '../../components/registration-stats/drawPool';
+
 type R = Record<string, any>;
 
 export const OTHER_DEPARTMENT = 'Lainnya / tidak diisi';
@@ -53,7 +55,7 @@ export function computeImpact({ events, forms, submissions, eventRsvps, departme
     let participants = 0;
     let source: EventImpact['source'] = '—';
     if (form) {
-      const subs = submissions.filter((s) => s.formId === form.id);
+      const subs = submissions.filter((s) => s.formId === form.id && !isRejected(s.status));
       participants = subs.length;
       source = 'Formulir';
       subs.forEach((s) => add(resolveDepartment(submissionDepartment(s, form), departments)));

@@ -1,13 +1,15 @@
 import QRCode from 'qrcode';
+import type { AppItem } from '../lib/supabase';
+import { ellipsize, fitFont, loadImage, wrapText } from './canvasText';
 import { formatDeadlineWib } from './dateUtils';
+import { POSTER_BRAND as BRAND } from './posterBrand';
 import { getPublicBaseUrl } from './urlUtils';
 
 /**
- * Generate a high-resolution, professionally styled Printable Poster Card (PNG)
- * for a Form with QR Code, Mandiri & CNT branding, title, subtitle, and URL.
+ * Printable QR poster (PNG), in the style of the e-certificate: white paper, navy frame, thin gold line
+ * and a colour band. Colours are fixed, so it looks the same in the light and dark theme.
+ * The same file lives in cnt-it-apd-web and bapekkris-web; logo, fonts and colours come from posterBrand.ts.
  */
-import type { AppItem } from '../lib/supabase';
-
 export interface QrPoster {
   dataUrl: string;
   blob: Blob | null;
@@ -16,282 +18,159 @@ export interface QrPoster {
   formUrl: string;
 }
 
+export const POSTER_WIDTH = 1200;
+export const POSTER_HEIGHT = 1700;
+/** Drawn at twice the layout size: about 290 dpi on A4. */
+const SCALE = 2;
+const PAPER = '#ffffff';
+const GREEN = '#0b6b4f'; // attendance posters, so they are not mistaken for the registration poster
+
 /** Accepts either `{ form, event, baseUrl }` or the form fields directly (`title`, `formUrl`, ...). */
-export async function generateFormQrPoster(options: AppItem = {}): Promise<QrPoster> {
-  // Gracefully handle both { form, event, baseUrl } and direct { title, description, formUrl, ... }
+export async function generateFormQrPoster(options: Record<string, any> = {}): Promise<QrPoster> {
   const form: AppItem = options.form || {
     id: options.id || options.formId || '',
     title: options.title || 'Formulir Pendaftaran',
     subtitle: options.subtitle || options.description || '',
-    category: options.category || 'FORMULIR PENDAFTARAN RESMI',
-    deadline: options.deadline || '',
-    isEventConnected: Boolean(options.event || options.isEventConnected)
+    category: options.category || '',
+    deadline: options.deadline || ''
   };
-
-  const event = options.event || null;
   const baseUrl = options.baseUrl || getPublicBaseUrl();
-  const directUrl: string = options.formUrl || (form.id ? `${baseUrl.replace(/\/+$/, '')}/?form=${encodeURIComponent(form.id)}#form` : baseUrl);
+  const formUrl: string = options.formUrl || (form.id ? `${baseUrl.replace(/\/+$/, '')}/?form=${encodeURIComponent(form.id)}#form` : baseUrl);
+  const attendance = options.kind === 'attendance';
 
+  if (document.fonts?.load) {
+    await Promise.all([BRAND.titleFont, BRAND.textFont].flatMap((f) => [500, 700, 800].map((w) => document.fonts.load(`${w} 40px ${f}`)))).catch(() => undefined);
+  }
   const canvas = document.createElement('canvas');
-  const width = 1200;
-  const height = 1700;
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = POSTER_WIDTH * SCALE;
+  canvas.height = POSTER_HEIGHT * SCALE;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Could not get canvas context');
+  ctx.scale(SCALE, SCALE);
+  const W = POSTER_WIDTH, H = POSTER_HEIGHT, cx = W / 2;
+  const { navy, ink, muted, gold, goldInk } = BRAND;
 
-  // 1. Deep Cosmic Mandiri Gradient Background
-  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, '#030814');
-  bgGrad.addColorStop(0.35, '#001c3d');
-  bgGrad.addColorStop(0.75, '#002f6c');
-  bgGrad.addColorStop(1, '#051329');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, width, height);
+  // Paper, frame and colour band, as on the certificate
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = navy; ctx.lineWidth = 12; ctx.strokeRect(42, 42, W - 84, H - 84);
+  ctx.strokeStyle = gold; ctx.lineWidth = 3; ctx.strokeRect(72, 72, W - 144, H - 144);
+  const bandW = (W - 84) / BRAND.band.length;
+  BRAND.band.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(42 + i * bandW, 42, bandW + 0.5, 15); ctx.fillRect(42 + i * bandW, H - 57, bandW + 0.5, 15); });
 
-  // 2. Decorative Gold Glow Orbs
-  const topGoldGlow = ctx.createRadialGradient(1000, 180, 20, 1000, 180, 420);
-  topGoldGlow.addColorStop(0, 'rgba(255, 184, 0, 0.28)');
-  topGoldGlow.addColorStop(1, 'rgba(255, 184, 0, 0)');
-  ctx.fillStyle = topGoldGlow;
-  ctx.fillRect(0, 0, width, height);
-
-  const bottomCyanGlow = ctx.createRadialGradient(200, 1550, 20, 200, 1550, 400);
-  bottomCyanGlow.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-  bottomCyanGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-  ctx.fillStyle = bottomCyanGlow;
-  ctx.fillRect(0, 0, width, height);
-
-  // 3. Double Outer Frame (Mandiri Gold & Cyan)
-  ctx.strokeStyle = '#FFB800';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(36, 36, width - 72, height - 72);
-
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(48, 48, width - 96, height - 96);
-
-  // Corner Accent Dots
-  ctx.fillStyle = '#FFB800';
-  const corners: [number, number][] = [
-    [36, 36], [width - 36, 36], [36, height - 36], [width - 36, height - 36]
-  ];
-  corners.forEach(([cx, cy]) => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // 4. Header Top Brand Typography
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#FFB800';
-  ctx.font = 'bold 22px "Montserrat", sans-serif';
-  ctx.letterSpacing = '2px';
-  ctx.fillText('BANK MANDIRI • DIREKTORAT INFORMATION TECHNOLOGY', width / 2, 105);
-
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 18px "Courier New", monospace';
-  ctx.fillText('CULTURE NETWORK TEAM (CNT) • GROUP IT APPLICATION DELIVERY', width / 2, 138);
-
-  // Divider Line under Header
-  const headerDivGrad = ctx.createLinearGradient(width / 2 - 260, 0, width / 2 + 260, 0);
-  headerDivGrad.addColorStop(0, 'rgba(255, 184, 0, 0)');
-  headerDivGrad.addColorStop(0.5, '#FFB800');
-  headerDivGrad.addColorStop(1, 'rgba(255, 184, 0, 0)');
-  ctx.fillStyle = headerDivGrad;
-  ctx.fillRect(width / 2 - 260, 158, 520, 2);
-
-  // 5. Category Badge Pill
-  const categoryText = (form.category || 'FORMULIR PENDAFTARAN RESMI').toUpperCase();
-  ctx.font = 'bold 16px sans-serif';
-  const catWidth = ctx.measureText(categoryText).width + 36;
-  const pillY = 190;
-  
-  ctx.fillStyle = 'rgba(255, 184, 0, 0.15)';
-  ctx.strokeStyle = '#FFB800';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(width / 2 - catWidth / 2, pillY, catWidth, 34, 17);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#FFB800';
-  ctx.fillText(categoryText, width / 2, pillY + 23);
-
-  // 6. Form Title (Multi-line Word Wrap, Centered)
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 46px sans-serif';
-  const titleWords = (form.title || 'Formulir Pendaftaran').split(' ');
-  const titleLines: string[] = [];
-  let currentTitleLine = '';
-  for (const word of titleWords) {
-    const testLine = currentTitleLine ? `${currentTitleLine} ${word}` : word;
-    if (ctx.measureText(testLine).width > 960) {
-      titleLines.push(currentTitleLine);
-      currentTitleLine = word;
-    } else {
-      currentTitleLine = testLine;
-    }
+  ctx.textBaseline = 'alphabetic';
+  const logo = await loadImage(BRAND.logo);
+  if (logo) {
+    const h = BRAND.logoHeight, w = (logo.width / logo.height) * h;
+    ctx.drawImage(logo, cx - w / 2, 112, w, h);
   }
-  if (currentTitleLine) titleLines.push(currentTitleLine);
 
-  let titleStartY = 280;
-  titleLines.slice(0, 3).forEach((line, idx) => {
-    ctx.fillText(line, width / 2, titleStartY + idx * 56);
-  });
-
-  // 7. Subtitle / Description (Wrapped)
-  const subY = titleStartY + titleLines.slice(0, 3).length * 56 + 10;
-  ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
-  ctx.font = 'italic 22px sans-serif';
-  const subWords = (form.subtitle || form.description || 'Silakan scan QR Code di bawah untuk mengakses dan melengkapi formulir.').split(' ');
-  const subLines: string[] = [];
-  let curSubLine = '';
-  for (const w of subWords) {
-    const test = curSubLine ? `${curSubLine} ${w}` : w;
-    if (ctx.measureText(test).width > 920) {
-      subLines.push(curSubLine);
-      curSubLine = w;
-    } else {
-      curSubLine = test;
-    }
-  }
-  if (curSubLine) subLines.push(curSubLine);
-
-  subLines.slice(0, 2).forEach((line, idx) => {
-    ctx.fillText(line, width / 2, subY + idx * 32);
-  });
-
-  // 8. Event Connection Banner (only if a real event is connected with a valid title)
-  let qrContainerY = 470;
-  const rawEventTitle = event?.title || (typeof form.event === 'object' ? form.event?.title : null) || form.eventTitle || null;
-  const eventName = rawEventTitle && String(rawEventTitle).trim() ? String(rawEventTitle).trim() : null;
-
-  if (eventName) {
-    const eventBannerY = subY + subLines.slice(0, 2).length * 32 + 16;
-    
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(140, eventBannerY, width - 280, 48, 24);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`📅 Terhubung ke Acara: ${eventName.slice(0, 50)}`, width / 2, eventBannerY + 31);
-    qrContainerY = eventBannerY + 70;
+  // The content is a stack of blocks; spare height is shared between them so short and long texts both fill the page.
+  const blocks: Array<{ height: number; draw: (top: number) => void }> = [];
+  const label = String(form.category || 'Formulir pendaftaran').toUpperCase();
+  if (attendance) {
+    const size = fitFont(ctx, label, 800, 34, 20, 820, BRAND.textFont);
+    const w = ctx.measureText(label).width + 72;
+    const font = ctx.font;
+    blocks.push({ height: 68, draw: (y) => {
+      ctx.fillStyle = GREEN;
+      ctx.beginPath(); ctx.roundRect(cx - w / 2, y, w, 68, 34); ctx.fill();
+      ctx.fillStyle = PAPER; ctx.font = font;
+      ctx.fillText(label, cx, y + 34 + size * 0.36);
+    } });
   } else {
-    qrContainerY = Math.max(460, subY + subLines.slice(0, 2).length * 32 + 20);
+    const spaced = label.split(/\s+/).map((w) => w.split('').join(' ')).join('   ');
+    const size = fitFont(ctx, spaced, 800, 28, 16, 940, BRAND.textFont);
+    const font = ctx.font;
+    blocks.push({ height: size, draw: (y) => { ctx.fillStyle = goldInk; ctx.font = font; ctx.fillText(spaced, cx, y + size * 0.9); } });
   }
 
-  // 9. QR Code Centerpiece Card (Crisp White Card with Gold Border)
-  const qrBoxSize = 580;
-  const qrBoxX = width / 2 - qrBoxSize / 2;
-  const qrBoxY = qrContainerY;
+  const title = String(form.title || 'Formulir Pendaftaran');
+  let titleSize = 76;
+  let titleLines: string[] = [];
+  // One line when it fits at a good size, otherwise two or three
+  const oneLine = fitFont(ctx, title, 800, 76, 60, 960, BRAND.titleFont);
+  if (ctx.measureText(title).width <= 960) titleSize = oneLine;
+  for (; titleSize >= 44; titleSize -= 2) {
+    ctx.font = `800 ${titleSize}px ${BRAND.titleFont}`;
+    titleLines = wrapText(ctx, title, 960, titleSize > 60 ? 2 : 3);
+    if (!titleLines.some((l) => l.endsWith('…'))) break;
+  }
+  titleSize = Math.max(44, titleSize);
+  const titleFont = ctx.font, lead = titleSize * 1.18;
+  blocks.push({ height: titleLines.length * lead + 22, draw: (y) => {
+    ctx.fillStyle = navy; ctx.font = titleFont;
+    titleLines.forEach((l, i) => ctx.fillText(l, cx, y + titleSize * 0.88 + i * lead));
+    const line = y + titleLines.length * lead + 20;
+    ctx.strokeStyle = gold; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx - 260, line); ctx.lineTo(cx + 260, line); ctx.stroke();
+  } });
 
-  // Outer glow for the QR box
-  ctx.shadowColor = 'rgba(255, 184, 0, 0.45)';
-  ctx.shadowBlur = 30;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.roundRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 28);
-  ctx.fill();
+  const eventName = String(options.event?.title || (typeof form.event === 'object' ? form.event?.title : '') || form.eventTitle || '').trim();
+  const subtitle = String(form.subtitle || form.description || '').trim();
+  const subFont = `500 ${fitFont(ctx, subtitle, 500, 30, 26, 940, BRAND.textFont)}px ${BRAND.textFont}`, eventFont = `700 30px ${BRAND.textFont}`;
+  ctx.font = subFont;
+  const subLines = wrapText(ctx, subtitle, 940, 2);
+  ctx.font = eventFont;
+  const eventLine = eventName && eventName !== title ? ellipsize(ctx, `Acara: ${eventName}`, 900) : '';
+  const details = subLines.length + (eventLine ? 1 : 0);
+  if (details) {
+    blocks.push({ height: details * 42, draw: (y) => {
+      ctx.fillStyle = muted; ctx.font = subFont;
+      subLines.forEach((l, i) => ctx.fillText(l, cx, y + 31 + i * 42));
+      if (eventLine) { ctx.fillStyle = ink; ctx.font = eventFont; ctx.fillText(eventLine, cx, y + 31 + subLines.length * 42); }
+    } });
+  }
 
-  // Reset shadow
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
+  const qr = await loadImage(await QRCode.toDataURL(formUrl, { width: 1100, margin: 0, errorCorrectionLevel: 'H', color: { dark: navy, light: PAPER } }));
+  if (!qr) throw new Error('QR tidak dapat digambar');
+  const box = 620, pad = 46;
+  blocks.push({ height: box, draw: (y) => {
+    ctx.strokeStyle = attendance ? GREEN : navy; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(cx - box / 2, y, box, box, 30); ctx.stroke();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qr, cx - box / 2 + pad, y + pad, box - pad * 2, box - pad * 2);
+    ctx.imageSmoothingEnabled = true;
+  } });
 
-  ctx.strokeStyle = '#FFB800';
-  ctx.lineWidth = 4;
-  ctx.stroke();
+  const instruction = String(options.instruction || 'Untuk membuka dan mengisi formulir pendaftaran');
+  const urlText = formUrl.replace(/^https?:\/\//, '');
+  blocks.push({ height: 128, draw: (y) => {
+    ctx.fillStyle = ink; ctx.font = `800 36px ${BRAND.textFont}`;
+    ctx.fillText('Arahkan kamera HP ke QR di atas', cx, y + 34);
+    ctx.fillStyle = muted;
+    fitFont(ctx, instruction, 500, 28, 20, 940, BRAND.textFont);
+    ctx.fillText(instruction, cx, y + 78);
+    fitFont(ctx, urlText, 500, 24, 16, 960, BRAND.textFont);
+    ctx.fillText(ellipsize(ctx, urlText, 960), cx, y + 122);
+  } });
 
-  // Generate QR Code with high error correction
-  const formUrl = directUrl;
-  const qrDataUrl = await QRCode.toDataURL(formUrl, {
-    width: 480,
-    margin: 1,
-    errorCorrectionLevel: 'H',
-    color: {
-      dark: '#040d21',
-      light: '#ffffff'
-    }
-  });
-
-  const qrImg = new Image();
-  await new Promise((resolve, reject) => {
-    qrImg.onload = resolve;
-    qrImg.onerror = reject;
-    qrImg.src = qrDataUrl;
-  });
-
-  // Draw QR centered inside the white box
-  const qrDrawSize = 480;
-  const qrDrawX = width / 2 - qrDrawSize / 2;
-  const qrDrawY = qrBoxY + (qrBoxSize - qrDrawSize) / 2;
-  ctx.drawImage(qrImg, qrDrawX, qrDrawY, qrDrawSize, qrDrawSize);
-
-  // 10. Scan Instruction under QR Code
-  const instructY = qrBoxY + qrBoxSize + 48;
-  ctx.fillStyle = '#FFB800';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.fillText('📷 ARAHKAN KAMERA HP ANDA KE QR CODE DI ATAS', width / 2, instructY);
-
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '500 20px sans-serif';
-  ctx.fillText(options.instruction || 'Untuk membuka dan mengisi formulir pendaftaran secara langsung', width / 2, instructY + 34);
-
-  // 11. Direct URL Pill Container
-  const urlBoxY = instructY + 80;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(140, urlBoxY, width - 280, 52, 26);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 20px monospace';
-  const displayUrl = formUrl.length > 60 ? formUrl.slice(0, 58) + '...' : formUrl;
-  ctx.fillText(`🔗 ${displayUrl}`, width / 2, urlBoxY + 33);
-
-  // 12. Deadline & Status Banner
-  const deadlineY = urlBoxY + 85;
   if (form.deadline) {
-    ctx.fillStyle = 'rgba(255, 184, 0, 0.14)';
-    ctx.strokeStyle = 'rgba(255, 184, 0, 0.4)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(220, deadlineY, width - 440, 44, 22);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#FFB800';
-    ctx.font = 'bold 19px sans-serif';
-    ctx.fillText(`⏳ Batas Waktu Pengisian: ${formatDeadlineWib(form.deadline)}`, width / 2, deadlineY + 28);
+    const text = `Batas pengisian: ${formatDeadlineWib(form.deadline)}`;
+    ctx.font = `700 27px ${BRAND.textFont}`;
+    const w = ctx.measureText(text).width + 64;
+    blocks.push({ height: 60, draw: (y) => {
+      ctx.fillStyle = BRAND.goldTint; ctx.strokeStyle = gold; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx - w / 2, y, w, 60, 30); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = goldInk; ctx.font = `700 27px ${BRAND.textFont}`;
+      ctx.fillText(text, cx, y + 40);
+    } });
   }
 
-  // 13. Official Footer Watermark
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-  ctx.font = '16px sans-serif';
-  ctx.fillText('Dokumen Resmi Publikasi • Culture Network Team (CNT) IT APD • PT Bank Mandiri (Persero) Tbk.', width / 2, height - 70);
+  const top = 112 + BRAND.logoHeight + 24, bottom = H - 150;
+  const gap = Math.max(12, Math.min(58, (bottom - top - blocks.reduce((s, b) => s + b.height, 0)) / (blocks.length + 1)));
+  const used = blocks.reduce((s, b) => s + b.height, 0) + gap * (blocks.length - 1);
+  let y = top + Math.max(0, (bottom - top - used) / 2);
+  for (const b of blocks) { b.draw(y); y += b.height + gap; }
 
-  // Return DataUrl & Blob
+  ctx.fillStyle = muted;
+  fitFont(ctx, BRAND.organisation, 600, 25, 16, 960, BRAND.textFont);
+  ctx.fillText(BRAND.organisation, cx, H - 104);
+
   const dataUrl = canvas.toDataURL('image/png');
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  const safeTitle = (form.title || 'form')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 30);
+  const safeTitle = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30);
   const fileName = `${options.filePrefix || 'poster-qr'}-${safeTitle}.png`;
-
-  return {
-    dataUrl,
-    blob,
-    fileName,
-    filename: fileName,
-    formUrl
-  };
+  return { dataUrl, blob, fileName, filename: fileName, formUrl };
 }

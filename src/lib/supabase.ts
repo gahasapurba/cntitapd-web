@@ -264,6 +264,8 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       row.certificate_enabled = Boolean(item.certificateEnabled);
       row.certificate_signer_name = item.certificateSignerName || '';
       row.certificate_signer_title = item.certificateSignerTitle || '';
+      row.certificate_with_signature = item.certificateWithSignature !== false;
+      row.certificate_signature_url = item.certificateSignatureUrl || '';
       return row;
     },
     fromDb: (row: DbRow<'events'>) => ({
@@ -292,6 +294,8 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       certificateEnabled: Boolean(row.certificate_enabled),
       certificateSignerName: row.certificate_signer_name || '',
       certificateSignerTitle: row.certificate_signer_title || '',
+      certificateWithSignature: row.certificate_with_signature !== false,
+      certificateSignatureUrl: row.certificate_signature_url || '',
       createdAt: row.created_at || null,
       updatedAt: row.updated_at || row.created_at || null
     })
@@ -1564,6 +1568,10 @@ export interface CertificateInfo {
   checkedInAt: string | null;
   signerName: string;
   signerTitle: string;
+  /** false: no signature line, the verification QR alone proves authenticity. */
+  withSignature: boolean;
+  /** Uploaded signature image; empty = blank line to sign by hand. */
+  signatureUrl: string;
 }
 
 /** Public: the certificate for a registration id, or null when the id is unknown. */
@@ -1582,7 +1590,9 @@ export async function fetchCertificate(registrationId: string): Promise<Certific
     eventLocation: r.event_location || '',
     checkedInAt: r.checked_in_at || null,
     signerName: r.signer_name || '',
-    signerTitle: r.signer_title || ''
+    signerTitle: r.signer_title || '',
+    withSignature: r.with_signature !== false,
+    signatureUrl: r.signature_url || ''
   };
 }
 

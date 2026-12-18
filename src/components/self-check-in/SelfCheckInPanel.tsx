@@ -75,6 +75,7 @@ export default function SelfCheckInPanel({ event, hasForm, fields }: { event: Ap
     setMessage('');
     try {
       const result = await generateFormQrPoster({
+        kind: 'attendance',
         title: event.title,
         category: 'Absen peserta terdaftar',
         subtitle: `Sudah mendaftar? Pindai QR ini, lalu isi ${keyText}.`,

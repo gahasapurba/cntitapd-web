@@ -691,16 +691,22 @@ export default function App() {
     setEvents(prev => [...prev, stampedEvt]);
     persist('Acara', () => saveRow('events', stampedEvt));
   };
-  const handleUpdateEvent = (updatedEvt) => {
+  const handleUpdateEvent = async (updatedEvt) => {
+    const oldSignature = rawEvents.find(e => e.id === updatedEvt.id)?.certificateSignatureUrl;
     const stampedEvt = { ...updatedEvt, updatedAt: new Date().toISOString() };
     setEvents(prev => replaceById(prev, [stampedEvt]));
-    persist('Acara', () => saveRow('events', stampedEvt));
+    if (await persist('Acara', () => saveRow('events', stampedEvt))) {
+      if (oldSignature && oldSignature !== stampedEvt.certificateSignatureUrl) deleteMediaUnlessShared(oldSignature, { table: 'events', id: stampedEvt.id });
+    }
   };
-  const handleDeleteEvent = (evtId) => {
+  const handleDeleteEvent = async (evtId) => {
     // Defense-in-depth safety check: do not delete event if RSVP records still exist
     if (eventRsvps.some(r => r.eventId === evtId) || Number(registrationCounts.events?.[evtId] || 0) > 0) return;
+    const signature = rawEvents.find(e => e.id === evtId)?.certificateSignatureUrl;
     setEvents(prev => prev.filter(e => e.id !== evtId));
-    persist('Penghapusan acara', () => deleteRow('events', evtId));
+    if (await persist('Penghapusan acara', () => deleteRow('events', evtId))) {
+      if (signature) deleteMediaUnlessShared(signature, { table: 'events', id: evtId });
+    }
   };
 
   // Dynamic Forms. A form connected to an event takes over that event from any previously connected form (one-to-one).

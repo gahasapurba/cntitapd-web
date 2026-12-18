@@ -4,7 +4,7 @@ import { AlertCircle, Award, BadgeCheck, Check, Copy, FileDown, ImageDown, Lock,
 import { fetchCertificate, type CertificateInfo } from '../../lib/supabase';
 import { useAppNavigate } from '../../lib/appNavigation';
 import { formatWibTimestamp } from '../../utils/dateUtils';
-import { certificateDateLine, certificateFileName, certificatePdf, drawCertificate, verificationUrl } from '../../utils/certificateGenerator';
+import { SignatureLoadError, certificateDateLine, certificateFileName, certificatePdf, drawCertificate, verificationUrl } from '../../utils/certificateGenerator';
 import { Button, Card, Chip, Container, EmptyState, Eyebrow, Notice, Skeleton } from '../../ui';
 
 function download(href: string, name: string) {
@@ -24,7 +24,12 @@ function Issued({ info }: { info: CertificateInfo }) {
     let cancelled = false;
     drawCertificate(info)
       .then((c) => { if (!cancelled) { setCanvas(c); setPreview(c.toDataURL('image/png')); } })
-      .catch(() => { if (!cancelled) setError('Pratinjau sertifikat gagal dibuat di browser ini.'); });
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof SignatureLoadError
+          ? 'Gambar tanda tangan belum bisa dimuat. Periksa koneksi lalu muat ulang halaman ini.'
+          : 'Pratinjau sertifikat gagal dibuat di browser ini.');
+      });
     return () => { cancelled = true; };
   }, [info]);
 

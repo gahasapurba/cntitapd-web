@@ -299,8 +299,21 @@ await asRole('anon', null, async () => {
   ok('4C-4: certificate issued after check-in, with the trimmed name and signer', c.status === 'issued' && c.participant_name === 'Budi Santoso' && c.signer_name === 'Ketua CNT' && c.checked_in_at, JSON.stringify(c));
   const r = (await db.query(`SELECT status, participant_name FROM get_certificate('rsvp-cert-1')`)).rows[0];
   ok('4C-4: RSVP certificate uses the attendee name', r.status === 'issued' && r.participant_name === 'Tamu Rsvp', JSON.stringify(r));
+  const sig = (await db.query(`SELECT with_signature, signature_url FROM get_certificate('sub-cert-1')`)).rows[0];
+  ok('certificate: existing events keep the signature line, without an image', sig.with_signature === true && sig.signature_url === '', JSON.stringify(sig));
   const rej = (await db.query(`SELECT * FROM get_certificate('sub-cert-rej')`)).rows.length;
   ok('4C-4: rejected registration gets no certificate', rej === 0);
+});
+const certSignature = async () => (await db.query(`SELECT with_signature, signature_url FROM get_certificate('sub-cert-1')`)).rows[0];
+await asRole('authenticated', SUPER, async () => { await db.exec(`UPDATE events SET certificate_signature_url = 'https://contoh.invalid/ttd.png' WHERE id = 'evt-pub'`); });
+await asRole('anon', null, async () => {
+  const s = await certSignature();
+  ok('certificate: signature image is returned for an issued certificate', s.with_signature === true && s.signature_url === 'https://contoh.invalid/ttd.png', JSON.stringify(s));
+});
+await asRole('authenticated', SUPER, async () => { await db.exec(`UPDATE events SET certificate_with_signature = false WHERE id = 'evt-pub'`); });
+await asRole('anon', null, async () => {
+  const s = await certSignature();
+  ok('certificate: without signature the stored image is not handed out', s.with_signature === false && s.signature_url === '', JSON.stringify(s));
 });
 await asRole('authenticated', SUPER, async () => {
   await db.exec(`SELECT undo_check_in('evt-pub','sub-cert-1')`);

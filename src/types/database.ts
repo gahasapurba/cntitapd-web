@@ -274,8 +274,10 @@ export type Database = {
           attendance_target: number | null
           category: string | null
           certificate_enabled: boolean
+          certificate_signature_url: string
           certificate_signer_name: string
           certificate_signer_title: string
+          certificate_with_signature: boolean
           created_at: string | null
           description: string | null
           division_id: string | null
@@ -298,8 +300,10 @@ export type Database = {
           attendance_target?: number | null
           category?: string | null
           certificate_enabled?: boolean
+          certificate_signature_url?: string
           certificate_signer_name?: string
           certificate_signer_title?: string
+          certificate_with_signature?: boolean
           created_at?: string | null
           description?: string | null
           division_id?: string | null
@@ -322,8 +326,10 @@ export type Database = {
           attendance_target?: number | null
           category?: string | null
           certificate_enabled?: boolean
+          certificate_signature_url?: string
           certificate_signer_name?: string
           certificate_signer_title?: string
+          certificate_with_signature?: boolean
           created_at?: string | null
           description?: string | null
           division_id?: string | null
@@ -979,9 +985,11 @@ export type Database = {
           event_title: string
           participant_name: string | null
           registration_id: string
+          signature_url: string | null
           signer_name: string | null
           signer_title: string | null
           status: string
+          with_signature: boolean | null
         }[]
       }
       manage_self_check_in: {

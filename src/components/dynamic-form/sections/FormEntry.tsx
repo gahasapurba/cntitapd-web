@@ -1,11 +1,14 @@
-import { AlertCircle, CalendarClock, Check, CheckCircle2, ExternalLink, Lock, MessageCircle, QrCode, Search, Send, Share2, Upload, X } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, Award, CalendarClock, Check, CheckCircle2, ExternalLink, Lock, MessageCircle, QrCode, Search, Send, Share2, Upload, X } from 'lucide-react';
 import { formatDeadlineWib, getDeadlineStatus } from '../../../utils/dateUtils';
 import { getUnifiedFormQuota } from '../../../utils/quotaUtils';
 import { autoCheckInActive, connectedEventOfForm } from '../../../utils/eventDay';
-import { Button, Card, Chip, Eyebrow, Notice, cn, fieldClass } from '../../../ui';
+import { Button, ButtonLink, Card, Chip, Eyebrow, Notice, cn, fieldClass } from '../../../ui';
 import { DEFAULT_FILE_ACCEPT, PRIVACY_CONSENT_KEY, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../dynamicFormShared';
 import { useDynamicFormContext } from '../DynamicFormContext';
 import RegistrationQr from '../../shared/RegistrationQr';
+import { certificateUrl } from '../../../lib/appNavigation';
+import { verificationUrl } from '../../../utils/certificateLink';
 
 /** Required consent (UU PDP) before a registration can be sent; the tick time is stored with the answers. */
 function PrivacyConsentField() {
@@ -80,12 +83,30 @@ function PostSubmissionNotes() {
   );
 }
 
+/** Forms without status tracking have no "Cek status", so this link is the participant's only way to the e-certificate. */
+function CertificateLinkCard({ registrationId }: { registrationId: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(verificationUrl(registrationId)); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* clipboard blocked: the link can still be opened */ }
+  };
+  return (
+    <Notice tone="warning" title="Simpan tautan e-sertifikat Anda" className="w-full max-w-[560px] text-left">
+      <p className="m-0">Setelah kehadiran Anda tercatat, e-sertifikat bisa diunduh lewat tautan pribadi ini. Formulir ini tidak memakai Cek status, jadi simpan tautannya sekarang.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={copy} icon={copied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}>{copied ? 'Tautan tersalin' : 'Salin tautan'}</Button>
+        <ButtonLink size="sm" variant="secondary" href={certificateUrl(registrationId)} target="_blank" rel="noopener noreferrer" icon={<Award size={14} aria-hidden="true" />}>Buka e-sertifikat</ButtonLink>
+      </div>
+    </Notice>
+  );
+}
+
 function SubmittedView() {
   const { copiedSubId, currentForm, events, handleCopySubId, lastSubmittedId, setFileData, setFormData, setIsSubmitted, setStatusQuery } = useDynamicFormContext();
   const resetForm = () => { setIsSubmitted(false); setFormData({}); setFileData({}); };
   const tracked = currentForm?.requiresTracking !== false;
   // Same rule as submit_form: on the event day this submission was already checked in by the server
   const checkedIn = autoCheckInActive(currentForm, events);
+  const issuesCertificate = Boolean(connectedEventOfForm<{ id: string; certificateEnabled?: boolean }>(currentForm, events)?.certificateEnabled);
   const checkedInEvent = checkedIn ? connectedEventOfForm(currentForm, events) : null;
 
   return (
@@ -144,6 +165,7 @@ function SubmittedView() {
           <p className="m-0 max-w-[52ch] rounded-2xl border border-line bg-subtle px-4 py-3 text-[0.88rem] text-muted">
             Formulir ini tidak memakai pelacakan status. Panitia akan memproses tanggapan Anda sesuai ketentuan.
           </p>
+          {lastSubmittedId && issuesCertificate && <CertificateLinkCard registrationId={lastSubmittedId} />}
           <PostSubmissionNotes />
           <Button variant="gold" onClick={resetForm}>Kirim formulir lainnya</Button>
         </>

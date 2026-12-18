@@ -13,7 +13,8 @@ const base = {
   ],
   submissions: [
     { formId: 'f1', data: { Departemen: 'Core Banking' } }, { formId: 'f1', data: { Departemen: 'core banking ' } },
-    { formId: 'f1', data: { Departemen: 'Tidak ada di daftar' } }, { formId: 'other', data: { Departemen: 'Core Banking' } }
+    { formId: 'f1', data: { Departemen: 'Tidak ada di daftar' } }, { formId: 'other', data: { Departemen: 'Core Banking' } },
+    { formId: 'f1', status: 'Ditolak', data: { Departemen: 'Core Banking' } } // rejected: not a participant
   ],
   eventRsvps: [{ eventId: 'e2', department: 'DCH' }, { eventId: 'e2', departmentId: 'd2' }, { eventId: 'e3', department: 'Core Banking' }]
 };
