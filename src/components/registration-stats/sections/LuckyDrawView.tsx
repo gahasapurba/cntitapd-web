@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Award, Download, Gift, RotateCcw, Search, Sparkles, Timer, Trash2, Trophy, UserCheck, UserMinus, Users } from 'lucide-react';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
 import { ValueBand, Button, Card, Chip, Container, Eyebrow, Segmented, cn, fieldClass } from '../../../ui';
 import type { ChipTone } from '../../../ui';
 import { filterCandidates, type DrawStatus } from '../drawPool';
+import { Switch } from '../../../admin/AdminUi';
 import { useRegistrationStats } from '../RegistrationStatsContext';
 import { SortHeader, TableFooter, rowClass, selectClass, tableClass } from './tableParts';
 
@@ -21,7 +22,7 @@ function PoolTile({ label, value, tone }: { label: string; value: number; tone: 
 
 /** Prize name, number of winners, displayed field, and the navy stage that runs the draw. */
 function DrawControls({ s }: { s: R }) {
-  const { allCandidates, connectedForm, countdown, drawCount, eligiblePool, eventWinners, excludedCandidates, handleDrawCountChange, handleRunLuckyDraw, isRolling, prizeName, rollingName, selectedDrawFieldId, setPrizeName, setSelectedDrawFieldId } = s;
+  const { allCandidates, connectedForm, countdown, drawCount, eligiblePool, eventWinners, excludedCandidates, handleDrawCountChange, handleRunLuckyDraw, isRolling, presentOnly, prizeName, rollingName, selectedDrawFieldId, setPresentOnly, setPrizeName, setSelectedDrawFieldId } = s;
   const noneLeft = eligiblePool.length === 0;
   return (
     <Card as="section" padding="lg" aria-labelledby="draw-title" className="flex flex-col gap-5">
@@ -29,7 +30,7 @@ function DrawControls({ s }: { s: R }) {
         <div>
           <Eyebrow className="inline-flex items-center gap-1.5"><Trophy size={14} aria-hidden="true" /> Undian doorprize</Eyebrow>
           <h2 id="draw-title" className="m-0 mt-1 text-[1.35rem] font-extrabold text-ink">Undi pemenang</h2>
-          <p className="m-0 mt-1 text-[0.9rem] text-muted">Kandidat hanya diambil dari pendaftar formulir acara yang sah. Peserta yang dikecualikan tidak ikut diundi.</p>
+          <p className="m-0 mt-1 text-[0.9rem] text-muted">Kandidat hanya diambil dari pendaftar formulir acara yang sah. Peserta yang ditolak atau dikecualikan tidak ikut diundi.</p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <PoolTile label="Pendaftar" value={allCandidates.length} tone="bg-subtle text-ink" />
@@ -48,7 +49,7 @@ function DrawControls({ s }: { s: R }) {
           <label htmlFor="draw-count" className={labelClass}>Jumlah pemenang</label>
           <input id="draw-count" type="number" min={1} max={Math.max(1, eligiblePool.length)} value={drawCount} onChange={(e) => handleDrawCountChange(e.target.value)}
             aria-describedby="draw-count-hint" className={fieldClass(false)} />
-          <p id="draw-count-hint" className="m-0 mt-1.5 text-[0.82rem] text-muted">Maksimal {eligiblePool.length} (belum menang dan tidak dikecualikan)</p>
+          <p id="draw-count-hint" className="m-0 mt-1.5 text-[0.82rem] text-muted">Maksimal {eligiblePool.length} {presentOnly ? '(sudah hadir, belum menang, tidak dikecualikan)' : '(belum menang dan tidak dikecualikan)'}</p>
         </div>
         <div>
           <label htmlFor="draw-field" className={labelClass}>Kolom yang ditampilkan</label>
@@ -58,6 +59,9 @@ function DrawControls({ s }: { s: R }) {
           <p id="draw-field-hint" className="m-0 mt-1.5 text-[0.82rem] text-muted">Nilai kolom ini diacak di layar saat mengundi.</p>
         </div>
       </div>
+
+      <Switch checked={Boolean(presentOnly)} disabled={isRolling} onChange={setPresentOnly} label="Hanya undi yang sudah hadir"
+        description="Peserta yang belum check-in tidak ikut diundi. Matikan untuk mengundi semua pendaftar." />
 
       <div className="overflow-hidden rounded-[24px] bg-hero text-center text-hero-ink">
         <div className="flex flex-col items-center gap-3 px-6 py-10" aria-live="polite">
@@ -69,7 +73,7 @@ function DrawControls({ s }: { s: R }) {
             <p className="m-0 inline-flex items-center gap-2 text-[0.82rem] font-bold uppercase tracking-[0.1em] text-hero-muted"><Gift size={15} aria-hidden="true" /> {prizeName || 'Doorprize'}</p>
           )}
           <p className={cn('m-0 min-h-[1.2em] break-words text-[clamp(1.8rem,5vw,3.2rem)] font-extrabold leading-tight', isRolling && 'text-gold')}>
-            {isRolling ? rollingName : (noneLeft ? (excludedCandidates.length ? 'Tidak ada kandidat tersisa' : 'Semua pendaftar sudah menang') : 'Siap mengundi')}
+            {isRolling ? rollingName : (noneLeft ? (presentOnly ? 'Belum ada peserta hadir yang bisa diundi' : excludedCandidates.length || !allCandidates.length ? 'Tidak ada kandidat tersisa' : 'Semua pendaftar sudah menang') : 'Siap mengundi')}
           </p>
           <p className="m-0 text-[0.92rem] text-hero-muted">{eligiblePool.length} kandidat siap diundi</p>
           <Button variant="gold" size="lg" className="mt-3" disabled={isRolling || noneLeft} loading={isRolling} onClick={handleRunLuckyDraw}
@@ -85,13 +89,14 @@ function DrawControls({ s }: { s: R }) {
 
 const STATUS_META: Record<DrawStatus, { label: string; tone: ChipTone }> = {
   eligible: { label: 'Siap diundi', tone: 'green' },
+  absent: { label: 'Belum hadir', tone: 'neutral' },
   excluded: { label: 'Dikecualikan', tone: 'neutral' },
   won: { label: 'Sudah menang', tone: 'gold' }
 };
 
 /** Registrants of the draw; the committee can exclude people (e.g. organisers, absentees) so they are not drawn. */
 function Participants({ s }: { s: R }) {
-  const { allCandidates, candidateStatus, canExclude, exclusionSaving, getCandidateDrawDisplay, isRolling, setDrawExclusion } = s;
+  const { allCandidates, candidateStatus, canExclude, exclusionSaving, getCandidateDrawDisplay, isRolling, presentOnly, setDrawExclusion } = s;
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<DrawStatus | 'all'>('all');
   const [page, setPage] = useState(1);
@@ -101,7 +106,7 @@ function Participants({ s }: { s: R }) {
 
   const statusOf = (c: R): DrawStatus => candidateStatus(c);
   const counts = useMemo(() => {
-    const c = { all: allCandidates.length, eligible: 0, excluded: 0, won: 0 } as Record<string, number>;
+    const c = { all: allCandidates.length, eligible: 0, absent: 0, excluded: 0, won: 0 } as Record<string, number>;
     allCandidates.forEach((x: R) => { c[candidateStatus(x)] += 1; });
     return c;
   }, [allCandidates, candidateStatus]);
@@ -122,7 +127,7 @@ function Participants({ s }: { s: R }) {
     return n;
   });
   const apply = async (list: R[], excluded: boolean) => {
-    const targets = list.filter((c) => statusOf(c) === (excluded ? 'eligible' : 'excluded'));
+    const targets = list.filter((c) => (excluded ? ['eligible', 'absent'] : ['excluded']).includes(statusOf(c)));
     if (!targets.length) { setMessage(excluded ? 'Peserta terpilih sudah dikecualikan.' : 'Peserta terpilih sudah ikut undian.'); return; }
     const ok = await setDrawExclusion(targets, excluded);
     if (ok) {
@@ -133,6 +138,7 @@ function Participants({ s }: { s: R }) {
     }
   };
   const resetPage = () => setPage(1);
+  useEffect(() => { if (!presentOnly) setStatus((v) => (v === 'absent' ? 'all' : v)); }, [presentOnly]);
 
   return (
     <Card as="section" padding="lg" aria-labelledby="draw-people-title" className="flex min-w-0 flex-col gap-4">
@@ -150,7 +156,7 @@ function Participants({ s }: { s: R }) {
           <input id="draw-people-search" type="search" placeholder="Cari nama, departemen, atau identitas" value={query}
             onChange={(e) => { setQuery(e.target.value); resetPage(); }} className={fieldClass(false, 'pl-10')} />
         </div>
-        <Segmented label="Saring status peserta" options={(['all', 'eligible', 'excluded', 'won'] as const).map((k) => ({
+        <Segmented label="Saring status peserta" options={(['all', 'eligible', 'absent', 'excluded', 'won'] as const).filter((k) => k !== 'absent' || presentOnly).map((k) => ({
           key: k, label: `${k === 'all' ? 'Semua' : STATUS_META[k].label} (${counts[k]})`, active: status === k, onClick: () => { setStatus(k); resetPage(); }
         }))} />
       </div>
@@ -174,7 +180,7 @@ function Participants({ s }: { s: R }) {
                 <input type="checkbox" checked={allOnPage} disabled={!selectable.length || busy} onChange={togglePage}
                   aria-label="Pilih semua peserta di halaman ini" className="size-4 cursor-pointer accent-[#0a3e80]" />
               </th>
-              {['Peserta', 'Departemen', 'Status'].map((h) => <th key={h} scope="col" className="px-3 py-2.5 text-[0.8rem] font-bold uppercase tracking-[0.04em] text-muted">{h}</th>)}
+              {['Peserta', 'Departemen', 'Status'].map((h) => <th key={h} scope="col" className={cn('px-3 py-2.5 text-[0.8rem] font-bold uppercase tracking-[0.04em] text-muted', h === 'Departemen' && 'max-sm:hidden')}>{h}</th>)}
               <th scope="col" className="px-3 py-2.5 text-right text-[0.8rem] font-bold uppercase tracking-[0.04em] text-muted"><span className="sr-only">Aksi</span></th>
             </tr>
           </thead>
@@ -195,16 +201,16 @@ function Participants({ s }: { s: R }) {
                       return extra ? <span className="block text-[0.8rem] text-muted">{extra}</span> : null;
                     })()}
                   </td>
-                  <td className="px-3 py-2.5 text-muted">{c.department}</td>
+                  <td className="px-3 py-2.5 text-muted max-sm:hidden">{c.department}</td>
                   <td className="whitespace-nowrap px-3 py-2.5">
                     <Chip tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Chip>
                     {st === 'excluded' && c.excludedAt && (
-                      <span className="mt-1 block text-[0.76rem] text-muted">sejak {formatWibTimestamp(c.excludedAt).exact}</span>
+                      <span className="mt-1 block whitespace-normal text-[0.76rem] text-muted">sejak {formatWibTimestamp(c.excludedAt).exact}</span>
                     )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                    {st === 'eligible' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => apply([c], true)} aria-label={`Kecualikan ${c.name} dari undian`} icon={<UserMinus size={15} aria-hidden="true" />}>Kecualikan</Button>}
-                    {st === 'excluded' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => apply([c], false)} aria-label={`Ikutkan lagi ${c.name} dalam undian`} icon={<UserCheck size={15} aria-hidden="true" />}>Ikutkan lagi</Button>}
+                    {(st === 'eligible' || st === 'absent') && <Button size="sm" variant="ghost" disabled={busy} onClick={() => apply([c], true)} aria-label={`Kecualikan ${c.name} dari undian`} icon={<UserMinus size={15} aria-hidden="true" />}><span className="max-sm:hidden">Kecualikan</span></Button>}
+                    {st === 'excluded' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => apply([c], false)} aria-label={`Ikutkan lagi ${c.name} dalam undian`} icon={<UserCheck size={15} aria-hidden="true" />}><span className="max-sm:hidden">Ikutkan lagi</span></Button>}
                   </td>
                 </tr>
               );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { candidateHasWon, drawStatus, filterCandidates, submissionIdsOf } from './drawPool';
+import { candidateHasWon, drawStatus, filterCandidates, isRejected, submissionIdsOf } from './drawPool';
 
 const won = new Set(['sub-1', 'budi', '0812']);
 const list = [
@@ -17,6 +17,17 @@ describe('drawPool', () => {
   it('excluded candidates leave the pool; winners stay "won" even if excluded', () => {
     expect(list.map((c) => drawStatus(c, won))).toEqual(['won', 'won', 'won', 'excluded', 'eligible']);
     expect(drawStatus({ ...list[0], excluded: true }, won)).toBe('won');
+  });
+  it('present-only leaves out people who are not checked in, after "won" and "excluded"', () => {
+    const none = new Set<string>();
+    expect(drawStatus({ id: 'a' }, none)).toBe('eligible');
+    expect(drawStatus({ id: 'a' }, none, true)).toBe('absent');
+    expect(drawStatus({ id: 'a', present: true }, none, true)).toBe('eligible');
+    expect(drawStatus({ id: 'a', excluded: true }, none, true)).toBe('excluded');
+    expect(drawStatus({ id: 'a' }, new Set(['a']), true)).toBe('won');
+  });
+  it('knows rejected registrations', () => {
+    expect(['Rejected', 'Ditolak', 'Submitted', undefined].map(isRejected)).toEqual([true, true, false, false]);
   });
   const by = (c: (typeof list)[number]) => drawStatus(c, won);
   it('filters by status and searches name, identifier, department and the displayed value', () => {

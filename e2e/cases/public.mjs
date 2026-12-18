@@ -464,7 +464,7 @@ export default [
       await clickByName(page, /^Ya, kirim$/, '[role=alertdialog]');
       await sleep(2500);
       const after = await dialogText(page);
-      t.check(/Kehadiran Anda tercatat/.test(after), 'RSVP tanpa pesan sukses');
+      t.check(/Pendaftaran Anda tercatat/.test(after), 'RSVP tanpa pesan sukses');
       t.check(Boolean(await page.$('img[alt^="QR berisi ID pendaftaran rsvp-"]')), 'QR check-in tidak tampil setelah RSVP');
       const now = Number((after.match(/(\d+)\s*(?:\/\s*\d+\s*)?hadir/) || [])[1] || 0);
       t.check(now === before + 1, `jumlah hadir tidak bertambah (${before} → ${now})`);

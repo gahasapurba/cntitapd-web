@@ -43,9 +43,10 @@ const TAB_META: Record<string, { title: string; description: string }> = {
   privasi: { title: 'Kebijakan Privasi', description: 'Cara Culture Network Team IT APD memproses dan melindungi data pribadi sesuai UU PDP.' },
   sertifikat: { title: 'E-Sertifikat', description: 'Verifikasi dan unduh e-sertifikat kehadiran acara CNT IT APD.' },
   admin: { title: 'Admin Portal', description: 'Portal pengelolaan konten CNT IT APD.' },
+  absen: { title: 'Absen Mandiri', description: 'Catat kehadiran Anda di lokasi acara.' },
   'event-stats': { title: 'Statistik Acara', description: 'Statistik pendaftaran dan check-in acara.' }
 };
-const PRIVATE_TABS = new Set(['admin', 'event-stats', 'sertifikat']);
+const PRIVATE_TABS = new Set(['admin', 'absen', 'event-stats', 'sertifikat']);
 
 function withSiteName(title: string): string {
   return title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`;

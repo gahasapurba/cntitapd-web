@@ -139,6 +139,8 @@ export async function useAdminSession(page, fixtures, { overrideRow, fakeWrites 
       if (out.error) return json(req, { code: 'P0001', message: out.error, details: null, hint: null }, 400);
       return json(req, out.data ?? null);
     }
+    // Reading the self check-in status is not a write: answer "not set up yet" ('on'/'off'/'rotate' stay blocked)
+    if (rpcName === 'manage_self_check_in' && /"p_action":\s*"get"/.test(req.postData() || '')) return json(req, []);
     if ((!isRead && !isRpc) || writeRpc) { blocked.push(`${req.method()} ${path.split('?')[0]}`); return req.abort(); }
     if (table === 'admin_profiles') {
       // The signed-in fake super admin (Pemilik unless isOwner=false), plus another super admin and a

@@ -8,6 +8,7 @@ import { useRegistrationStats } from '../RegistrationStatsContext';
 import { TableFooter, rowClass, tableClass } from '../sections/tableParts';
 import { attendanceCsv, attendanceSummary, buildAttendees, filterAttendees, type AttendanceFilter, type Attendee } from './attendance';
 import QrScanner from './QrScanner';
+import SelfCheckInPanel from '../../self-check-in/SelfCheckInPanel';
 
 interface LastResult extends CheckInResult {
   code: string;
@@ -127,6 +128,7 @@ export default function CheckInView() {
 
   return (
     <Container className="grid gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-6">
       <Card as="section" padding="lg" aria-labelledby="checkin-title" className="flex flex-col gap-5">
         <div>
           <Eyebrow className="inline-flex items-center gap-1.5"><UserCheck size={14} aria-hidden="true" /> Kehadiran</Eyebrow>
@@ -171,6 +173,8 @@ export default function CheckInView() {
           </p>
         )}
       </Card>
+      <SelfCheckInPanel event={event} hasForm={Boolean(connectedForm)} fields={connectedForm?.fields || []} />
+      </div>
 
       <Card as="section" padding="lg" aria-labelledby="checkin-list-title" className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">

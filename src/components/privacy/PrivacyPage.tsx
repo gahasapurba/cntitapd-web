@@ -2,7 +2,7 @@ import { ShieldCheck } from 'lucide-react';
 import { ButtonLink, Card, Container, Notice, SectionHeader } from '../../ui';
 
 /** Date this notice takes effect; change it (and the text) together whenever the processing changes. */
-export const PRIVACY_EFFECTIVE_DATE = '9 Desember 2026';
+export const PRIVACY_EFFECTIVE_DATE = '18 Desember 2026';
 
 const COLLECTED: { feature: string; data: string; visibility: string }[] = [
   {
@@ -17,7 +17,7 @@ const COLLECTED: { feature: string; data: string; visibility: string }[] = [
   },
   {
     feature: 'Check-in & e-sertifikat',
-    data: 'Waktu kehadiran. Nama tampil di sertifikat hanya bila sertifikat acara dibuka dan Anda sudah check-in.',
+    data: 'Waktu kehadiran, dicatat panitia, otomatis lewat formulir, atau oleh Anda sendiri dengan NIP, nama, atau ID pendaftaran lewat QR absen di lokasi. Nama tampil di sertifikat hanya bila sertifikat acara dibuka dan Anda sudah check-in.',
     visibility: 'Admin portal; sertifikat dapat dibuka siapa pun yang memegang tautannya.'
   },
   {

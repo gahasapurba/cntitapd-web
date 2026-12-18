@@ -14,7 +14,7 @@ const require = createRequire(REPO + '/');
 const out = process.argv[2];
 const EVENT = 'evt-1794928132198';
 const FORM = 'form-1794929428146';
-const PORT = 5197;
+const PORT = Number(process.env.PORT) || 5197;
 
 const results = [];
 const check = (name, ok, info = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} ${info}`); };

@@ -978,6 +978,32 @@ export type Database = {
           status: string
         }[]
       }
+      manage_self_check_in: {
+        Args: { p_action?: string; p_event_id: string }
+        Returns: {
+          is_active: boolean
+          token: string
+        }[]
+      }
+      self_check_in: {
+        Args: { p_code: string; p_token: string }
+        Returns: {
+          checked_in_at: string
+          status: string
+        }[]
+      }
+      self_check_in_info: {
+        Args: { p_token: string }
+        Returns: {
+          event_end: string
+          event_location: string
+          event_start: string
+          event_title: string
+          key_labels: string[]
+          mode: string
+          state: string
+        }[]
+      }
       undo_check_in: {
         Args: { p_event_id: string; p_registration_id: string }
         Returns: undefined

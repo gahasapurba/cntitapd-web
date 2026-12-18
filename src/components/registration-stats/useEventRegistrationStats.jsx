@@ -7,7 +7,8 @@ import confetti from 'canvas-confetti';
 import { generateFormQrPoster } from '../../utils/qrPosterGenerator';
 import { formatWibTimestamp, getDeadlineStatus } from '../../utils/dateUtils';
 import { getPublicBaseUrl } from '../../utils/urlUtils';
-import { drawStatus, submissionIdsOf } from './drawPool';
+import { drawStatus, isRejected, loadPresentOnly, savePresentOnly, submissionIdsOf } from './drawPool';
+import { queryClient, queryKeys } from '../../lib/queries';
 
 export function useEventRegistrationStats({
   eventId,
@@ -890,12 +891,12 @@ export function useEventRegistrationStats({
     };
   }, []);
 
-  // Candidates for Lucky Draw are STRICTLY from form submissions
+  // Candidates for Lucky Draw are STRICTLY from form submissions (rejected ones never take part)
   const allCandidates = useMemo(() => {
     const pool = [];
     const seen = new Map();
 
-    formSubmissions.forEach(sub => {
+    formSubmissions.filter(sub => !isRejected(sub.status)).forEach(sub => {
       const info = getSubmissionInfo(sub);
       const key = (info.name + '|' + info.identifier).toLowerCase().trim();
       const existing = seen.get(key);
@@ -903,6 +904,7 @@ export function useEventRegistrationStats({
         // Same person registered twice: one candidate, excluded if any of the registrations is.
         existing.submissionIds.push(info.id);
         existing.excluded = existing.excluded || Boolean(sub.drawExcluded);
+        existing.present = existing.present || Boolean(sub.checkedInAt);
         return;
       }
       const candidate = {
@@ -914,6 +916,7 @@ export function useEventRegistrationStats({
         identifier: info.identifier,
         excluded: Boolean(sub.drawExcluded),
         excludedAt: sub.drawExcludedAt || null,
+        present: Boolean(sub.checkedInAt),
         source: 'Form Pendaftaran',
         raw: sub
       };
@@ -924,8 +927,20 @@ export function useEventRegistrationStats({
     return pool;
   }, [formSubmissions]);
 
-  // Eligible pool: candidates who haven't won yet and are not excluded by the committee
-  const candidateStatus = useCallback((c) => drawStatus(c, wonIdsSet), [wonIdsSet]);
+  // Option: draw only people who are checked in. Attendance is reloaded when it matters, so someone
+  // checked in a moment ago is not left out.
+  const [presentOnly, setPresentOnlyState] = useState(() => loadPresentOnly(eventId));
+  useEffect(() => { setPresentOnlyState(loadPresentOnly(eventId)); }, [eventId]);
+  const setPresentOnly = (on) => {
+    setPresentOnlyState(on);
+    if (eventId) savePresentOnly(eventId, on);
+  };
+  useEffect(() => {
+    if (activeView === 'luckydraw' && presentOnly) queryClient.invalidateQueries({ queryKey: queryKeys.table('submissions'), exact: true });
+  }, [activeView, presentOnly]);
+
+  // Eligible pool: candidates who haven't won yet, are not excluded and (when chosen) are present
+  const candidateStatus = useCallback((c) => drawStatus(c, wonIdsSet, presentOnly), [wonIdsSet, presentOnly]);
   const eligiblePool = useMemo(() => allCandidates.filter(c => candidateStatus(c) === 'eligible'), [allCandidates, candidateStatus]);
   const excludedCandidates = useMemo(() => allCandidates.filter(c => candidateStatus(c) === 'excluded'), [allCandidates, candidateStatus]);
 
@@ -1074,6 +1089,8 @@ export function useEventRegistrationStats({
     effectiveIsLimited,
     effectiveMaxQuota,
     eligiblePool,
+    presentOnly,
+    setPresentOnly,
     excludedCandidates,
     candidateStatus,
     setDrawExclusion,

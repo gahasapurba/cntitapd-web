@@ -348,11 +348,11 @@ export default function EventsPage(props: AppItem) {
                       <>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="m-0 text-[0.98rem] font-extrabold text-ink">Konfirmasi kehadiran (RSVP)</p>
-                          <Chip tone="navy">{rsvpCount}{isLimited && maxQ > 0 ? ` / ${maxQ}` : ''} hadir</Chip>
+                          <Chip tone="navy">{rsvpCount}{isLimited && maxQ > 0 ? ` / ${maxQ}` : ''} akan hadir</Chip>
                         </div>
                         {rsvpSuccess && (
                           <p role="status" className="m-0 flex items-start gap-2 rounded-xl bg-green-tint p-3 text-[0.88rem] font-semibold text-green-ink">
-                            <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />Kehadiran Anda tercatat.
+                            <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{typeof rsvpSuccess === 'string' ? 'Pendaftaran Anda tercatat. Tunjukkan QR ini saat tiba di lokasi.' : 'Pendaftaran Anda tercatat.'}
                           </p>
                         )}
                         {typeof rsvpSuccess === 'string' && rsvpSuccess && (

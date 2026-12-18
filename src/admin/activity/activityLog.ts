@@ -5,11 +5,11 @@ export const TABLE_LABELS: Record<string, string> = {
   tenures: 'Periode', tenure_roles: 'Jabatan', departments: 'Departemen', divisions: 'Divisi', members: 'Pengurus', events: 'Acara',
   galleries: 'Galeri', kudos: 'Kudos', aspirasi: 'Aspirasi', forms: 'Formulir', submissions: 'Pendaftaran', lucky_draws: 'Undian',
   event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset', page_settings: 'Pengaturan', admin_profiles: 'Akun admin', pulse_surveys: 'Pulse survey',
-  wellbeing: 'Social Wellbeing'
+  wellbeing: 'Social Wellbeing', event_self_check_in: 'Absen mandiri'
 };
 export const ACTION_LABELS: Record<ActivityEntry['action'], string> = { insert: 'Tambah', update: 'Ubah', delete: 'Hapus', generate: 'Buat kartu' };
 const FIELD_LABELS: Record<string, string> = {
-  title: 'judul', name: 'nama', status: 'status', description: 'deskripsi', sort_order: 'urutan', is_open: 'buka/tutup',
+  title: 'judul', name: 'nama', is_active: 'nyala/mati', token: 'kode QR', status: 'status', description: 'deskripsi', sort_order: 'urutan', is_open: 'buka/tutup',
   photos: 'foto', fields: 'pertanyaan', admin_notes: 'catatan', message: 'pesan', image: 'foto', role: 'peran', value: 'nilai',
   start_date: 'tanggal mulai', end_date: 'tanggal selesai', total_rab: 'RAB', deadline: 'tenggat', draw_excluded: 'pengecualian undian', draw_excluded_at: 'waktu pengecualian', admin_reply: 'tanggapan', is_public: 'publik',
   is_published: 'terbit', answer: 'jawaban', question: 'pertanyaan', likes: 'apresiasi', moderated_at: 'waktu moderasi',

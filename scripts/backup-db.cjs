@@ -49,7 +49,9 @@ const tables = [
   'pulse_surveys',
   'pulse_responses',
   // 8 Des: statistik pengunjung (hanya jumlah per halaman per hari, tanpa data pribadi)
-  'page_view_daily'
+  'page_view_daily',
+  // 18 Des: kode QR absen mandiri per acara
+  'event_self_check_in'
 ];
 
 async function downloadFile(url, destPath) {

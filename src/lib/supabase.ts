@@ -981,6 +981,9 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   FORM_DUPLICATE: 'Data pada isian unik sudah pernah didaftarkan sebelumnya.',
   EVENT_NOT_FOUND: 'Acara tidak ditemukan atau tidak dibuka untuk umum.',
   RSVP_QUOTA_FULL: 'Maaf, kuota kehadiran acara ini telah terpenuhi.',
+  SELF_CHECK_IN_INVALID: 'QR absen ini tidak berlaku lagi. Pindai QR terbaru di lokasi acara.',
+  SELF_CHECK_IN_CLOSED: 'Absen mandiri untuk acara ini sedang ditutup. Hubungi panitia.',
+  SELF_CHECK_IN_NOT_TODAY: 'Absen mandiri hanya bisa dilakukan pada hari acara.',
   KUDOS_NOT_FOUND: 'Kudos tidak ditemukan atau sudah dihapus.',
   // Shared by kudos (3 per 10 minutes and 10 per day per network) and pulse survey (site-wide burst limit)
   RATE_LIMITED: 'Batas kiriman dari jaringan ini sudah tercapai. Coba lagi nanti.',
@@ -1499,6 +1502,50 @@ export async function checkInRegistration(eventId: string, code: string): Promis
 
 export function undoCheckIn(eventId: string, registrationId: string) {
   return callRpc('undo_check_in', { p_event_id: eventId, p_registration_id: registrationId });
+}
+
+// ============================================================================
+// SELF CHECK-IN (one secret QR per event, shown at the venue)
+// ============================================================================
+
+export interface SelfCheckInConfig { token: string; isActive: boolean }
+export interface SelfCheckInInfo {
+  eventTitle: string;
+  eventStart: string | null;
+  eventEnd: string | null;
+  eventLocation: string;
+  state: 'open' | 'upcoming' | 'ended' | 'closed';
+  /** 'form': registered through a form (NIP / registration id); 'rsvp': direct RSVP (full name / id) */
+  mode: 'form' | 'rsvp';
+  keyLabels: string[];
+}
+export type SelfCheckInStatus = 'checked_in' | 'already' | 'not_found' | 'ambiguous';
+
+/** Event admins: read, switch on/off, or replace the event's self check-in code (null = never switched on). */
+export async function manageSelfCheckIn(eventId: string, action: 'get' | 'on' | 'off' | 'rotate'): Promise<SelfCheckInConfig | null> {
+  const row = (await callRpc('manage_self_check_in', { p_event_id: eventId, p_action: action }))?.[0];
+  return row ? { token: row.token, isActive: row.is_active } : null;
+}
+
+/** What the scanned QR belongs to; null when the code is unknown or was replaced. */
+export async function fetchSelfCheckInInfo(token: string): Promise<SelfCheckInInfo | null> {
+  const row = (await callRpc('self_check_in_info', { p_token: token }))?.[0];
+  if (!row) return null;
+  return {
+    eventTitle: row.event_title,
+    eventStart: row.event_start || null,
+    eventEnd: row.event_end || null,
+    eventLocation: row.event_location || '',
+    state: row.state as SelfCheckInInfo['state'],
+    mode: row.mode as SelfCheckInInfo['mode'],
+    keyLabels: row.key_labels || []
+  };
+}
+
+/** A registered participant marks their own attendance on the event day. */
+export async function selfCheckIn(token: string, code: string): Promise<{ status: SelfCheckInStatus; checkedInAt: string | null }> {
+  const row = (await callRpc('self_check_in', { p_token: token, p_code: code }))?.[0];
+  return { status: (row?.status as SelfCheckInStatus) || 'not_found', checkedInAt: row?.checked_in_at || null };
 }
 
 export interface CertificateInfo {

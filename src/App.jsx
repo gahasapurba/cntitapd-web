@@ -19,6 +19,7 @@ const FormsPage = lazy(() => import('./components/dynamic-form/FormsPage'));
 const AdminPortal = lazy(() => import('./components/AdminPortal'));
 import { isKudosPublished } from './components/kudos/kudosStatus';
 const CertificatePage = lazy(() => import('./components/certificate/CertificatePage'));
+const SelfCheckInPage = lazy(() => import('./components/self-check-in/SelfCheckInPage'));
 const EventStatsPage = lazy(() => import('./components/registration-stats/EventStatsPage'));
 
 const DEFAULT_ANNOUNCEMENT_BAR = {
@@ -139,7 +140,7 @@ const DEFAULT_PAGE_VISIBILITY = {
 };
 
 // Pages already redesigned in Fase 3 set their own width (Container) instead of the legacy .container.
-const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri', 'kudos', 'aspirasi', 'assets', 'event-stats', 'admin', 'sertifikat', 'privasi']);
+const FULL_BLEED_TABS = new Set(['home', 'faq', 'event', 'program', 'form', 'oprec', 'organisasi', 'galeri', 'kudos', 'aspirasi', 'assets', 'event-stats', 'admin', 'sertifikat', 'privasi', 'absen']);
 
 // Helper to consistently sort tenures descending by year (e.g. 2028 -> 2027 -> 2026)
 const sortTenuresDesc = (list = []) => {
@@ -1078,7 +1079,7 @@ export default function App() {
   // If currentTab is a public page that has been hidden, automatically fall back to the first visible page
   const effectiveTab = currentTab === 'admin'
     ? 'admin'
-    : currentTab === 'event-stats' || currentTab === 'sertifikat' || currentTab === 'privasi'
+    : currentTab === 'event-stats' || currentTab === 'sertifikat' || currentTab === 'privasi' || currentTab === 'absen'
       ? currentTab
       : (allPagesHidden
           ? 'all-hidden'
@@ -1392,6 +1393,8 @@ export default function App() {
           {effectiveTab === 'sertifikat' && route.certificateId && (
             <CertificatePage registrationId={route.certificateId} />
           )}
+
+          {effectiveTab === 'absen' && <SelfCheckInPage token={route.checkInToken || ''} />}
 
           {effectiveTab === 'event-stats' && !isAdmin && (
             <AdminOnlyNotice

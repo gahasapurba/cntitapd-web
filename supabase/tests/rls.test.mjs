@@ -559,5 +559,85 @@ await asRole('authenticated', SUPER, async () => {
   ok('wellbeing log: super admin reads the card entries', Number(n) === 30, n);
 });
 
+// ---- 18 Des: absen mandiri (kode QR rahasia per acara, hanya hari acara) ----
+{
+  const day = (offset) => `to_char(now() AT TIME ZONE 'Asia/Jakarta' + interval '${offset} day','YYYY-MM-DD')`;
+  await db.exec(`
+    INSERT INTO public.events (id, title, division_id, is_public, start_date, end_date) VALUES
+      ('evt-sc','Acara Absen','div-cm',true, ${day(0)} || 'T09:00', ${day(0)} || 'T12:00'),
+      ('evt-sc-rsvp','Acara RSVP','div-cm',true, ${day(-1)} || 'T09:00', ${day(1)} || 'T12:00'),
+      ('evt-sc-next','Acara Besok','div-cm',true, ${day(1)} || 'T09:00', ${day(1)} || 'T12:00'),
+      ('evt-sc-old','Acara Kemarin','div-cm',true, ${day(-1)} || 'T09:00', NULL),
+      ('evt-sc-x','Divisi Lain','div-exp',true, ${day(0)} || 'T09:00', NULL);
+    INSERT INTO public.forms (id, title, fields, event_id, is_event_connected) VALUES
+      ('form-sc','Form Absen','[{"id":"f-n","label":"Nama Lengkap"},{"id":"f-nip","label":"NIP"},{"id":"f-tiket","label":"Nomor Tiket","isSearchIndex":true}]','evt-sc',true);
+    INSERT INTO public.submissions (id, form_id, data, status) VALUES
+      ('sub-sc-1','form-sc','{"f-n":"Budi Santoso","f-nip":"1234567890","f-tiket":"TIKET 7"}','Submitted'),
+      ('sub-sc-2','form-sc','{"f-n":"Ana","f-nip":"99887766","f-tiket":"T-8"}','Submitted'),
+      ('sub-sc-3','form-sc','{"f-n":"Doni","f-nip":"55554444","f-tiket":"T-9"}','Rejected');
+    INSERT INTO public.event_rsvps (id, event_id, attendee_name) VALUES
+      ('rsvp-sc-1','evt-sc-rsvp','Citra  Dewi'), ('rsvp-sc-2','evt-sc-rsvp','Eko'), ('rsvp-sc-3','evt-sc-rsvp','eko'), ('rsvp-sc-4','evt-sc','Fajar');`);
+  const tok = {};
+  await asRole('anon', null, async () => {
+    await expectErr('self check-in: anon cannot read the QR codes', 'SELECT * FROM event_self_check_in', /permission denied/);
+    await expectErr('self check-in: anon cannot manage the QR', `SELECT * FROM manage_self_check_in('evt-sc','on')`, /permission denied/);
+  });
+  await asRole('authenticated', NOBODY, async () => {
+    await expectErr('self check-in: a signed-in non-admin cannot manage the QR', `SELECT * FROM manage_self_check_in('evt-sc','get')`, /NOT_AUTHORIZED/);
+  });
+  await asRole('authenticated', DIV, async () => {
+    await expectErr('self check-in: admins cannot read the table directly either', 'SELECT * FROM event_self_check_in', /permission denied/);
+    await expectErr('self check-in: admin of another division cannot switch it on', `SELECT * FROM manage_self_check_in('evt-sc-x','on')`, /NOT_AUTHORIZED/);
+    const none = (await db.query(`SELECT * FROM manage_self_check_in('evt-sc','get')`)).rows;
+    ok('self check-in: off by default', none.length === 0);
+    for (const e of ['evt-sc', 'evt-sc-rsvp', 'evt-sc-next', 'evt-sc-old']) tok[e] = (await db.query(`SELECT * FROM manage_self_check_in('${e}','on')`)).rows[0].token;
+    const again = (await db.query(`SELECT * FROM manage_self_check_in('evt-sc','on')`)).rows[0];
+    ok('self check-in: switching on twice keeps the same code', again.token === tok['evt-sc'] && again.is_active && /^[0-9a-f]{32}$/.test(again.token));
+    await expectErr('self check-in: unknown action is rejected', `SELECT * FROM manage_self_check_in('evt-sc','hapus')`, /INVALID_PAYLOAD/);
+  });
+  const info = async (t) => (await db.query('SELECT * FROM self_check_in_info($1)', [t])).rows[0];
+  const scan = async (t, code) => (await db.query('SELECT * FROM self_check_in($1, $2)', [t, code])).rows[0];
+  await asRole('anon', null, async () => {
+    const i = await info(tok['evt-sc']);
+    ok('self check-in: info of an open event', i.state === 'open' && i.mode === 'form' && i.event_title === 'Acara Absen' && JSON.stringify(i.key_labels) === '["NIP","Nomor Tiket"]', JSON.stringify(i.key_labels));
+    const r = await info(tok['evt-sc-rsvp']);
+    ok('self check-in: RSVP event, multi-day, uses names', r.state === 'open' && r.mode === 'rsvp' && r.key_labels.length === 0);
+    ok('self check-in: upcoming and ended events', (await info(tok['evt-sc-next'])).state === 'upcoming' && (await info(tok['evt-sc-old'])).state === 'ended');
+    ok('self check-in: the event id is not a valid code', (await info('evt-sc')) === undefined && (await info('')) === undefined);
+    await expectErr('self check-in: wrong code is refused', `SELECT * FROM self_check_in('evt-sc','1234567890')`, /SELF_CHECK_IN_INVALID/);
+    await expectErr('self check-in: refused before the event day', `SELECT * FROM self_check_in('${tok['evt-sc-next']}','1234567890')`, /SELF_CHECK_IN_NOT_TODAY/);
+    await expectErr('self check-in: refused after the event day', `SELECT * FROM self_check_in('${tok['evt-sc-old']}','1234567890')`, /SELF_CHECK_IN_NOT_TODAY/);
+    const a = await scan(tok['evt-sc'], ' 12345 67890 ');
+    ok('self check-in: by NIP (spaces ignored), returns no identity', a.status === 'checked_in' && a.checked_in_at && JSON.stringify(Object.keys(a)) === '["status","checked_in_at"]', JSON.stringify(a));
+    ok('self check-in: second time says already', (await scan(tok['evt-sc'], '1234567890')).status === 'already');
+    ok('self check-in: by search-index field', (await scan(tok['evt-sc'], 't-8')).status === 'checked_in');
+    ok('self check-in: by registration id', (await scan(tok['evt-sc'], 'SUB-SC-2')).status === 'already');
+    ok('self check-in: rejected registration is not found', (await scan(tok['evt-sc'], '55554444')).status === 'not_found');
+    ok('self check-in: name is not a key when a form is used', (await scan(tok['evt-sc'], 'Budi Santoso')).status === 'not_found' && (await scan(tok['evt-sc'], 'Fajar')).status === 'not_found');
+    ok('self check-in: an RSVP id of the event still works', (await scan(tok['evt-sc'], 'rsvp-sc-4')).status === 'checked_in');
+    ok('self check-in: too short / empty', (await scan(tok['evt-sc'], '12')).status === 'not_found' && (await scan(tok['evt-sc'], null)).status === 'not_found');
+    ok('self check-in: RSVP by full name, case and spacing ignored', (await scan(tok['evt-sc-rsvp'], 'citra dewi')).status === 'checked_in');
+    ok('self check-in: same RSVP name twice is ambiguous, id resolves it', (await scan(tok['evt-sc-rsvp'], 'EKO')).status === 'ambiguous' && (await scan(tok['evt-sc-rsvp'], 'rsvp-sc-2')).status === 'checked_in');
+    ok('self check-in: registration of another event is not found', (await scan(tok['evt-sc-rsvp'], '1234567890')).status === 'not_found');
+  });
+  const marked = (await db.query(`SELECT id FROM submissions WHERE id LIKE 'sub-sc-%' AND checked_in_at IS NOT NULL UNION ALL SELECT id FROM event_rsvps WHERE id LIKE 'rsvp-sc-%' AND checked_in_at IS NOT NULL ORDER BY id`)).rows.map((x) => x.id);
+  ok('self check-in: only the right rows are marked', JSON.stringify(marked) === JSON.stringify(['rsvp-sc-1', 'rsvp-sc-2', 'rsvp-sc-4', 'sub-sc-1', 'sub-sc-2']), JSON.stringify(marked));
+  let rotated;
+  await asRole('authenticated', DIV, async () => {
+    rotated = (await db.query(`SELECT * FROM manage_self_check_in('evt-sc','rotate')`)).rows[0].token;
+    const off = (await db.query(`SELECT * FROM manage_self_check_in('evt-sc-rsvp','off')`)).rows[0];
+    ok('self check-in: switched off keeps its code', off.is_active === false && off.token === tok['evt-sc-rsvp']);
+    const c = (await db.query(`SELECT * FROM check_in_registration('evt-sc','99887766')`)).rows[0];
+    ok('self check-in: the committee scanner matches the NIP label too', c.status === 'already' && c.registration_id === 'sub-sc-2');
+  });
+  await asRole('anon', null, async () => {
+    ok('self check-in: old QR stops working after a new code', rotated !== tok['evt-sc'] && (await info(tok['evt-sc'])) === undefined && (await info(rotated)).state === 'open');
+    ok('self check-in: switched-off QR reports closed', (await info(tok['evt-sc-rsvp'])).state === 'closed');
+    await expectErr('self check-in: switched-off QR refuses', `SELECT * FROM self_check_in('${tok['evt-sc-rsvp']}','Eko')`, /SELF_CHECK_IN_CLOSED/);
+  });
+  await db.exec(`SELECT set_config('request.jwt.claim.sub', '', false); DELETE FROM public.events WHERE id = 'evt-sc-old';`);
+  ok('self check-in: deleting an event removes its code', Number((await db.query(`SELECT count(*) n FROM event_self_check_in WHERE id = 'evt-sc-old'`)).rows[0].n) === 0);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

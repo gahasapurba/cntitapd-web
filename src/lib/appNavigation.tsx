@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from 'react-router';
  *   /?event=<id>#event          event detail      /?form=<id>#form       a form
  *   /?gallery=<id>#galeri       a gallery         /?stats=<id>#event-stats
  *   /?sertifikat=<registration id>#sertifikat     an e-certificate (also its verification page)
+ *   /?absen=<code>#absen        self check-in of an event (secret code in the QR at the venue)
  *   /admin  (or /#admin)        the admin portal
  */
 
@@ -25,7 +26,7 @@ export function isPageVisible(pageVisibility: Record<string, unknown>, id: strin
   return pageVisibility[id] !== false;
 }
 // 'privasi' (privacy notice) is reached from the footer and the forms, not from the main menu, and is never hidden
-export const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'sertifikat', 'privasi'];
+export const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'sertifikat', 'privasi', 'absen'];
 
 export interface LocationLike {
   pathname: string;
@@ -40,6 +41,8 @@ export interface AppRoute {
   galleryId: string | null;
   /** Registration id on /?sertifikat=… */
   certificateId?: string | null;
+  /** Secret code on /?absen=… */
+  checkInToken?: string | null;
 }
 
 function normalizePath(pathname: string): string {
@@ -62,6 +65,10 @@ export function parseLocationRoute({ pathname, search, hash }: LocationLike): Ap
   const certificateParam = params.get('sertifikat');
   if (certificateParam) {
     return { tab: 'sertifikat', formId: null, eventId: null, galleryId: null, certificateId: certificateParam };
+  }
+  const checkInToken = params.get('absen');
+  if (checkInToken || hashTab === 'absen') {
+    return { tab: 'absen', formId: null, eventId: null, galleryId: null, checkInToken };
   }
   if (statsParam || hashTab === 'event-stats') {
     return { tab: 'event-stats', formId: null, eventId: statsParam || eventId, galleryId: null };
@@ -99,6 +106,9 @@ export interface TabTarget {
 
 /** Link to a participant's e-certificate (and its public verification page). */
 export const certificateUrl = (registrationId: string) => `/?sertifikat=${encodeURIComponent(registrationId)}#sertifikat`;
+
+/** Link behind the self check-in QR of an event. */
+export const selfCheckInUrl = (token: string) => `/?absen=${encodeURIComponent(token)}#absen`;
 
 /** Builds the URL for a page, with the same precedence the old `setCurrentTab` used. */
 export function buildTabUrl({ tab, formId = null, eventId = null, galleryId = null, certificateId = null }: TabTarget, currentPathname: string): string {
