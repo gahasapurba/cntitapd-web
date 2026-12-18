@@ -45,7 +45,7 @@ try {
   const { page, errors, blocked, fixtures } = await openStats(1440);
   check('admin-only stats page opens with the event hero', (await page.$eval('#stats-title', e => e.textContent).catch(() => '')) === 'Townhall IT APD');
   const hero = await page.evaluate(() => document.querySelector('section[aria-labelledby="stats-title"]')?.innerText || '');
-  check('hero shows registrations against the quota', hero.includes(String(fixtures.submissions.length)) && hero.includes('/ 160'), JSON.stringify(hero.slice(0, 120)));
+  check('hero shows registered, present and target separately, quota apart', /Peserta terdaftar \(belum hadir\)\s+\d+/.test(hero) && /Peserta yang sudah hadir\s+\d+/.test(hero) && /Target peserta yang hadir/.test(hero) && hero.includes('Kuota pendaftaran 160 orang') && !hero.includes('/ 160'), JSON.stringify(hero.slice(0, 120)));
 
   const bars = await page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="dist-title"] li')].map(li => Number(li.querySelector('strong')?.textContent || 0)));
   check('distribution lists every answered option', bars.length > 1, `(${bars.length} bars)`);

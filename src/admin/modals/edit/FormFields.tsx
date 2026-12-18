@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Building2, GripVertical, Layers, Plus, Trash2, X } from 'lucide-react';
+import { AUTO_CHECK_IN_MODES, autoCheckInDescription, autoCheckInFields, autoCheckInMode, type AutoCheckInMode } from '../../../utils/eventDay';
 import { formatDeadlineWib, formatToIndonesianDate, toDatetimeLocalSecondsValue } from '../../../utils/dateUtils';
 import { cn } from '../../../ui/cn';
 import { Button, Notice } from '../../../ui';
@@ -53,7 +54,7 @@ export default function FormFields({ activeTenure, departments, divisions, dragO
             {FORM_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </AdminField>
-        <AdminField id="edit-form-deadline" label="Tenggat (WIB)" hint={it.deadline ? `Tampil di situs: ${formatDeadlineWib(it.deadline)}` : 'Kosongkan bila tanpa tenggat'}>
+        <AdminField id="edit-form-deadline" label="Tenggat (WIB)" required hint={it.deadline ? `Tampil di situs: ${formatDeadlineWib(it.deadline)}` : undefined}>
           <div className="flex gap-2">
             <input {...fieldProps('edit-form-deadline')} type="datetime-local" step="1" value={toDatetimeLocalSecondsValue(it.deadline || '')}
               onChange={(e) => set({ deadline: e.target.value })} />
@@ -124,8 +125,11 @@ export default function FormFields({ activeTenure, departments, divisions, dragO
             )}
             <Switch checked={it.isLuckyDraw === true} onChange={(v: boolean) => set({ isLuckyDraw: v })} label="Undian doorprize"
               description={it.isLuckyDraw === true ? 'Halaman statistik acara memuat modul undian.' : 'Hanya statistik pendaftar; modul undian disembunyikan.'} />
-            <Switch checked={it.autoCheckIn === true} onChange={(v: boolean) => set({ autoCheckIn: v })} label="Kiriman di hari acara otomatis tercatat hadir"
-              description={it.autoCheckIn === true ? 'Peserta yang mengirim formulir pada tanggal acara (WIB) langsung tercatat hadir; panitia tidak perlu memindai QR. Di luar tanggal acara tetap tercatat sebagai pendaftaran biasa.' : 'Kehadiran dicatat panitia dengan memindai QR peserta di tab Check-in.'} />
+            <AdminField id="edit-form-auto-checkin" label="Absen otomatis" hint={autoCheckInDescription(autoCheckInMode(it))}>
+              <select {...fieldProps('edit-form-auto-checkin', null, 'cursor-pointer')} value={autoCheckInMode(it)} onChange={(e) => set(autoCheckInFields(e.target.value as AutoCheckInMode))}>
+                {AUTO_CHECK_IN_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </AdminField>
           </>}
         </div>
       </div>

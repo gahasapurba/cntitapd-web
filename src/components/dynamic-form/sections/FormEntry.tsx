@@ -352,7 +352,7 @@ export default function FormEntry() {
 
             {!isClosed && autoCheckInActive(currentForm, events) && (
               <Notice tone="info" title="Formulir ini sekaligus absen kehadiran">
-                Hari ini hari acara <strong>{connectedEventOfForm(currentForm, events)?.title}</strong>. Setelah formulir terkirim, Anda langsung tercatat hadir.
+                {currentForm.autoCheckInAnytime ? 'Untuk acara' : 'Hari ini hari acara'} <strong>{connectedEventOfForm(currentForm, events)?.title}</strong>. Setelah formulir terkirim, Anda langsung tercatat hadir.
               </Notice>
             )}
 

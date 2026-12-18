@@ -2,11 +2,13 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, Award, Camera, CameraOff, CheckCircle2, Download, RotateCcw, ScanLine, Search, UserCheck, XCircle } from 'lucide-react';
 import { checkInRegistration, undoCheckIn, type CheckInResult } from '../../../lib/supabase';
 import { certificateUrl } from '../../../lib/appNavigation';
+import { autoCheckInMode } from '../../../utils/eventDay';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
 import { Button, Card, Chip, Container, Eyebrow, Segmented, cn, fieldClass } from '../../../ui';
 import { useRegistrationStats } from '../RegistrationStatsContext';
 import { TableFooter, rowClass, tableClass } from '../sections/tableParts';
-import { attendanceCsv, attendanceSummary, buildAttendees, filterAttendees, type AttendanceFilter, type Attendee } from './attendance';
+import { attendanceCsv, attendanceSummary, filterAttendees, type AttendanceFilter, type Attendee } from './attendance';
+import AttendanceCounts from '../AttendanceCounts';
 import QrScanner from './QrScanner';
 import SelfCheckInPanel from '../../self-check-in/SelfCheckInPanel';
 
@@ -24,7 +26,8 @@ const timeOf = (iso: string) => formatWibTimestamp(iso).exact.split(' - ')[1] ||
  */
 export default function CheckInView() {
   const s = useRegistrationStats() as Record<string, any>;
-  const { activeView, event, connectedForm, formSubmissions, initialRsvps, extractParticipantName } = s;
+  const { activeView, event, connectedForm, setCheckInOverrides } = s;
+  const attendees: Attendee[] = s.attendees;
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [isBusy, setIsBusy] = useState(false);
@@ -34,13 +37,6 @@ export default function CheckInView() {
   const [filter, setFilter] = useState<AttendanceFilter>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number | 'all'>(25);
-  // Check-ins done in this session, applied on top of the loaded data until it refreshes
-  const [overrides, setOverrides] = useState<Record<string, string | null>>({});
-
-  const attendees = useMemo(
-    () => buildAttendees(Boolean(connectedForm), formSubmissions || [], initialRsvps || [], extractParticipantName, overrides),
-    [connectedForm, formSubmissions, initialRsvps, extractParticipantName, overrides]
-  );
   const summary = attendanceSummary(attendees);
   const filtered = useMemo(() => filterAttendees(attendees, query, filter), [attendees, query, filter]);
 
@@ -60,7 +56,7 @@ export default function CheckInView() {
       const result = await checkInRegistration(event.id, code);
       setLastResult({ ...result, code, name: nameOf(result.registrationId) });
       if (result.registrationId && result.checkedInAt) {
-        setOverrides((prev) => ({ ...prev, [result.registrationId as string]: result.checkedInAt }));
+        setCheckInOverrides((prev: Record<string, string | null>) => ({ ...prev, [result.registrationId as string]: result.checkedInAt }));
       }
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(result.status === 'checked_in' ? 80 : [60, 60, 60]);
     } catch (err) {
@@ -81,7 +77,7 @@ export default function CheckInView() {
     setIsBusy(true);
     try {
       await undoCheckIn(event.id, a.id);
-      setOverrides((prev) => ({ ...prev, [a.id]: null }));
+      setCheckInOverrides((prev: Record<string, string | null>) => ({ ...prev, [a.id]: null }));
       if (lastResult?.registrationId === a.id) setLastResult(null);
       setMessage(`Check-in ${a.name} dibatalkan.`);
     } catch (err) {
@@ -135,19 +131,11 @@ export default function CheckInView() {
           <h2 id="checkin-title" className="m-0 mt-1 text-[1.35rem] font-extrabold text-ink">Check-in peserta</h2>
           <p className="m-0 mt-1 text-[0.9rem] text-muted">Pindai QR dari halaman pendaftaran atau status peserta, atau ketik ID pendaftaran / NIP.</p>
           {connectedForm?.autoCheckIn === true && (
-            <p id="checkin-auto-note" className="m-0 mt-2 rounded-md bg-subtle px-3 py-2 text-[0.85rem] text-ink">Formulir ini memakai absen otomatis: peserta yang mengisi formulir pada hari acara (WIB) langsung tercatat hadir tanpa dipindai.</p>
+            <p id="checkin-auto-note" className="m-0 mt-2 rounded-md bg-subtle px-3 py-2 text-[0.85rem] text-ink">{autoCheckInMode(connectedForm) === 'anytime' ? 'Formulir ini memakai absen otomatis: setiap pendaftar baru langsung tercatat hadir, kapan pun mengisi.' : 'Formulir ini memakai absen otomatis: peserta yang mengisi formulir pada hari acara (WIB) langsung tercatat hadir tanpa dipindai.'}</p>
           )}
         </div>
 
-        <div>
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="m-0 text-[0.78rem] font-bold uppercase tracking-[0.06em] text-muted">Sudah hadir</p>
-            <p id="checkin-progress" className="m-0 text-[1.6rem] font-extrabold leading-none tabular-nums text-ink">{summary.present}<span className="text-[1rem] text-muted"> / {summary.total}</span></p>
-          </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-label="Persentase kehadiran" aria-valuenow={summary.percent} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-green transition-[width] duration-500" style={{ width: `${summary.percent}%` }} />
-          </div>
-        </div>
+        <AttendanceCounts />
 
         {isCameraOpen && <QrScanner onDetected={runCheckIn} paused={isBusy} />}
         <Button variant={isCameraOpen ? 'secondary' : 'primary'} onClick={() => setIsCameraOpen((v) => !v)}

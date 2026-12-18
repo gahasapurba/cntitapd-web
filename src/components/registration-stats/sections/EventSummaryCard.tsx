@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { CalendarDays, Clock, Link2, MapPin } from 'lucide-react';
 import { formatToIndonesianDate, formatWibEventRange, getDeadlineStatus } from '../../../utils/dateUtils';
 import { ValueBand, Container } from '../../../ui';
+import AttendanceCounts from '../AttendanceCounts';
 import { useRegistrationStats } from '../RegistrationStatsContext';
 
 type Ev = Record<string, any>;
@@ -66,18 +67,9 @@ export default function EventSummaryCard() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Tile label="Peserta terdaftar">
-              <p className="m-0 text-[2.2rem] font-extrabold leading-none tabular-nums">
-                {totalPendaftar}{limited && <span className="text-[1rem] font-bold text-hero-muted"> / {effectiveMaxQuota}</span>}
-              </p>
-              {limited ? (
-                <div className="mt-2">
-                  <div className="h-2 overflow-hidden rounded-full bg-hero" role="progressbar" aria-label="Tingkat partisipasi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={participationRate}>
-                    <div className="h-full rounded-full bg-gold" style={{ width: `${Math.min(100, participationRate)}%` }} />
-                  </div>
-                  <p className="m-0 mt-1.5 text-[0.84rem] font-bold">{participationRate}% dari kuota</p>
-                </div>
-              ) : <p className="m-0 mt-1 text-[0.84rem] text-hero-muted">Tanpa batas kuota</p>}
+            <Tile label="Peserta">
+              <AttendanceCounts onHero />
+              <p className="m-0 mt-1 text-[0.84rem] text-hero-muted">{limited ? `Kuota pendaftaran ${effectiveMaxQuota} orang, terisi ${participationRate}%` : 'Tanpa batas kuota pendaftaran'}</p>
             </Tile>
             <Tile label="Formulir terhubung">
               {connectedForm ? (

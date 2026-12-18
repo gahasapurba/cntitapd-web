@@ -260,6 +260,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       row.is_public = Boolean(item.isPublic);
       row.category = catVal;
       row.peserta = pesertaVal;
+      row.attendance_target = Math.floor(Number(item.attendanceTarget)) > 0 ? Math.floor(Number(item.attendanceTarget)) : null;
       row.certificate_enabled = Boolean(item.certificateEnabled);
       row.certificate_signer_name = item.certificateSignerName || '';
       row.certificate_signer_title = item.certificateSignerTitle || '';
@@ -287,6 +288,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       description: row.description,
       totalRab: Number(row.total_rab || 0),
       status: row.status || 'Upcoming',
+      attendanceTarget: row.attendance_target ?? null,
       certificateEnabled: Boolean(row.certificate_enabled),
       certificateSignerName: row.certificate_signer_name || '',
       certificateSignerTitle: row.certificate_signer_title || '',
@@ -430,6 +432,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       row.is_lucky_draw = isLuckyDrawVal;
       // Event-day submissions are checked in by submit_form (only meaningful for event-connected forms)
       row.auto_check_in = isEventConnectedVal && item.autoCheckIn === true;
+      row.auto_check_in_anytime = row.auto_check_in === true && item.autoCheckInAnytime === true;
       row.notes = item.notes !== undefined && item.notes !== null ? item.notes : null;
       return row;
     },
@@ -511,6 +514,7 @@ export const rowMappers: { [K in TableKey]: RowMapper<K> } = {
         eventId: eventId,
         isLuckyDraw: isLuckyDraw,
         autoCheckIn: row.auto_check_in === true,
+        autoCheckInAnytime: row.auto_check_in_anytime === true,
         tenureId: tenureIdVal,
         notes: notesVal || '',
         fields: rawFields,

@@ -271,6 +271,7 @@ export type Database = {
       }
       events: {
         Row: {
+          attendance_target: number | null
           category: string | null
           certificate_enabled: boolean
           certificate_signer_name: string
@@ -294,6 +295,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          attendance_target?: number | null
           category?: string | null
           certificate_enabled?: boolean
           certificate_signer_name?: string
@@ -317,6 +319,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          attendance_target?: number | null
           category?: string | null
           certificate_enabled?: boolean
           certificate_signer_name?: string
@@ -403,6 +406,7 @@ export type Database = {
           is_event_connected: boolean | null
           is_limited: boolean | null
           auto_check_in: boolean
+          auto_check_in_anytime: boolean
           is_lucky_draw: boolean | null
           is_open: boolean | null
           is_show_accepted: boolean | null
@@ -425,6 +429,7 @@ export type Database = {
           is_event_connected?: boolean | null
           is_limited?: boolean | null
           auto_check_in?: boolean
+          auto_check_in_anytime?: boolean
           is_lucky_draw?: boolean | null
           is_open?: boolean | null
           is_show_accepted?: boolean | null
@@ -447,6 +452,7 @@ export type Database = {
           is_event_connected?: boolean | null
           is_limited?: boolean | null
           auto_check_in?: boolean
+          auto_check_in_anytime?: boolean
           is_lucky_draw?: boolean | null
           is_open?: boolean | null
           is_show_accepted?: boolean | null

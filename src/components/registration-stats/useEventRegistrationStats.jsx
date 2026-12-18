@@ -9,6 +9,7 @@ import { formatWibTimestamp, getDeadlineStatus } from '../../utils/dateUtils';
 import { getPublicBaseUrl } from '../../utils/urlUtils';
 import { drawStatus, isRejected, loadPresentOnly, savePresentOnly, submissionIdsOf } from './drawPool';
 import { queryClient, queryKeys } from '../../lib/queries';
+import { buildAttendees } from './checkin/attendance';
 
 export function useEventRegistrationStats({
   eventId,
@@ -166,12 +167,20 @@ export function useEventRegistrationStats({
   // When form is connected, follow form's limits. When not connected, follow event's limits.
   const effectiveIsLimited = connectedForm ? Boolean(connectedForm.isLimited) : Boolean(event?.isLimited);
   const effectiveMaxQuota = connectedForm ? Number(connectedForm.maxQuota || 0) : Number(event?.maxQuota || 0);
-  const totalPendaftar = connectedForm ? formSubmissions.length : initialRsvps.length;
+  // Check-ins done in this session, applied on top of the loaded data until it refreshes
+  const [checkInOverrides, setCheckInOverrides] = useState({});
+  const attendees = useMemo(
+    () => buildAttendees(Boolean(connectedForm), formSubmissions || [], initialRsvps || [], extractParticipantName, checkInOverrides),
+    [connectedForm, formSubmissions, initialRsvps, extractParticipantName, checkInOverrides]
+  );
+
+  // Rejected registrations free their place, as in submit_form
+  const totalPendaftar = attendees.length;
 
   const participationRate = useMemo(() => {
     if (!effectiveIsLimited || effectiveMaxQuota <= 0) return 0;
-    return Math.min(100, Math.round((totalPendaftar / effectiveMaxQuota) * 100));
-  }, [effectiveIsLimited, effectiveMaxQuota, totalPendaftar]);
+    return Math.min(100, Math.round((attendees.length / effectiveMaxQuota) * 100));
+  }, [effectiveIsLimited, effectiveMaxQuota, attendees.length]);
 
   // QR Code Generation
   const directFormUrl = useMemo(() => {
@@ -1101,6 +1110,7 @@ export function useEventRegistrationStats({
     eventRsvps,
     eventWinners,
     events,
+    attendees,
     extractParticipantName,
     filteredSubmissions,
     filteredWinners,
@@ -1190,6 +1200,7 @@ export function useEventRegistrationStats({
     totalFiltered,
     totalFilteredWinners,
     totalPages,
+    setCheckInOverrides,
     totalPendaftar,
     totalWinnerPages,
     uniquePrizeNames,

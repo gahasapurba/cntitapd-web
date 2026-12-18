@@ -30,7 +30,7 @@ const setValue = (page, sel, value) => page.evaluate((s, v) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }, sel, value);
-const progress = (page) => page.$eval('#checkin-progress', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+const progress = (page) => page.evaluate(() => { const n = (k) => Number(document.querySelector(`section[aria-labelledby="checkin-title"] [data-count="${k}"]`)?.textContent); return `${n('present')} / ${n('present') + n('waiting')}`; });
 const resultText = (page) => page.evaluate(() => document.querySelector('#checkin-result')?.innerText || '');
 const listRows = (page) => page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby="checkin-list-title"] tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()));
 const until = async (cond, n = 25) => { for (let i = 0; i < n && !(await cond()); i++) await sleep(200); };
@@ -82,7 +82,7 @@ try {
   check('check-in view replaces the statistics', Boolean(await page.$('#checkin-title')) && !(await page.$('section[aria-labelledby="registrants-title"]')));
   const total = fixtures.submissions.length - 1;
   check('progress counts registrations without the rejected one (1 already present)', (await progress(page)) === `1 / ${total}`, await progress(page));
-  check('progressbar exposes the percentage', (await page.$eval('[role=progressbar][aria-label="Persentase kehadiran"]', e => e.getAttribute('aria-valuenow'))) === String(Math.round(100 / total)));
+  check('three separate numbers, no "x / y"', (await page.$$eval('section[aria-labelledby="checkin-title"] [data-count]', els => els.map(e => e.dataset.count).join())) === 'waiting,present,target');
   check('list shows the present participant first with the time', /^Peserta Uji 02 .*Hadir · \d\d:\d\d WIB/.test((await listRows(page))[0] || ''), (await listRows(page))[0]);
   check('certificate notice is shown when the event issues certificates', /E-sertifikat aktif/.test(await page.evaluate(() => document.body.innerText)));
   if (out) await page.screenshot({ path: `${out}/checkin-desktop.png`, fullPage: true });

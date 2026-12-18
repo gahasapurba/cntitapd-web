@@ -86,7 +86,7 @@ export default function EventFields({ activeTenure, divisions, editingItem, setE
         <AdminField id="edit-ev-location" label="Lokasi">
           <input {...fieldProps('edit-ev-location')} type="text" value={it.location || ''} onChange={(ev) => set({ location: ev.target.value })} />
         </AdminField>
-        <AdminField id="edit-ev-peserta" label="Target peserta">
+        <AdminField id="edit-ev-peserta" label="Sasaran peserta">
           <input {...fieldProps('edit-ev-peserta')} type="text" placeholder="Mis. 150+ peserta" value={it.peserta !== undefined ? it.peserta : (it.kpi || '')}
             onChange={(ev) => set({ peserta: ev.target.value, kpi: ev.target.value })} />
         </AdminField>
@@ -98,6 +98,10 @@ export default function EventFields({ activeTenure, divisions, editingItem, setE
           {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           {hasCustomCat && <option value={currentCat}>{currentCat}</option>}
         </select>
+      </AdminField>
+      <AdminField id="edit-ev-target" label="Target jumlah hadir (orang)" hint="Opsional; tampil di statistik acara">
+        <input {...fieldProps('edit-ev-target')} type="number" min="1" inputMode="numeric" placeholder="Mis. 150" value={it.attendanceTarget ?? ''}
+          onChange={(ev) => set({ attendanceTarget: ev.target.value === '' ? null : Number(ev.target.value) })} />
       </AdminField>
       <AdminField id="edit-ev-desc" label="Deskripsi">
         <textarea {...fieldProps('edit-ev-desc', null, 'resize-y leading-relaxed')} rows={3} value={it.description || ''} onChange={(ev) => set({ description: ev.target.value })} />

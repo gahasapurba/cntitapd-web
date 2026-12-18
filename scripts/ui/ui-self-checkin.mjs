@@ -24,7 +24,7 @@ const UA = {
   webkit: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36'
 };
-const MATRICES = [['web-light', 1366], ['web-dark', 1366], ['mobile-light', 390], ['mobile-dark', 390]];
+const MATRICES = [['web-light', 1366], ['web-dark', 1366], ['mobile-light', 390], ['mobile-dark', 390]].filter(([k]) => !process.env.MATRIX || k.startsWith(process.env.MATRIX)); // MATRIX=web|mobile runs half
 
 const results = [];
 let tag = '';
@@ -34,8 +34,8 @@ const TOKEN = 'a'.repeat(32);
 const now = Date.now();
 const wibDay = (d) => new Date(now + 7 * 3600_000 + d * 86400_000).toISOString().slice(0, 10);
 const USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'admin.uji@example.invalid', app_metadata: {}, user_metadata: {} };
-const EVENT = { id: 'evt-uji', title: 'Acara Uji', start_date: `${wibDay(0)}T09:00`, end_date: `${wibDay(0)}T17:00`, date: wibDay(0), location: 'Auditorium Uji', status: 'Upcoming', category: 'Acara', description: '', form_id: 'form-uji', sort_order: 0 };
-const FORM = { id: 'form-uji', title: 'Formulir Uji', description: '', event_id: 'evt-uji', is_open: true, is_active: true, is_lucky_draw: true, sort_order: 0,
+const EVENT = { id: 'evt-uji', title: 'Acara Uji', start_date: `${wibDay(0)}T09:00`, end_date: `${wibDay(0)}T17:00`, date: wibDay(0), location: 'Auditorium Uji', status: 'Upcoming', category: 'Acara', description: 'Acara uji', total_rab: 0, division_id: 'div-uji', tenure_id: 'ten-uji', form_id: 'form-uji', is_public: true, attendance_target: 150, peserta: 'Pegawai uji', sort_order: 0 };
+const FORM = { id: 'form-uji', title: 'Formulir Uji', description: '', category: 'Kegiatan', tenure_id: 'ten-uji', deadline: `${wibDay(20)}T23:59:00`, event_id: 'evt-uji', is_event_connected: true, auto_check_in: false, auto_check_in_anytime: false, requires_tracking: true, is_open: true, is_active: true, is_lucky_draw: true, sort_order: 0,
   fields: [{ id: 'nama', label: 'Nama Lengkap', type: 'text', required: true }, { id: 'nip', label: 'NIP', type: 'text', required: true }] };
 const newSubs = () => Array.from({ length: 14 }, (_, i) => ({
   id: `sub-uji-${i + 1}`, form_id: 'form-uji', data: { nama: `Peserta Uji ${String(i + 1).padStart(2, '0')}`, nip: `UJI${String(i + 1).padStart(2, '0')}000` }, files: {},
@@ -176,6 +176,16 @@ try {
     await main.getByRole('button', { name: 'Coba lagi' }).click().catch(() => {});
     await submit.waitFor().catch(() => {});
     check('retry loads the form', await submit.isVisible());
+    // Public form: "anytime" announces that registering counts as attendance, even before the event day
+    const later = { ...EVENT, start_date: `${wibDay(9)}T09:00`, end_date: `${wibDay(9)}T17:00`, date: wibDay(9) };
+    const absenNote = /sekaligus absen kehadiran/;
+    for (const [mode, on, any, want] of [['off', false, false, false], ['event day', true, false, false], ['anytime', true, true, true]]) {
+      pub.tables = { events: [later], forms: [{ ...FORM, auto_check_in: on, auto_check_in_anytime: any }] };
+      await page.goto('about:blank'); await page.goto(`${BASE}/?form=form-uji#form`);
+      await main.getByText('Nama Lengkap').first().waitFor().catch(() => {});
+      await page.waitForTimeout(200);
+      check(`form 9 days before the event, ${mode}: ${want ? 'says' : 'does not say'} registering is attendance`, (await has(/Nama Lengkap/)) && (await has(absenNote)) === want);
+    }
     check('participant page: no script errors', page.errors.length === 0, page.errors.join(' | '));
     await ctx.close();
 
@@ -183,6 +193,7 @@ try {
     let config = { token: TOKEN, is_active: false };
     const adm = { calls: [], tables: {
       events: [EVENT], forms: [FORM], submissions: newSubs(), event_rsvps: [], lucky_draws: [],
+      tenures: [{ id: 'ten-uji', code: '2026', title: 'Periode Uji', is_active: true, sort_order: 0 }], divisions: [{ id: 'div-uji', tenure_id: 'ten-uji', name: 'Divisi Uji', sort_order: 0 }],
       admin_profiles: [{ user_id: USER.id, email: USER.email, display_name: 'Admin Uji', role: 'super_admin', division_id: null, is_owner: true, created_at: new Date(now).toISOString() }]
     }, rpc: {
       manage_self_check_in: ({ p_action }) => {
@@ -203,6 +214,17 @@ try {
     await sw.click();
     await panel.locator('#self-checkin-qr').waitFor().catch(() => {});
     check('switching on shows the QR', await panel.locator('#self-checkin-qr').isVisible() && adm.calls.some((c) => c.body?.p_action === 'on' && c.body.p_event_id === 'evt-uji'));
+    // Three separate numbers, the same in the page header and the check-in card
+    const counts = () => a.evaluate(() => [...document.querySelectorAll('[data-attendance]')].map((d) => [...d.querySelectorAll('[data-count]')].map((e) => `${e.dataset.count}=${e.textContent}`).join(' ')));
+    const bothAre = async (want) => { for (let i = 0; i < 30; i++) { const c = await counts(); if (c.length === 2 && c.every((x) => x === want)) return true; await a.waitForTimeout(100); } return false; };
+    check('registered (not present), present and target are separate numbers', await bothAre('waiting=10 present=3 target=150'), JSON.stringify(await counts()));
+    check('no "x / y" attendance left', !/\b3\s*\/\s*1[34]\b/.test(await a.locator('main, #root').first().innerText()));
+    adm.rpc.check_in_registration = () => ({ data: [{ status: 'checked_in', kind: 'submission', registration_id: 'sub-uji-5', checked_in_at: new Date().toISOString() }] });
+    adm.rpc.undo_check_in = () => ({ data: null });
+    await a.getByRole('button', { name: /Tandai hadir/ }).nth(1).click();
+    check('a check-in moves one person from waiting to present, everywhere', await bothAre('waiting=9 present=4 target=150'), JSON.stringify(await counts()));
+    await a.getByRole('button', { name: 'Batal check-in: Peserta Uji 05' }).click();
+    check('undo moves them back', await bothAre('waiting=10 present=3 target=150'), JSON.stringify(await counts()));
     const firstQr = await panel.locator('#self-checkin-qr').getAttribute('src');
     await quality(a, 'panel-absen');
     const [dl] = await Promise.all([a.waitForEvent('download').catch(() => null), panel.getByRole('button', { name: 'Unduh poster' }).click()]);
@@ -246,6 +268,51 @@ try {
     await people.getByRole('searchbox').fill('Uji 11');
     await a.waitForTimeout(300);
     check('search finds one participant', (await people.locator('tbody tr').count()) === 1);
+    // Auto check-in "Kapan pun mendaftar": nobody is waiting, so that row disappears
+    const saved = adm.tables;
+    adm.tables = { ...saved, events: [{ ...EVENT, attendance_target: null }], forms: [{ ...FORM, auto_check_in: true, auto_check_in_anytime: true }], submissions: newSubs().map((s) => ({ ...s, checked_in_at: new Date(now).toISOString() })) };
+    await a.reload();
+    await tab(/^Check-in/).waitFor(); await tab(/^Check-in/).click();
+    check('anytime: only present and target are shown; empty target says so', await bothAre('present=13 target=Belum diisi'), JSON.stringify(await counts()));
+    check('anytime: the check-in page explains it', /setiap pendaftar baru langsung tercatat hadir/.test(await a.locator('main, #root').first().innerText()));
+    await quality(a, 'kapan-pun');
+    adm.tables = { ...adm.tables, submissions: newSubs() };
+    await a.reload();
+    await tab(/^Check-in/).waitFor(); await tab(/^Check-in/).click();
+    check('anytime: earlier registrants who are not present stay visible', await bothAre('waiting=10 present=3 target=Belum diisi'), JSON.stringify(await counts()));
+    adm.tables = saved;
+    // Admin portal: the settings are saved to the right columns (desktop only, the menu differs on phones)
+    if (!mobile) {
+      const dialog = a.getByRole('dialog');
+      const openEdit = async (tabId, tabName, title) => {
+        await a.goto('about:blank'); await a.goto(`${BASE}/admin`);
+        await a.locator(`aside [data-admin-tab="${tabId}"], nav[aria-label="Menu admin"] button:has-text("${tabName}")`).first().click();
+        const list = a.getByRole('tab', { name: /^(Daftar|Tabel)/ }).or(a.getByRole('button', { name: /^(Daftar|Tabel)$/ })).first();
+        if (await list.isVisible().catch(() => false)) await list.click();
+        await a.getByRole('button', { name: new RegExp(`^Edit.*${title}`) }).first().click();
+        await dialog.waitFor();
+      };
+      const saveAndGet = async (table) => {
+        const n = adm.calls.length;
+        await dialog.getByRole('button', { name: /^Simpan/ }).click();
+        for (let i = 0; i < 50; i++) { const c = adm.calls.slice(n).find((x) => x.write === table); if (c) return [].concat(c.body)[0]; await a.waitForTimeout(100); }
+        return null;
+      };
+      for (const [mode, on, any] of [['anytime', true, true], ['event_day', true, false], ['off', false, false]]) {
+        await openEdit('forms', 'Formulir', 'Formulir Uji');
+        await dialog.getByLabel('Absen otomatis').selectOption(mode === 'off' ? 'anytime' : 'off');
+        await dialog.getByLabel('Absen otomatis').selectOption(mode);
+        if (mode === 'anytime') await quality(a, 'edit-formulir');
+        const row = await saveAndGet('forms');
+        check(`form saved as ${mode}`, row?.auto_check_in === on && row?.auto_check_in_anytime === any, JSON.stringify(row && { on: row.auto_check_in, any: row.auto_check_in_anytime }));
+      }
+      await openEdit('events', 'acara', 'Acara Uji');
+      check('event shows its saved target', (await dialog.getByLabel('Target jumlah hadir (orang)').inputValue()) === '150');
+      await dialog.getByLabel('Target jumlah hadir (orang)').fill('200');
+      await dialog.getByLabel('Deskripsi').fill('Acara uji');
+      const ev = await saveAndGet('events');
+      check('event target saved as a number, audience text kept', ev?.attendance_target === 200 && ev?.peserta === 'Pegawai uji', JSON.stringify(ev && { t: ev.attendance_target, p: ev.peserta }));
+    }
     check('committee screens: no script errors', a.errors.length === 0, a.errors.join(' | '));
     await actx.close();
   }

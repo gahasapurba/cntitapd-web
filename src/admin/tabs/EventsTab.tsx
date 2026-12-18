@@ -49,8 +49,8 @@ export default function EventsTab() {
 function EventForm() {
   const {
     activeTenure, clearFieldError, divisions, eventCategory, eventDesc, eventDivId, eventEndDate, eventIsLimited, eventIsPublic, eventKpi, eventLocation,
-    eventMaxQuota, eventRab, eventStartDate, eventStatus, eventTenureId, eventTitle, formErrors, handleCreateEvent, setEventCategory, setEventDesc,
-    setEventDivId, setEventEndDate, setEventIsLimited, setEventIsPublic, setEventKpi, setEventLocation, setEventMaxQuota, setEventRab, setEventStartDate,
+    eventMaxQuota, eventRab, eventStartDate, eventStatus, eventTarget, eventTenureId, eventTitle, formErrors, handleCreateEvent, setEventCategory, setEventDesc,
+    setEventDivId, setEventEndDate, setEventIsLimited, setEventIsPublic, setEventKpi, setEventLocation, setEventMaxQuota, setEventRab, setEventStartDate, setEventTarget,
     setEventStatus, setEventTenureId, setEventTitle, setFormErrors, tenures
   } = useAdminPortal();
   const err = (k: string) => formErrors?.[k] || null;
@@ -104,8 +104,11 @@ function EventForm() {
           <input {...fieldProps('admin-evt-location')} type="text" value={eventLocation} placeholder="Mis. Plaza Mandiri Lt. 3 / Online"
             onChange={(e) => setEventLocation(e.target.value)} />
         </AdminField>
-        <AdminField id="admin-evt-kpi" label="Target peserta">
-          <input {...fieldProps('admin-evt-kpi')} type="text" value={eventKpi} placeholder="Mis. 150+ peserta IT APD" onChange={(e) => setEventKpi(e.target.value)} />
+        <AdminField id="admin-evt-kpi" label="Sasaran peserta">
+          <input {...fieldProps('admin-evt-kpi')} type="text" value={eventKpi} placeholder="Mis. Seluruh pegawai IT APD" onChange={(e) => setEventKpi(e.target.value)} />
+        </AdminField>
+        <AdminField id="admin-evt-target" label="Target jumlah hadir (orang)" hint="Opsional; tampil di statistik acara">
+          <input {...fieldProps('admin-evt-target')} type="number" min="1" inputMode="numeric" value={eventTarget} placeholder="Mis. 150" onChange={(e) => setEventTarget(e.target.value)} />
         </AdminField>
         <AdminField id="admin-evt-rab" label="Estimasi RAB (Rp)" required error={err('eventRab')} hint="Angka saja, tanpa titik">
           <input {...fieldProps('admin-evt-rab', err('eventRab'))} type="number" min="0" inputMode="numeric" value={eventRab} placeholder="Mis. 15000000"

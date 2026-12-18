@@ -435,7 +435,7 @@ export default function AdminPortal({
   const [newFormIsEventConnected, setNewFormIsEventConnected] = useState(false);
   const [newFormEventId, setNewFormEventId] = useState('');
   const [newFormIsLuckyDraw, setNewFormIsLuckyDraw] = useState(false);
-  const [newFormAutoCheckIn, setNewFormAutoCheckIn] = useState(false);
+  const [newFormAutoCheckIn, setNewFormAutoCheckIn] = useState('off');
   const [newFormTenureId, setNewFormTenureId] = useState(activeTenure?.id || '');
   const [selectedSubFilter, setSelectedSubFilter] = useState('all');
   const [draggedFieldIndex, setDraggedFieldIndex] = useState(null);
@@ -655,6 +655,7 @@ export default function AdminPortal({
   const [eventStartDate, setEventStartDate] = useState('');
   const [eventEndDate, setEventEndDate] = useState('');
   const [eventLocation, setEventLocation] = useState('');
+  const [eventTarget, setEventTarget] = useState('');
   const [eventKpi, setEventKpi] = useState('');
   const [eventDesc, setEventDesc] = useState('');
   const [eventRab, setEventRab] = useState('');
@@ -736,6 +737,7 @@ export default function AdminPortal({
         description: eventDesc.trim(),
         status: eventStatus,
         isPublic: eventIsPublic,
+        attendanceTarget: Number(eventTarget) > 0 ? Number(eventTarget) : null,
         isLimited: eventIsLimited,
         maxQuota: eventIsLimited ? Number(eventMaxQuota || 0) : 0,
         totalRab: Number(eventRab)
@@ -748,6 +750,7 @@ export default function AdminPortal({
     setEventStartDate('');
     setEventEndDate('');
     setEventLocation('');
+    setEventTarget('');
     setEventKpi('');
     setEventDesc('');
     setEventRab('');
@@ -1542,6 +1545,7 @@ export default function AdminPortal({
     eventIsPublic,
     eventKpi,
     eventLocation,
+    eventTarget,
     eventMaxQuota,
     eventPublicFilter,
     eventRab,
@@ -1760,6 +1764,7 @@ export default function AdminPortal({
     setEventIsPublic,
     setEventKpi,
     setEventLocation,
+    setEventTarget,
     setEventMaxQuota,
     setEventPublicFilter,
     setEventRab,

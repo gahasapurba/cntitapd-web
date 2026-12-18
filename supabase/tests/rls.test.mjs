@@ -360,12 +360,16 @@ await db.exec(`RESET ROLE;
   INSERT INTO public.forms (id, title, is_open, fields, event_id, is_event_connected, auto_check_in) VALUES
     ('form-auto','Absen hari ini', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-today', true, true),
     ('form-auto-later','Absen minggu depan', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-later', true, true),
+    ('form-auto-any','Daftar = hadir', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-later', true, true),
+    ('form-auto-any-noevt','Kapan pun tanpa acara', true, '[{"id":"f-nama","label":"Nama"}]', NULL, false, true),
+    ('form-auto-any-off','Kapan pun tapi mati', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-later', true, false),
     ('form-auto-off','Daftar biasa', true, '[{"id":"f-nama","label":"Nama"}]', 'evt-today', true, false),
     ('form-auto-noevt','Tanpa acara', true, '[{"id":"f-nama","label":"Nama"}]', NULL, false, true),
-    ('form-auto-legacy','Format lama', true, '[{"id":"f-nama","label":"Nama","_isEventConnected":true,"_eventId":"evt-today"}]', NULL, false, true);`);
+    ('form-auto-legacy','Format lama', true, '[{"id":"f-nama","label":"Nama","_isEventConnected":true,"_eventId":"evt-today"}]', NULL, false, true);
+  UPDATE public.forms SET auto_check_in_anytime = true WHERE id LIKE 'form-auto-any%';`);
 await asRole('anon', null, async () => {
   const sub = async (f) => (await db.query(`SELECT submit_form('${f}', '{"f-nama":"Peserta"}') AS id`)).rows[0].id;
-  globalThis.__auto = { on: await sub('form-auto'), later: await sub('form-auto-later'), off: await sub('form-auto-off'), noevt: await sub('form-auto-noevt'), legacy: await sub('form-auto-legacy') };
+  globalThis.__auto = { on: await sub('form-auto'), later: await sub('form-auto-later'), off: await sub('form-auto-off'), noevt: await sub('form-auto-noevt'), legacy: await sub('form-auto-legacy'), any: await sub('form-auto-any'), anyNoevt: await sub('form-auto-any-noevt'), anyOff: await sub('form-auto-any-off') };
   await expectErr('auto check-in: visitors still cannot set checked_in_at themselves', `INSERT INTO submissions (id, form_id, data, checked_in_at) VALUES ('sub-x','form-auto','{}', now())`, /permission denied|row-level security/);
 });
 {
@@ -376,6 +380,10 @@ await asRole('anon', null, async () => {
   ok('auto check-in: not the event day -> plain registration', (await at(ids.later)) == null);
   ok('auto check-in: option off -> plain registration', (await at(ids.off)) == null);
   ok('auto check-in: form without an event -> plain registration', (await at(ids.noevt)) == null);
+  ok('auto check-in anytime: checked in before the event day', Boolean(await at(ids.any)));
+  ok('auto check-in anytime: needs an event and the option itself', (await at(ids.anyNoevt)) == null && (await at(ids.anyOff)) == null);
+  const tgt = async (v) => db.query(`UPDATE events SET attendance_target = ${v} WHERE id = 'evt-later'`).then(() => true, () => false);
+  ok('attendance target: positive or empty only', (await tgt(150)) && !(await tgt(0)) && !(await tgt(-5)) && (await tgt('NULL')));
   const def = (await db.query(`SELECT auto_check_in FROM forms WHERE id = 'form-open'`)).rows[0]?.auto_check_in;
   ok('auto check-in: existing forms default to off', def === false);
   await db.exec(`UPDATE events SET certificate_enabled = true WHERE id = 'evt-today'`);

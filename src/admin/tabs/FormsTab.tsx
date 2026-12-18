@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import { AUTO_CHECK_IN_MODES, autoCheckInDescription, autoCheckInFields, type AutoCheckInMode } from '../../utils/eventDay';
 import { Edit2, Link2, Lock, LockOpen, Megaphone, MessageCircle, Plus, Trash2 } from 'lucide-react';
 import { formatDeadlineWib, formatLastUpdatedWib, formatToIndonesianDate, getDeadlineStatus, toDatetimeLocalSecondsValue } from '../../utils/dateUtils';
 import { getPublicBaseUrl } from '../../utils/urlUtils';
@@ -79,7 +80,7 @@ function FormCreator() {
       isEventConnected: newFormIsEventConnected,
       eventId: newFormIsEventConnected ? newFormEventId : '',
       isLuckyDraw: newFormIsEventConnected && newFormIsLuckyDraw,
-      autoCheckIn: newFormIsEventConnected && newFormAutoCheckIn,
+      ...autoCheckInFields(newFormIsEventConnected ? newFormAutoCheckIn : 'off'),
       fields: newFormRequiresTracking ? [
         { id: 'f-name', label: 'Nama Lengkap (HCM Mandiri)', type: 'text', placeholder: 'Nama sesuai HCM Mandiri', required: true, isSearchIndex: false, isUnique: false },
         { id: 'f-nip', label: 'NIP / Employee ID', type: 'text', placeholder: 'NIP Mandiri', required: true, isSearchIndex: true, isUnique: true },
@@ -107,7 +108,7 @@ function FormCreator() {
     setNewFormIsEventConnected(false);
     setNewFormEventId('');
     setNewFormIsLuckyDraw(false);
-    setNewFormAutoCheckIn(false);
+    setNewFormAutoCheckIn('off');
     showToast(`Formulir "${newForm.title}" berhasil dibuat & dipublikasikan!`);
   };
 
@@ -210,8 +211,11 @@ function FormCreator() {
             )}
             <Switch checked={newFormIsLuckyDraw} onChange={setNewFormIsLuckyDraw} label="Undian doorprize"
               description={newFormIsLuckyDraw ? 'Halaman statistik acara memuat modul undian.' : 'Hanya statistik pendaftar; modul undian disembunyikan.'} />
-            <Switch checked={newFormAutoCheckIn} onChange={setNewFormAutoCheckIn} label="Kiriman di hari acara otomatis tercatat hadir"
-              description={newFormAutoCheckIn ? 'Peserta yang mengirim formulir pada tanggal acara (WIB) langsung tercatat hadir; panitia tidak perlu memindai QR. Di luar tanggal acara tetap tercatat sebagai pendaftaran biasa.' : 'Kehadiran dicatat panitia dengan memindai QR peserta di tab Check-in.'} />
+            <AdminField id="admin-form-auto-checkin" label="Absen otomatis" hint={autoCheckInDescription(newFormAutoCheckIn)}>
+              <select {...fieldProps('admin-form-auto-checkin', null, 'cursor-pointer')} value={newFormAutoCheckIn} onChange={(e) => setNewFormAutoCheckIn(e.target.value as AutoCheckInMode)}>
+                {AUTO_CHECK_IN_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </AdminField>
           </>}
         </div>
       </div>
