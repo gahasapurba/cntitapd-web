@@ -72,7 +72,7 @@ try {
   {
     const { page, errors, faked, blocked } = await openAdmin();
     const tabs = await page.$$eval('aside [data-admin-tab]', (els) => els.map((e) => e.getAttribute('data-admin-tab')));
-    check('admin: Statistik pengunjung tab is in the menu (19 tabs)', tabs.includes('visitors') && tabs.length === 19, `(${tabs.length})`);
+    check('admin: Statistik pengunjung tab is in the menu (20 tabs)', tabs.includes('visitors') && tabs.length === 20, `(${tabs.length})`);
 
     // Statistik pengunjung
     await goTab(page, 'visitors');
